@@ -856,7 +856,8 @@ h3.section-heading {
   transition: background-color 0.16s var(--sva-ease), border-color 0.16s var(--sva-ease);
 }
 
-.choice > input[type="checkbox"]:checked {
+.choice > input[type="checkbox"]:checked,
+.check:checked {
   border-color: var(--sva-primary);
   background-color: var(--sva-primary);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.5 3.2 3L13 4.5'/%3E%3C/svg%3E");
@@ -2014,6 +2015,171 @@ h3.section-heading {
 .dose-taken .row-title,
 .dose-skipped .row-title {
   color: var(--sva-muted);
+}
+
+/* ---------- Dose actions and sheets ---------- */
+.dose-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-left: 42px;
+}
+
+.dose-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 0 0 1px var(--sva-hairline) inset;
+}
+
+.dose-summary > span:last-child {
+  display: grid;
+}
+
+.option-grid-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* ---------- Medication receipt steps ---------- */
+.step-tabs {
+  list-style: none;
+  display: flex;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(23, 43, 64, 0.06);
+}
+
+.step-tabs li {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  border-radius: 10px;
+  color: var(--sva-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.step-tabs li[aria-current="step"] {
+  background: #fff;
+  color: var(--sva-ink);
+  box-shadow: 0 1px 0 #fff inset, 0 2px 8px -2px rgba(23, 43, 64, 0.25);
+}
+
+.step-num {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(23, 43, 64, 0.1);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.step-tabs li[aria-current="step"] .step-num,
+.step-done .step-num {
+  background: var(--sva-primary);
+  color: #fff;
+}
+
+.unit-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.unit-input .input:first-child {
+  border-radius: var(--sva-radius) 0 0 var(--sva-radius);
+  font-variant-numeric: tabular-nums;
+}
+
+.unit-input .input:last-child {
+  margin-left: -1px;
+  border-radius: 0 var(--sva-radius) var(--sva-radius) 0;
+  background: rgba(230, 235, 241, 0.6);
+}
+
+@media (max-width: 520px) {
+  .field-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
+.step-nav {
+  justify-content: space-between;
+}
+
+.step-nav .button-primary {
+  margin-left: auto;
+}
+
+.verify-list {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.verify-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--sva-hairline);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  transition: background-color 0.16s var(--sva-ease), border-color 0.16s var(--sva-ease);
+}
+
+.verify-item:hover {
+  background: #fff;
+}
+
+.verify-item:has(.check:focus-visible) {
+  outline: 3px solid var(--sva-primary);
+  outline-offset: 2px;
+}
+
+.verify-on {
+  border-color: rgba(46, 74, 103, 0.4);
+  background: var(--sva-primary-soft);
+}
+
+.verify-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.verify-text .evidence {
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+.applied-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--sva-primary-soft);
+}
+
+.applied-banner > span {
+  display: grid;
 }
 
 /* ---------- Ayu avatar placements ---------- */
