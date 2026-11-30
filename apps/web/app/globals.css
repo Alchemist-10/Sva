@@ -575,4 +575,52 @@ a.wordmark {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
+.summary-group {
+  margin-top: 16px;
+}
+
+.summary-group .rows {
+  margin-top: 4px;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+
+  body {
+    background: #ffffff;
+    font-size: 11pt;
+  }
+
+  .topbar,
+  .no-print,
+  .ayu-caption,
+  button {
+    display: none !important;
+  }
+
+  .shell {
+    max-width: none;
+    padding: 0;
+  }
+
+  .notice {
+    margin-top: 0;
+    background: none;
+  }
+
+  .section {
+    margin-top: 16px;
+  }
+
+  .row {
+    padding: 6px 0;
+    break-inside: avoid;
+  }
+
+  .summary-group h4 {
+    break-after: avoid;
+  }
 }
