@@ -1,0 +1,45 @@
+# Keyless default: no .env, no API keys, no external providers.
+# Web is bound to loopback; the API has no host port.
+name: sva
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      STT_PROVIDER: local
+      TTS_PROVIDER: local
+      EXTRACTION_PROVIDER: rules
+      WHISPER_MODEL_DIR: /models/whisper-base
+      ALLOW_EXTERNAL_PROVIDERS: "false"
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      # Liveness only; /health reports provider readiness (503 until ready) and is shown in the UI.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/livez', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      API_INTERNAL_URL: http://api:8000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/livez').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    restart: unless-stopped

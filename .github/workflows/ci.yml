@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22.20.0" }
+      - run: pip install -r contracts/python/requirements.txt
+      - run: cd contracts/python && python -m pytest -q
+      - run: cd contracts/ts && npm ci --no-audit --no-fund && npm run typecheck && npm test
+
+  backend:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: cd backend && pip install -r requirements.txt && python -m pytest -q
+
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22.20.0" }
+      - run: cd apps/web && npm ci --no-audit --no-fund
+      - run: cd apps/web && npm run lint && npm run typecheck && npm test && npm run build
+
+  compose:
+    runs-on: ubuntu-24.04
+    needs: [contracts, backend, web]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Keyless startup (no .env)
+        run: |
+          test ! -e .env
+          docker compose up --build -d --wait --wait-timeout 300
+          curl -sf http://127.0.0.1:3000/api/livez
+          code=$(curl -s -o health.json -w '%{http_code}' http://127.0.0.1:3000/api/health)
+          cat health.json
+          test "$code" = 503 || test "$code" = 200
+          grep -q '"schemaVersion":"1.0"' health.json
+      - if: always()
+        run: docker compose logs --tail=100 && docker compose down

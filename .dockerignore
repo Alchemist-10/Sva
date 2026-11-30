@@ -1,0 +1,15 @@
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.next
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+.git
+.github
+docs
+fixtures
+artifacts
+*.md
+!contracts/**/*.md
