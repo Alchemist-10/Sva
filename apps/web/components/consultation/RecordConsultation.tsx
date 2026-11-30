@@ -4,6 +4,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { NewDraft } from "@/lib/consultation/model";
 import type { LocaleCode } from "@/lib/db/profiles";
 import type { Session } from "@/lib/session/session";
+import { summary } from "@/lib/status/capability";
+import { useCapability } from "@/lib/status/useCapability";
 import {
   attachLifecycle,
   browserDeps,
@@ -14,7 +16,6 @@ import {
   type Phase,
   type Transcript,
 } from "@/lib/voice/recorder";
-import { useHealth } from "../ServiceStatus";
 import { LOCALE_NAMES } from "./labels";
 
 type Props = {
@@ -64,7 +65,8 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
     const deps = browserDeps();
     return deps ? new ConsultationRecorder(session, isCurrent, locale, deps) : null;
   });
-  const { view, retry: checkAgain } = useHealth();
+  const cap = useCapability();
+  const checkAgain = cap.recheck;
   const [retain, setRetain] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
   const [, setTick] = useState(0);
@@ -105,7 +107,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
     });
   }, [rec, profileId, locale, retain, onCreate]);
 
-  const sttReady = view.kind === "health" && view.health.stt.state === "ready" && view.health.stt.mode === "local";
+  const sttReady = cap.stt;
   const phase = snap?.phase ?? "idle";
   const elapsed = rec && snap ? rec.elapsed() : 0;
 
@@ -140,9 +142,9 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
           </div>
           {!sttReady && (
             <p className="hint" id="record-unavailable">
-              {view.kind === "checking"
+              {cap.state === "checking"
                 ? "Checking speech recognition."
-                : `Speech recognition is not available right now, so recording is off. ${TYPE_BELOW}`}
+                : `Speech recognition is not available right now, so recording is off. ${cap.state === "ready" ? "" : `${summary(cap)} `}${TYPE_BELOW}`}
             </p>
           )}
           <div className="actions">
@@ -163,7 +165,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
             >
               {phase === "error" && snap?.canRetry ? "Discard and record again" : phase === "idle" ? "Record consultation" : "Record again"}
             </button>
-            {view.kind !== "checking" && !sttReady && (
+            {cap.state !== "checking" && !sttReady && (
               <button type="button" className="button" onClick={checkAgain}>
                 Check again
               </button>

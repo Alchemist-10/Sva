@@ -1,16 +1,14 @@
 "use client";
 
-import { Health } from "@sva/contracts";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import type { z } from "zod";
+import { useState } from "react";
+import { type HealthT, summary } from "@/lib/status/capability";
+import { useCapability } from "@/lib/status/useCapability";
 import { AskAyu } from "./ayu/AskAyu";
 import { OfflineShellStatus } from "./OfflineShellStatus";
 import { useProfiles, useSession } from "./ProfileProvider";
 
-type HealthT = z.infer<typeof Health>;
 type Provider = HealthT["stt"];
-type View = { kind: "checking" } | { kind: "health"; health: HealthT } | { kind: "unreachable" };
 
 const STATE_LABEL: Record<Provider["state"], string> = {
   ready: "Ready",
@@ -35,45 +33,12 @@ const ROWS: { key: "stt" | "tts" | "extraction"; title: string }[] = [
   { key: "extraction", title: "Instruction extraction" },
 ];
 
-async function fetchHealth(signal?: AbortSignal): Promise<View> {
-  try {
-    const r = await fetch("/api/health", { cache: "no-store", signal });
-    const parsed = Health.safeParse(await r.json());
-    return parsed.success ? { kind: "health", health: parsed.data } : { kind: "unreachable" };
-  } catch {
-    return { kind: "unreachable" };
-  }
-}
-
-export function useHealth() {
-  const [view, setView] = useState<View>({ kind: "checking" });
-  useEffect(() => {
-    const ctl = new AbortController();
-    fetchHealth(ctl.signal).then((v) => {
-      if (!ctl.signal.aborted) setView(v);
-    });
-    return () => ctl.abort();
-  }, []);
-  const retry = () => {
-    setView({ kind: "checking" });
-    fetchHealth().then(setView);
-  };
-  return { view, retry };
-}
-
-function summary(view: View): string {
-  if (view.kind === "checking") return "Checking the voice service.";
-  if (view.kind === "unreachable") return "Voice processing is unavailable. The local voice service could not be reached.";
-  if (view.health.status === "ready") return "Voice processing is ready.";
-  if (view.health.status === "starting") return "Voice service is starting.";
-  return "Voice processing is unavailable in this build. Your saved records are still on this device.";
-}
-
 export function ServiceStatus() {
-  const { view, retry } = useHealth();
-  const ready = view.kind === "health" && view.health.status === "ready";
-  const sttReady = view.kind === "health" && view.health.stt.state === "ready" && view.health.stt.mode === "local";
-  const ttsReady = view.kind === "health" && view.health.tts.state === "ready" && view.health.tts.mode === "local";
+  const cap = useCapability();
+  const ready = cap.state === "ready";
+  const sttReady = cap.stt;
+  const ttsReady = cap.tts;
+  const health = cap.health;
   const { active } = useProfiles();
   const session = useSession();
   const [ayuOpen, setAyuOpen] = useState(false);
@@ -108,7 +73,7 @@ export function ServiceStatus() {
           </button>
         </div>
         <p id="start-hint" className="hint">
-          {sttReady ? "Ask Ayu what is due today or when your next follow-up is, by voice or by typing." : summary(view)}
+          {sttReady ? "Ask Ayu what is due today or when your next follow-up is, by voice or by typing." : summary(cap)}
         </p>
         {/* Keyed by session and language: a profile switch remounts the panel, which stops capture, requests and speech. */}
         {ayuOpen && active && <AskAyu key={`${session.id}:${active.locale}`} sttReady={sttReady} ttsReady={ttsReady} onClose={() => setAyuOpen(false)} />}
@@ -119,12 +84,12 @@ export function ServiceStatus() {
           Voice service
         </h2>
         <p role="status" className="hint">
-          {summary(view)}
+          {summary(cap)}
         </p>
-        {view.kind === "health" && (
+        {health && (
           <ul className="rows">
             {ROWS.map(({ key, title }) => {
-              const p = view.health[key];
+              const p = health[key];
               return (
                 <li key={key} className="row">
                   <span className="row-title">{title}</span>
@@ -137,9 +102,9 @@ export function ServiceStatus() {
             })}
           </ul>
         )}
-        {view.kind !== "checking" && !ready && (
+        {cap.state !== "checking" && !ready && (
           <div className="actions">
-            <button type="button" className="button" onClick={retry}>
+            <button type="button" className="button" onClick={cap.recheck}>
               Check again
             </button>
           </div>

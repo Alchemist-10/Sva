@@ -5,6 +5,7 @@ import { useState } from "react";
 import { type Checked, ExtractUnavailable, type Suggestion, suggestMedications } from "@/lib/consultation/extract";
 import { ApplyRejected } from "@/lib/db/plans";
 import { fieldValue } from "@/lib/plan/format";
+import { useCapability } from "@/lib/status/useCapability";
 import {
   blockers,
   buildProposal,
@@ -44,6 +45,7 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
   // Suggestions from the transcript (#13): values and evidence only, never a method or checks.
   const [found, setFound] = useState<Checked | null>(null);
   const [suggesting, setSuggesting] = useState(false);
+  const canSuggest = useCapability().extraction;
   const [suggestError, setSuggestError] = useState<string | null>(null);
   const [filled, setFilled] = useState<Suggestion | null>(null);
 
@@ -168,10 +170,10 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
         Nothing is added to the care plan until you verify it.
       </p>
       <div className="actions">
-        <button type="button" className="button" disabled={suggesting || (applied !== null && !correcting)} onClick={() => void suggest()}>
+        <button type="button" className="button" disabled={suggesting || !canSuggest || (applied !== null && !correcting)} onClick={() => void suggest()}>
           {suggesting ? "Reading the transcript" : "Suggest from transcript"}
         </button>
-        <span className="hint">Suggestions understand English phrases only. You can always select the words yourself.</span>
+        <span className="hint">{canSuggest ? "Suggestions understand English phrases only." : "Suggestions need the local voice service, which is not available right now."} You can always select the words yourself.</span>
       </div>
       {suggestError && (
         <p className="notice" role="alert">
