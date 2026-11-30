@@ -65,10 +65,18 @@ def alt(words) -> str:
 
 # Each entry: native script (all locales), romanized Hindi (hi-IN), romanized Malayalam (ml-IN).
 UNITS = {
-    "mg": (["മില്ലിഗ്രാം", "മി.ഗ്രാം", "मिलीग्राम", "मिलिग्राम", "मि.ग्रा.", "मि.ग्रा"], [], []),
+    "mg": (["മില്ലിഗ്രാം", "മെില്ലിഗ്രാം", "മി.ഗ്രാം", "मिलीग्राम", "मिलिग्राम", "मि.ग्रा.", "मि.ग्रा"], [], []),
     "mcg": (["മൈക്രോഗ്രാം", "माइक्रोग्राम"], [], []),
     "g": (["ഗ്രാം", "ग्राम"], [], []),
     "ml": (["മില്ലിലിറ്റർ", "മി.ലി.", "മി.ലി", "मिलीलीटर", "मि.ली.", "मि.ली"], [], []),
+}
+# Spelled strengths, as local STT writes them ("അഞ്ഞൂർ മില്ലിഗ്രാം", "पांच सौ मिलीग्राम"); only read before a unit.
+STRENGTH_WORDS = {
+    5: (["അഞ്ച്", "पांच"], [], []), 10: (["പത്ത്", "दस"], [], []), 20: (["ഇരുപത്", "बीस"], [], []),
+    25: (["ഇരുപത്തഞ്ച്", "ഇരുപത്തിയഞ്ച്", "पच्चीस"], [], []), 40: (["നാൽപത്", "നാല്പത്", "चालीस"], [], []),
+    50: (["അമ്പത്", "पचास"], [], []), 100: (["നൂറ്", "സൗ", "सौ", "एक सौ"], [], []),
+    250: (["ഇരുനൂറ്റമ്പത്", "ഇരുനൂറ്റി അമ്പത്", "ढाई सौ", "दो सौ पचास"], [], []),
+    500: (["അഞ്ഞൂറ്", "അഞ്ഞൂർ", "पांच सौ"], [], []), 1000: (["ആയിരം", "हजार", "एक हजार"], [], []),
 }
 COUNTS = {
     1: (["ഒന്ന്", "ഒരു", "एक"], ["ek"], ["onnu", "oru"]),
@@ -126,7 +134,7 @@ MEALS_HI = {
     "food": (["खाने", "खाना खाने", "भोजन"], ["khane", "khana khane", "khana"], []),
 }
 # Relation words that follow the meal word, per language.
-REL_ML = {"after": (["ശേഷം"], [], ["shesham", "sesham"]), "before": (["മുമ്പ്", "മുൻപ്"], [], ["mumbu", "munpu", "munbu"])}
+REL_ML = {"after": (["ശേഷം", "ശേഷമൊന്ന്"], [], ["shesham", "sesham"]), "before": (["മുമ്പ്", "മുൻപ്"], [], ["mumbu", "munpu", "munbu"])}
 REL_HI = {
     "after": (["के बाद"], ["ke baad", "ke bad"], []),
     "before": (["से पहले", "के पहले", "से पूर्व"], ["se pehle", "ke pehle", "se pahle", "ke pahle"], []),
@@ -162,6 +170,7 @@ def patterns(locale: str, latin_unit: str) -> SimpleNamespace:
     p = lambda e: alt(_pick(e, locale))  # noqa: E731
     units = _table(UNITS, locale)
     counts = _table(COUNTS, locale)
+    spelled = _table(STRENGTH_WORDS, locale)
     either = _table(EITHER, locale)
     c = f"{NUM}|{alt(counts)}"
     o = alt(either)
@@ -185,9 +194,9 @@ def patterns(locale: str, latin_unit: str) -> SimpleNamespace:
         weekday=re.compile(rf"{L}(?:(?:{p(EVERY)})\s+(?P<d>{alt(days)})(?:{alt(['യും'])}|\s+(?:{alt(['को', 'ko'])}))?|(?P<e>{alt(days)})(?:{alt(['കളിൽ'])}|\s*{alt(['തോറും'])})){R}", flags),
         clock=re.compile(rf"{L}(?:(?P<part>{alt(parts)})\s+(?:(?:को|ko)\s+)?)?(?P<h>[0-9]{{1,2}})(?:[:.](?P<m>[0-9]{{2}}))?\s*(?:{p(OCLOCK)}){R}", flags),
         start=re.compile(rf"{L}(?P<d>{alt(starts)})\s+(?:{p(FROM)}){R}", flags),
-        units=units, counts=counts, either=either, capsules={_n(w) for w in _pick(CAPSULE, locale)},
+        units=units, counts=counts, spelled=spelled, either=either, capsules={_n(w) for w in _pick(CAPSULE, locale)},
         stop={_n(w) for w in _pick(STOP, locale) + _pick(HEDGE, locale)},
-        strength=re.compile(rf"{L}({NUM})(?:\s*(?:{sep})\s*({NUM})(?:\s*(?:{p(UPTO)}))?)?\s*({unit}){R}(?:\s+(?:{p(SEP)})\s+({NUM})\s*(?:{unit}){R})?", flags),
+        strength=re.compile(rf"{L}({NUM}|{alt(spelled)})(?:\s*(?:{sep})\s*({NUM})(?:\s*(?:{p(UPTO)}))?)?\s*({unit}){R}(?:\s+(?:{p(SEP)})\s+({NUM})\s*(?:{unit}){R})?", flags),
         name=re.compile(rf"{L}([{IND}]{{3,40}})\s+$"),
         dose=[
             re.compile(rf"{L}{lead}(?P<n>{c}|{o})\s+(?P<form>{form}){R}", flags),
@@ -208,6 +217,10 @@ def patterns(locale: str, latin_unit: str) -> SimpleNamespace:
 
 def unit(u: str, P: SimpleNamespace) -> str | None:
     return P.units.get(_n(u))
+
+
+def strength_value(s: str, P: SimpleNamespace) -> float:
+    return float(P.spelled.get(_n(s)) or s)
 
 
 def count(s: str, P: SimpleNamespace) -> float:
