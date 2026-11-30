@@ -161,7 +161,7 @@ def _anchors(segs: list[Seg], sents: list[list[tuple[int, int]]], ends: list[int
     out: list[Anchor] = []
     for i, s in enumerate(segs):
         for m, _ in _matches([(STRENGTH, None), (P.strength, None)], s.text, 0, ends[i]):
-            qty = {"value": float(m.group(1)), "unit": _unit(m.group(3), P), "raw": _raw(s, m.start(), m.end())}
+            qty = {"value": ind.strength_value(m.group(1), P), "unit": _unit(m.group(3), P), "raw": _raw(s, m.start(), m.end())}
             hit = Hit(i, m.start(), m.end(), qty, bool(m.group(2) or m.group(4)))
             n = NAME_BEFORE.search(s.text, 0, m.start()) or P.name.search(s.text, 0, m.start())
             name = Hit(i, n.start(1), n.end(1), _raw(s, n.start(1), n.end(1))) if n and n.group(1).lower() not in STOP | P.stop else None

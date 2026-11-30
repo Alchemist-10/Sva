@@ -74,3 +74,7 @@ Any word starting with: നിർദ്ദേശ, അവഗണിക്ക, സ�
 - The medicine name must directly precede the strength. "रोज़ 500 मिलीग्राम मेटफॉर्मिन" leaves the name empty.
 - The whole sentence becomes ambiguous on a hedge word. "അല്ല" is common, so this can be over-cautious.
 - Same as English: every segment is read, unlabeled ones get SPEAKER_UNKNOWN, and a follow-on paragraph from another speaker is not read into the medicine.
+
+## Spelled strengths (#76)
+
+Keyless IndicConformer writes strengths as words. Before a unit only, `STRENGTH_WORDS` in `rules_indic.py` reads 5, 10, 20, 25, 40, 50, 100, 250, 500 and 1000 (for example അഞ്ഞൂറ്/അഞ്ഞൂർ, पांच सौ, ढाई सौ, एक हज़ार). It also accepts the STT spelling മെില്ലിഗ്രാം and the sandhi ശേഷമൊന്ന് (after food). A spelled number without a unit is not a strength. Wording is pending fluent review.

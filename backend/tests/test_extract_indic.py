@@ -170,3 +170,33 @@ def test_web_fixture_is_the_current_backend_output():
         WEB_FIXTURE.write_text(json.dumps(got, ensure_ascii=False, indent=1) + "\n")
     assert strip(json.loads(WEB_FIXTURE.read_text())) == strip(got), "regenerate with SVA_WRITE_FIXTURES=1"
     assert IDS[0] in WEB_FIXTURE.read_text()
+
+
+# #76: keyless IndicConformer output writes strengths as words and mis-hears some letters.
+@pytest.mark.parametrize("locale, text, name, strength, quote, frequency, meal", [
+    ("ml-IN", "മെറ്റ് പോറമിൻ അഞ്ഞൂർ മെില്ലിഗ്രാം ഒളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിന് ശേഷമൊന്ന് കഴിക്കണം രണ്ടാഴ്ച കഴിഞ്ഞ് വീണ്ടും വരണം",
+     "പോറമിൻ", 500, "അഞ്ഞൂർ മെില്ലിഗ്രാം", "daily", {"relation": "after", "meal": "breakfast"}),
+    ("hi-IN", "मेट फ़र्मिन पांच सौ मिलीग्राम की एक कोरी रोज़ नाश्ते के बाद लेनी है दो हफ़्ते बाद फिर से दिखाए",
+     "फ़र्मिन", 500, "पांच सौ मिलीग्राम", "daily", {"relation": "after", "meal": "breakfast"}),
+])
+def test_local_stt_spelled_strengths(locale, text, name, strength, quote, frequency, meal):
+    [m] = meds(run(text, locale=locale))
+    v = view(m)
+    assert v["strength"][1]["value"] == strength and v["strength"][2] == quote
+    assert v["frequency"][1] == frequency and v["mealTiming"][1] == meal
+    assert v["dose"][0] != "present"  # ഒളിക / कोरी are not dose nouns, so no guess
+    assert v["name"][1] == name  # the word before the strength, as written
+
+
+@pytest.mark.parametrize("text, value", [
+    ("ഫിക്റ്റിസോൾ ആയിരം മില്ലിഗ്രാം ദിവസവും", 1000), ("ഫിക്റ്റിസോൾ ഇരുനൂറ്റമ്പത് മില്ലിഗ്രാം ദിവസവും", 250),
+    ("फिक्टिसोल ढाई सौ मिलीग्राम रोज़", 250), ("फिक्टिसोल एक हज़ार मिलीग्राम रोज़", 1000), ("फिक्टिसोल पचास मिलीग्राम रोज़", 50),
+])
+def test_spelled_strength_values(text, value):
+    [m] = meds(run(text, locale="hi-IN" if "फि" in text else "ml-IN"))
+    assert m.strength.value.value == value
+
+
+def test_spelled_number_without_unit_is_not_a_strength():
+    assert meds(run("ഫിക്റ്റിസോൾ അഞ്ഞൂറ് ദിവസവും കഴിക്കണം", locale="ml-IN")) == [] or \
+        meds(run("ഫിക്റ്റിസോൾ അഞ്ഞൂറ് ദിവസവും കഴിക്കണം", locale="ml-IN"))[0].strength.status != "present"
