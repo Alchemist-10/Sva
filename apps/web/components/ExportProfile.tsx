@@ -4,7 +4,7 @@ import { useState } from "react";
 import { EXPORT_STORES, type ExportStore, exportFileName, type ProfileExport } from "@/lib/db/export";
 import { useProfiles, useSession } from "./ProfileProvider";
 
-const LABELS: Record<ExportStore, string> = {
+export const LABELS: Record<ExportStore, string> = {
   consultations: "Kept consultation transcripts",
   transcriptRevisions: "Transcript versions",
   consents: "Consents to keep a transcript",

@@ -1,6 +1,7 @@
 "use client";
 
 import { type LocaleCode } from "@/lib/db/profiles";
+import { DeleteAndReset } from "./DeleteData";
 import { useProfiles } from "./ProfileProvider";
 
 const LANGUAGES: { code: LocaleCode; label: string; lang: string }[] = [
@@ -97,6 +98,7 @@ export function ProfileSection() {
           {error}
         </p>
       )}
+      <DeleteAndReset />
     </section>
   );
 }
