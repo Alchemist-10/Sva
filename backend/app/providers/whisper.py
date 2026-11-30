@@ -157,6 +157,7 @@ def _transcribe(
             task="transcribe",
             vad_filter=True,
             beam_size=1,
+            temperature=0.0,  # no sampling fallback, so identical audio gives an identical transcript
             condition_on_previous_text=False,
         )
         if locale_hint is None:

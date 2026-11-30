@@ -47,7 +47,8 @@ const TODAY = [
   /\b(medicines?|medications?|tablets?|pills?|doses?|schedule|plan)\b.*\btoday\b/,
 ];
 const TODAY_NATIVE: [string, string[]][] = [
-  ["ഇന്ന്", ["മരുന്ന്", "ഗുളിക", "കഴിക്കേണ്ട"]],
+  ["ഇന്ന്", ["മരുന്ന", "ഗുളിക", "കഴിക്കേണ്ട"]],
+  ["ഇന്നത്തെ", ["മരുന്ന", "ഗുളിക", "കഴിക്കേണ്ട"]],
   ["innu", ["marunnu", "gulika", "kazhikkenda"]],
   ["आज", ["दवा", "दवाई", "गोली", "खुराक", "लेनी"]],
   ["aaj", ["dawa", "dava", "dawai", "goli", "leni"]],

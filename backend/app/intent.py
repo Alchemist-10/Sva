@@ -95,7 +95,7 @@ TODAY = [
     r"\btoday('s)?\b.*\b(medicines?|medications?|tablets?|pills?|doses?|schedule|plan)\b",
     r"\b(medicines?|medications?|tablets?|pills?|doses?|schedule|plan)\b.*\btoday\b",
 ]
-TODAY_NATIVE = [("ഇന്ന്", ("മരുന്ന്", "ഗുളിക", "കഴിക്കേണ്ട")), ("innu", ("marunnu", "gulika", "kazhikkenda")),
+TODAY_NATIVE = [("ഇന്ന്", ("മരുന്ന", "ഗുളിക", "കഴിക്കേണ്ട")), ("ഇന്നത്തെ", ("മരുന്ന", "ഗുളിക", "കഴിക്കേണ്ട")), ("innu", ("marunnu", "gulika", "kazhikkenda")),
                 ("आज", ("दवा", "दवाई", "गोली", "खुराक", "लेनी")), ("aaj", ("dawa", "dava", "dawai", "goli", "leni"))]
 
 # "What did the doctor say?" (#20). Malayalam and Hindi phrasings are approved by @nidheerakesh on 2026-11-30.
