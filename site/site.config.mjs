@@ -19,6 +19,6 @@ export default {
   footnote: "Demo prototype with fictional data only. Sva is not a medical device and gives no medical advice.",
   // Markdown rendered in place under /guide (repo-relative globs, "!" excludes).
   // No copies: a doc fixed in the repo is fixed on the site at the next build.
-  guide: ["README.md", "docs/*.md", "!docs/urgent-phrases-review.md", "!docs/submission-evidence.md"],
+  guide: ["README.md"], // public-facing only; internal docs stay in the repo
   guideRoot: "README.md", // becomes /guide/readme; docs/README.md becomes /guide/
 };
