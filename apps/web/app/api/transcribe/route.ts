@@ -1,6 +1,7 @@
 import { MIMEType } from "node:util";
 import { TranscribeResponse } from "@sva/contracts";
 import { errorResponse, proxyJson, readBoundedBody } from "../../../lib/proxy";
+import { cloudUpstreamHeaders } from "../../../lib/voice/upstreamHeaders";
 
 const MAX_MULTIPART_BYTES = 20 * 1024 * 1024 + 64 * 1024;
 // Leave time for the API's structured timeout response to reach the proxy.
@@ -30,6 +31,8 @@ export async function POST(request: Request): Promise<Response> {
   if (!contentType) {
     return errorResponse("UNSUPPORTED_MEDIA", "Send the recording as multipart form data.", 415, false);
   }
+  const cloud = cloudUpstreamHeaders(request);
+  if (!cloud.ok) return errorResponse("INVALID_INPUT", "The Sarvam key is not valid.", 400, false);
 
   const body = await readBoundedBody(request, MAX_MULTIPART_BYTES).catch(() =>
     errorResponse("INVALID_INPUT", "The recording upload could not be read.", 400, false),
@@ -38,7 +41,7 @@ export async function POST(request: Request): Promise<Response> {
 
   return proxyJson(TranscribeResponse, {
     path: "/v1/transcribe",
-    init: { method: "POST", headers: { "content-type": contentType }, body, signal: request.signal },
+    init: { method: "POST", headers: { "content-type": contentType, ...cloud.headers }, body, signal: request.signal },
     timeoutMs: TRANSCRIBE_TIMEOUT_MS,
   });
 }

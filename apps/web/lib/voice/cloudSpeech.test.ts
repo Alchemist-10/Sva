@@ -1,7 +1,22 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cloudAvailable, readCloudSpeech, writeCloudSpeech } from "./cloudSpeech";
+import {
+  cloudAvailable,
+  cloudSpeechActive,
+  cloudSpeechHeaders,
+  readCloudSpeech,
+  readSarvamKey,
+  sarvamKeyHeaders,
+  writeCloudSpeech,
+  writeSarvamKey,
+} from "./cloudSpeech";
 
-afterEach(() => writeCloudSpeech(false));
+const allowed = (async () => Response.json(caps(true))) as unknown as typeof fetch;
+
+afterEach(async () => {
+  writeCloudSpeech(false);
+  writeSarvamKey("");
+  await cloudAvailable((async () => Response.json(caps(false))) as unknown as typeof fetch);
+});
 
 describe("cloud speech preference", () => {
   it("is off by default and follows the toggle in memory only", () => {
@@ -37,5 +52,50 @@ describe("cloudAvailable", () => {
     }) as unknown as typeof fetch;
     await expect(cloudAvailable(down)).resolves.toBe(false);
     await expect(cloudAvailable((async () => Response.json({ nope: true })) as unknown as typeof fetch)).resolves.toBe(false);
+  });
+
+  it("keeps the last server state when the check is aborted", async () => {
+    await cloudAvailable(allowed);
+    writeCloudSpeech(true);
+    const ctl = new AbortController();
+    ctl.abort();
+    await cloudAvailable(((async () => {
+      throw new DOMException("aborted", "AbortError");
+    }) as unknown) as typeof fetch, ctl.signal);
+    expect(cloudSpeechActive()).toBe(true);
+  });
+});
+
+describe("cloud speech headers", () => {
+  it("sends consent only when the switch is on and the server allows external providers", async () => {
+    expect(cloudSpeechHeaders()).toEqual({});
+    await cloudAvailable(allowed);
+    expect(cloudSpeechHeaders()).toEqual({});
+    writeCloudSpeech(true);
+    expect(cloudSpeechHeaders()).toEqual({ "X-Sva-External-Consent": "true" });
+    writeCloudSpeech(false);
+    expect(cloudSpeechHeaders()).toEqual({});
+  });
+
+  it("adds the key only when one is set", async () => {
+    await cloudAvailable(allowed);
+    writeCloudSpeech(true);
+    expect(sarvamKeyHeaders()).toEqual({});
+    writeSarvamKey("sk-test-1");
+    expect(cloudSpeechHeaders()).toEqual({ "X-Sva-External-Consent": "true", "X-Sarvam-Key": "sk-test-1" });
+  });
+});
+
+describe("Sarvam key in memory", () => {
+  it("accepts printable ASCII up to 200 characters and clears on empty", () => {
+    expect(writeSarvamKey("  sk-abc  ")).toBe(true);
+    expect(readSarvamKey()).toBe("sk-abc");
+    expect(writeSarvamKey("x".repeat(200))).toBe(true);
+    expect(writeSarvamKey("x".repeat(201))).toBe(false);
+    expect(writeSarvamKey("bad\nkey")).toBe(false);
+    expect(writeSarvamKey("कुंजी")).toBe(false);
+    expect(readSarvamKey()).toBe("x".repeat(200));
+    expect(writeSarvamKey("")).toBe(true);
+    expect(readSarvamKey()).toBe("");
   });
 });

@@ -1,5 +1,6 @@
 import { TranscribeMetadata } from "@sva/contracts";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { writeSarvamKey } from "../lib/voice/cloudSpeech";
 import { SessionManager } from "../lib/session/session";
 import {
   attachLifecycle,
@@ -409,6 +410,45 @@ describe("ConsultationRecorder in command mode (Ask Ayu, #19)", () => {
     await flush();
     expect(rec.snapshot().result).toBeNull();
     expect(rec.snapshot().phase).toBe("cancelled");
+  });
+});
+
+describe("cloud key and local fallback", () => {
+  afterEach(() => writeSarvamKey(""));
+
+  it("sends the user's key only when cloud is on", async () => {
+    writeSarvamKey("sk-test-key");
+    const off = setup({ cloud: () => false });
+    await off.recording();
+    off.rec.stop();
+    expect(off.fetchMock.mock.calls[0][1]?.headers).toEqual({});
+    off.replies[0].resolve(Response.json(transcript));
+    await flush();
+
+    const on = setup({ cloud: () => true });
+    await on.recording();
+    on.rec.stop();
+    expect(on.fetchMock.mock.calls[0][1]?.headers).toEqual({ "X-Sarvam-Key": "sk-test-key" });
+  });
+
+  it("accepts a local reply when cloud was requested, but a local request must get local", async () => {
+    const fallback = setup({ cloud: () => true });
+    await fallback.recording();
+    fallback.rec.stop();
+    fallback.replies[0].resolve(Response.json({ ...transcript, source: "local" }));
+    await flush();
+    expect(fallback.rec.snapshot().phase).toBe("done");
+
+    const local = setup({ cloud: () => false });
+    await local.recording();
+    local.rec.stop();
+    local.replies[0].resolve(Response.json({ ...transcript, source: "cloud" }));
+    await flush();
+    expect(local.rec.snapshot().failure).toBe("invalid_reply");
+  });
+
+  it("opens a cloud reply as a Sarvam draft", () => {
+    expect(draftFromTranscript({ ...transcript, source: "cloud" } as never, "p1", "hi-IN")).toMatchObject({ source: "cloud" });
   });
 });
 

@@ -8,12 +8,22 @@ import type { ConsultationDraft, StoredRevision } from "@/lib/consultation/model
 import type { ConsultationRepository } from "@/lib/db/consultations";
 import type { DoseRepository } from "@/lib/db/doses";
 import type { FollowUp, MeasurementTask, MedicationPlan, PlanRepository } from "@/lib/db/plans";
-import { fmtDateLong, localDateIn } from "@/lib/plan/dates";
+import { localDateIn } from "@/lib/plan/dates";
 import { fmtQty } from "@/lib/plan/format";
 import { type ReadbackLocale, TEMPLATES } from "@/lib/plan/readback";
 import { type DoseReport, type DoseSnooze, type DoseState, localTimeIn, type Occurrence, todaysOccurrences } from "@/lib/plan/occurrences";
 
 export const MAX_SPOKEN_CHARS = 500;
+
+// Long dates follow the profile language. The calendar day comes from the profile time zone, so only the wording changes.
+const dateIn = (d: string, locale: ReadbackLocale) =>
+  new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+
+// Ask Ayu's own error and notice lines, in the profile language.
+export function askCopy(locale: ReadbackLocale) {
+  const w = WORDS[locale];
+  return { gone: w.askGone, failed: w.askFailed, tooLong: w.askTooLong, readFailed: w.askReadFailed };
+}
 
 export type Records = {
   profileId: string;
@@ -105,6 +115,10 @@ type Words = {
   tap: string;
   storedLabel: (date: string) => string;
   appliedLabel: (date: string) => string;
+  askGone: string;
+  askFailed: string;
+  askTooLong: (max: number) => string;
+  askReadFailed: string;
 };
 
 // Ayu's own words. The ml and hi entries are unreviewed drafts: a fluent speaker must review them before release.
@@ -160,6 +174,10 @@ const WORDS: Record<ReadbackLocale, Words> = {
     tap: "Tap one, or say its number or date.",
     storedLabel: (d) => `${d} (transcript not kept)`,
     appliedLabel: (d) => `instructions applied on ${d} (transcript not kept)`,
+    askGone: "That consultation is no longer on this device. Nothing was changed.",
+    askFailed: "Ayu couldn't check that just now. Nothing was changed. Try again.",
+    askTooLong: (n) => `Ask a shorter question (up to ${n} characters).`,
+    askReadFailed: "Couldn't read your care plan on this device. Nothing was changed.",
   },
   "ml-IN": {
     doseChange:
@@ -211,6 +229,10 @@ const WORDS: Record<ReadbackLocale, Words> = {
     tap: "ഒന്ന് തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ അതിന്റെ നമ്പറോ തീയതിയോ പറയുക.",
     storedLabel: (d) => `${d} (ട്രാൻസ്ക്രിപ്റ്റ് സൂക്ഷിച്ചിട്ടില്ല)`,
     appliedLabel: (d) => `${d}ന് നിർദ്ദേശങ്ങൾ പ്രയോഗിച്ചു (ട്രാൻസ്ക്രിപ്റ്റ് സൂക്ഷിച്ചിട്ടില്ല)`,
+    askGone: "ഈ ഉപകരണത്തിൽ ഇനി ഇല്ലാത്ത ആ കൺസൾട്ടേഷൻ. ഒന്നും മാറ്റിയിട്ടില്ല.",
+    askFailed: "ഇത് ഇപ്പോൾ പരിശോധിക്കാനായില്ല. ഒന്നും മാറ്റിയിട്ടില്ല. വീണ്ടും ശ്രമിക്കുക.",
+    askTooLong: (n) => `കുറച്ചുകൂടി ചെറിയ ചോദ്യം ചോദിക്കുക (${n} അക്ഷരം വരെ).`,
+    askReadFailed: "ഈ ഉപകരണത്തിൽ നിങ്ങളുടെ ചികിത്സാ പദ്ധതി വായിക്കാനായില്ല. ഒന്നും മാറ്റിയിട്ടില്ല.",
   },
   "hi-IN": {
     doseChange:
@@ -262,6 +284,10 @@ const WORDS: Record<ReadbackLocale, Words> = {
     tap: "कोई एक चुनें, या उसका नंबर या तारीख बोलें।",
     storedLabel: (d) => `${d} (ट्रांसक्रिप्ट नहीं रखा गया)`,
     appliedLabel: (d) => `${d} को निर्देश लागू किए गए (ट्रांसक्रिप्ट नहीं रखा गया)`,
+    askGone: "वह परामर्श अब इस डिवाइस पर नहीं है। कुछ नहीं बदला गया।",
+    askFailed: "Ayu अभी यह जाँच नहीं कर सका। कुछ नहीं बदला गया। फिर से कोशिश करें।",
+    askTooLong: (n) => `कम शब्दों में सवाल पूछें (अधिकतम ${n} अक्षर)।`,
+    askReadFailed: "इस डिवाइस पर आपकी देखभाल योजना नहीं पढ़ी जा सकी। कुछ नहीं बदला गया।",
   },
 };
 
@@ -335,14 +361,14 @@ export function consultationsOf(r: Records, timeZone: string, locale: ReadbackLo
     if (draft.profileId !== r.profileId) continue;
     const date = localDateIn(draft.createdAt, timeZone);
     const time = localTimeIn(new Date(draft.createdAt), timeZone);
-    out.set(draft.id, { id: draft.id, label: `${fmtDateLong(date)}, ${time}`, date, time, at: draft.createdAt, kept: true, applied: false });
+    out.set(draft.id, { id: draft.id, label: `${dateIn(date, locale)}, ${time}`, date, time, at: draft.createdAt, kept: true, applied: false });
   }
   const applied = [...r.plans, ...r.followUps, ...r.tasks].filter((x) => x.profileId === r.profileId && !out.has(x.consultationId));
   for (const x of [...applied].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
     if (out.has(x.consultationId)) continue;
     const stated = r.followUps.find((f) => f.profileId === r.profileId && f.consultationId === x.consultationId && f.resolvedFrom)?.resolvedFrom?.consultationDate;
     const date = stated ?? localDateIn(x.createdAt, timeZone);
-    const label = stated ? w.storedLabel(fmtDateLong(date)) : w.appliedLabel(fmtDateLong(date));
+    const label = stated ? w.storedLabel(dateIn(date, locale)) : w.appliedLabel(dateIn(date, locale));
     out.set(x.consultationId, { id: x.consultationId, label, date, time: null, at: x.createdAt, kept: false, applied: !stated });
   }
   return [...out.values()].sort((a, b) => b.at.localeCompare(a.at));
@@ -352,8 +378,8 @@ const sourceOf = (r: Records, consultationId: string, timeZone: string, locale: 
   const w = WORDS[locale];
   const c = consultationsOf(r, timeZone, locale).find((x) => x.id === consultationId);
   if (!c) return w.gone;
-  if (!c.applied) return w.fromOn(fmtDateLong(c.date));
-  return w.appliedSrc(fmtDateLong(c.date));
+  if (!c.applied) return w.fromOn(dateIn(c.date, locale));
+  return w.appliedSrc(dateIn(c.date, locale));
 };
 
 function followUp(r: Records, name: string, now: Date, timeZone: string, locale: ReadbackLocale): Answer {
@@ -371,7 +397,7 @@ function followUp(r: Records, name: string, now: Date, timeZone: string, locale:
   // No booking evidence is stored by this build: only "reminder" follow-ups are created.
   const booking = next.status === "confirmed_booking" ? w.confirmedBooking : w.notConfirmed;
   const quotes = quotesOf(next);
-  const head = `${w.next(name, fmtDateLong(next.localDate))} ${time} ${where} ${booking}`;
+  const head = `${w.next(name, dateIn(next.localDate, locale))} ${time} ${where} ${booking}`;
   const source = `${sourceOf(r, next.consultationId, timeZone, locale)} ${quotes.length ? w.doctorWords(quoted(quotes)) : w.noQuote}`;
   const caption = `${head} ${source}`;
   return { kind: "follow_up", caption, spoken: spoken(caption, head), quotes };
@@ -430,7 +456,7 @@ function verifiedOf(r: Records, id: string, locale: ReadbackLocale): VerifiedIte
     .filter((f) => f.status === "reminder" || f.status === "confirmed_booking")
     .map((f) => ({
       id: f.id,
-      title: `${w.followUp} ${fmtDateLong(f.localDate)}`,
+      title: `${w.followUp} ${dateIn(f.localDate, locale)}`,
       detail: `${f.localTime ? w.time(f.localTime) : w.noTime} ${f.facility ? w.place(f.facility) : w.noPlace} ${f.status === "confirmed_booking" ? w.confirmedBooking : w.notConfirmed}`,
       quotes: quotesOf(f),
     }));
@@ -454,7 +480,7 @@ export function consultationAnswer(r: Records, c: Consult, name: string, locale:
   const doctor = latest ? latest.segments.filter((s) => s.speaker === "doctor").map((s) => s.text.trim()) : [];
   const heard = latest ? doctor.filter((x) => cpLen(x) <= MAX_HEARD_CHARS).slice(0, MAX_HEARD) : null;
   const more = heard ? doctor.length - heard.length : 0;
-  const head = c.applied ? w.cApplied(fmtDateLong(c.date), name) : w.cOn(c.kept ? c.label : fmtDateLong(c.date), name);
+  const head = c.applied ? w.cApplied(dateIn(c.date, locale), name) : w.cOn(c.kept ? c.label : dateIn(c.date, locale), name);
   const parts = [head];
   if (!c.kept) parts.push(w.notKept);
   else if (!latest) parts.push(w.unreadable);

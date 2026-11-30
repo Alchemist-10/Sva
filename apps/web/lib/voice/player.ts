@@ -7,7 +7,7 @@
 import { ErrorEnvelope } from "@sva/contracts";
 
 export type PlayerState = "idle" | "loading" | "playing" | "blocked" | "error";
-export type Voice = "prerendered" | "espeak";
+export type Voice = "prerendered" | "espeak" | "sarvam";
 
 export type AudioLike = {
   src: string;
@@ -26,6 +26,8 @@ export type PlayerDeps = {
   // Static pre-rendered audio for this exact text, if any; otherwise /api/speak.
   lookup?: (text: string, locale: string) => string | null;
   onVoice?: (v: Voice) => void;
+  // Extra request headers for /api/speak (cloud consent and key). Empty unless cloud speech is active.
+  speechHeaders?: () => Record<string, string>;
 };
 
 const FAILED = "Ayu could not speak just now. The text is shown above.";
@@ -65,11 +67,11 @@ export class SpeechPlayer {
       } else {
         const res = await this.fetchSpeech(text, locale, signal);
         if (!live()) return;
-        if (!(res instanceof Blob)) {
+        if ("error" in res) {
           this.d.onState("error", res.error);
           return;
         }
-        hit = { key, blob: res, voice: "espeak" };
+        hit = { key, blob: res.blob, voice: res.voice };
       }
       this.cache = hit;
     }
@@ -89,15 +91,18 @@ export class SpeechPlayer {
     return r.blob();
   }
 
-  private async fetchSpeech(text: string, locale: string, signal: AbortSignal): Promise<Blob | { error: string }> {
+  private async fetchSpeech(text: string, locale: string, signal: AbortSignal): Promise<{ blob: Blob; voice: Voice } | { error: string }> {
     try {
       const r = await this.d.fetch("/api/speak", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...this.d.speechHeaders?.() },
         body: JSON.stringify({ text, locale }),
         signal,
       });
-      if (r.ok && (r.headers.get("content-type") ?? "").split(";")[0] === "audio/wav") return await r.blob();
+      if (r.ok && (r.headers.get("content-type") ?? "").split(";")[0] === "audio/wav") {
+        const voice: Voice = r.headers.get("x-sva-voice") === "sarvam" ? "sarvam" : "espeak";
+        return { blob: await r.blob(), voice };
+      }
       const env = ErrorEnvelope.safeParse(await r.json().catch(() => null));
       return { error: env.success ? env.data.error.message : FAILED };
     } catch {
