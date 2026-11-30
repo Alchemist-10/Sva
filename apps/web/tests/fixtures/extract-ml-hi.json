@@ -1,0 +1,710 @@
+[
+ {
+  "key": "ml",
+  "locale": "ml-IN",
+  "revision": 1,
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "മെറ്റ്ഫോർമിൻ 500 മില്ലിഗ്രാം ഗുളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിനു ശേഷം ഒന്ന് കഴിക്കണം.",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "c0111749-2ac8-4f1d-8103-47d0872f5ed1",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "77f09b3a-0616-4d73-aa96-4349a9e6c6e0",
+     "uncertainty": [],
+     "kind": "medication",
+     "name": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 0,
+       "endChar": 12,
+       "quote": "മെറ്റ്ഫോർമിൻ"
+      },
+      "value": "മെറ്റ്ഫോർമിൻ"
+     },
+     "strength": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 13,
+       "endChar": 28,
+       "quote": "500 മില്ലിഗ്രാം"
+      },
+      "value": {
+       "value": 500.0,
+       "unit": "mg",
+       "raw": "500 മില്ലിഗ്രാം"
+      }
+     },
+     "dose": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 29,
+       "endChar": 72,
+       "quote": "ഗുളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിനു ശേഷം ഒന്ന്"
+      },
+      "value": {
+       "value": 1.0,
+       "unit": "tablet",
+       "raw": "ഗുളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിനു ശേഷം ഒന്ന്"
+      }
+     },
+     "frequency": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 35,
+       "endChar": 42,
+       "quote": "ദിവസവും"
+      },
+      "value": "daily"
+     },
+     "weekday": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "mealTiming": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 43,
+       "endChar": 66,
+       "quote": "രാവിലെ ഭക്ഷണത്തിനു ശേഷം"
+      },
+      "value": {
+       "relation": "after",
+       "meal": "breakfast"
+      }
+     },
+     "explicitTimes": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "startDate": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     }
+    }
+   ],
+   "warnings": []
+  }
+ },
+ {
+  "key": "hi",
+  "locale": "hi-IN",
+  "revision": 1,
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "मेटफॉर्मिन 500 मिलीग्राम की एक गोली रोज़ नाश्ते के बाद लेनी है।",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "e0aefeed-2160-448d-a1a3-4e7da29da788",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "61c6e583-7592-4698-90cb-76d664969cca",
+     "uncertainty": [],
+     "kind": "medication",
+     "name": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 0,
+       "endChar": 10,
+       "quote": "मेटफॉर्मिन"
+      },
+      "value": "मेटफॉर्मिन"
+     },
+     "strength": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 11,
+       "endChar": 24,
+       "quote": "500 मिलीग्राम"
+      },
+      "value": {
+       "value": 500.0,
+       "unit": "mg",
+       "raw": "500 मिलीग्राम"
+      }
+     },
+     "dose": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 28,
+       "endChar": 35,
+       "quote": "एक गोली"
+      },
+      "value": {
+       "value": 1.0,
+       "unit": "tablet",
+       "raw": "एक गोली"
+      }
+     },
+     "frequency": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 36,
+       "endChar": 40,
+       "quote": "रोज़"
+      },
+      "value": "daily"
+     },
+     "weekday": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "mealTiming": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 41,
+       "endChar": 54,
+       "quote": "नाश्ते के बाद"
+      },
+      "value": {
+       "relation": "after",
+       "meal": "breakfast"
+      }
+     },
+     "explicitTimes": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "startDate": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     }
+    }
+   ],
+   "warnings": []
+  }
+ },
+ {
+  "key": "hinglish",
+  "locale": "hi-IN",
+  "revision": 1,
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "Metformin 500 mg roz breakfast ke baad ek tablet lena hai.",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "49bda541-0989-49c7-8429-62c373bef7f2",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "737a1b3d-1274-4e55-b1a4-7850a390e2a6",
+     "uncertainty": [],
+     "kind": "medication",
+     "name": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 0,
+       "endChar": 9,
+       "quote": "Metformin"
+      },
+      "value": "Metformin"
+     },
+     "strength": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 10,
+       "endChar": 16,
+       "quote": "500 mg"
+      },
+      "value": {
+       "value": 500.0,
+       "unit": "mg",
+       "raw": "500 mg"
+      }
+     },
+     "dose": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 39,
+       "endChar": 48,
+       "quote": "ek tablet"
+      },
+      "value": {
+       "value": 1.0,
+       "unit": "tablet",
+       "raw": "ek tablet"
+      }
+     },
+     "frequency": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 17,
+       "endChar": 20,
+       "quote": "roz"
+      },
+      "value": "daily"
+     },
+     "weekday": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "mealTiming": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 21,
+       "endChar": 38,
+       "quote": "breakfast ke baad"
+      },
+      "value": {
+       "relation": "after",
+       "meal": "breakfast"
+      }
+     },
+     "explicitTimes": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "startDate": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     }
+    }
+   ],
+   "warnings": []
+  }
+ },
+ {
+  "key": "manglish",
+  "locale": "ml-IN",
+  "revision": 1,
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "Metformin 500 mg gulika divasavum raavile bhakshanathinu shesham onnu kazhikkanam.",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "12cb268f-89c9-4427-8376-4f6d59edd188",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "79f6c8cf-b608-412f-a546-352d83fed37d",
+     "uncertainty": [],
+     "kind": "medication",
+     "name": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 0,
+       "endChar": 9,
+       "quote": "Metformin"
+      },
+      "value": "Metformin"
+     },
+     "strength": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 10,
+       "endChar": 16,
+       "quote": "500 mg"
+      },
+      "value": {
+       "value": 500.0,
+       "unit": "mg",
+       "raw": "500 mg"
+      }
+     },
+     "dose": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 17,
+       "endChar": 69,
+       "quote": "gulika divasavum raavile bhakshanathinu shesham onnu"
+      },
+      "value": {
+       "value": 1.0,
+       "unit": "tablet",
+       "raw": "gulika divasavum raavile bhakshanathinu shesham onnu"
+      }
+     },
+     "frequency": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 24,
+       "endChar": 33,
+       "quote": "divasavum"
+      },
+      "value": "daily"
+     },
+     "weekday": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "mealTiming": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 34,
+       "endChar": 64,
+       "quote": "raavile bhakshanathinu shesham"
+      },
+      "value": {
+       "relation": "after",
+       "meal": "breakfast"
+      }
+     },
+     "explicitTimes": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "startDate": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     }
+    }
+   ],
+   "warnings": []
+  }
+ },
+ {
+  "key": "ml-zwj-digits",
+  "locale": "ml-IN",
+  "revision": 1,
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "മെറ്റ്ഫോര്‍മിന്‍ ൫൦൦ മി.ഗ്രാം ഗുളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിനു ശേഷം ഒന്ന് കഴിക്കണം.",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "8b591600-16e9-43cd-8252-e60d4a1d2af4",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "ff15eb11-b493-4f2e-8fda-2ac810ae45c8",
+     "uncertainty": [],
+     "kind": "medication",
+     "name": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 0,
+       "endChar": 16,
+       "quote": "മെറ്റ്ഫോര്‍മിന്‍"
+      },
+      "value": "മെറ്റ്ഫോര്‍മിന്‍"
+     },
+     "strength": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 17,
+       "endChar": 29,
+       "quote": "൫൦൦ മി.ഗ്രാം"
+      },
+      "value": {
+       "value": 500.0,
+       "unit": "mg",
+       "raw": "൫൦൦ മി.ഗ്രാം"
+      }
+     },
+     "dose": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 30,
+       "endChar": 73,
+       "quote": "ഗുളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിനു ശേഷം ഒന്ന്"
+      },
+      "value": {
+       "value": 1.0,
+       "unit": "tablet",
+       "raw": "ഗുളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിനു ശേഷം ഒന്ന്"
+      }
+     },
+     "frequency": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 36,
+       "endChar": 43,
+       "quote": "ദിവസവും"
+      },
+      "value": "daily"
+     },
+     "weekday": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "mealTiming": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 44,
+       "endChar": 67,
+       "quote": "രാവിലെ ഭക്ഷണത്തിനു ശേഷം"
+      },
+      "value": {
+       "relation": "after",
+       "meal": "breakfast"
+      }
+     },
+     "explicitTimes": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "startDate": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     }
+    }
+   ],
+   "warnings": []
+  }
+ },
+ {
+  "key": "hi-nukta-digits",
+  "locale": "hi-IN",
+  "revision": 1,
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "मेटफॉर्मिन ५०० मि.ग्रा. की एक गोली रोज नाश्ते के बाद लेनी है।",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "1a4144df-e7e6-4025-8196-96e017df39d5",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "6ffe10f9-a878-4b76-89fe-bf36f9d8e7bd",
+     "uncertainty": [],
+     "kind": "medication",
+     "name": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 0,
+       "endChar": 10,
+       "quote": "मेटफॉर्मिन"
+      },
+      "value": "मेटफॉर्मिन"
+     },
+     "strength": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 11,
+       "endChar": 23,
+       "quote": "५०० मि.ग्रा."
+      },
+      "value": {
+       "value": 500.0,
+       "unit": "mg",
+       "raw": "५०० मि.ग्रा."
+      }
+     },
+     "dose": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 27,
+       "endChar": 34,
+       "quote": "एक गोली"
+      },
+      "value": {
+       "value": 1.0,
+       "unit": "tablet",
+       "raw": "एक गोली"
+      }
+     },
+     "frequency": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 35,
+       "endChar": 38,
+       "quote": "रोज"
+      },
+      "value": "daily"
+     },
+     "weekday": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "mealTiming": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 39,
+       "endChar": 52,
+       "quote": "नाश्ते के बाद"
+      },
+      "value": {
+       "relation": "after",
+       "meal": "breakfast"
+      }
+     },
+     "explicitTimes": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "startDate": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     }
+    }
+   ],
+   "warnings": []
+  }
+ }
+]
