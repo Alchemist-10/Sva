@@ -18,7 +18,7 @@ import {
   SUPPORTED,
 } from "@/lib/ayu/answer";
 import { cloudAvailable, cloudSpeechActive, cloudSpeechHeaders } from "@/lib/voice/cloudSpeech";
-import { askAyu, checkQuestion, commandText, MAX_QUESTION_CHARS } from "@/lib/ayu/ask";
+import { askAyu, checkQuestion, commandText, MAX_QUESTION_CHARS, typedQuestion, voiceQuestion } from "@/lib/ayu/ask";
 import { isUrgent } from "@/lib/plan/urgent";
 import { type PlayerState, SpeechPlayer } from "@/lib/voice/player";
 import { attachLifecycle, browserDeps, COMMAND, COMMAND_LIMIT_MS, ConsultationRecorder, type Failure } from "@/lib/voice/recorder";
@@ -69,6 +69,9 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
   const [playing, setPlaying] = useState<{ state: PlayerState; message: string }>({ state: "idle", message: "" });
   const [, setTick] = useState(0);
   const ctl = useRef<AbortController | null>(null);
+  const field = useRef<HTMLInputElement>(null);
+  // Set when the box is edited after Speak; a late voice result then does not replace it.
+  const edited = useRef(false);
   const locale = active?.locale ?? "en-IN";
   // Same opt-in as consultations: cloud only when this tab opted in and the server has a provider.
   const [rec] = useState(() => {
@@ -197,8 +200,9 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
     if (!rec) return;
     return rec.subscribe((s) => {
       if (s.phase !== "done" || !s.result) return;
-      const heard = commandText(s.result);
+      const heard = voiceQuestion(commandText(s.result), edited.current);
       rec.reset();
+      if (heard === null) return;
       setText(heard);
       void run(heard);
     });
@@ -299,6 +303,7 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
                 onClick={() => {
                   player.stop();
                   setStep({ kind: "ready" });
+                  edited.current = false;
                   rec?.reset();
                   rec?.begin();
                   void rec?.start();
@@ -313,7 +318,9 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
             className="ayu-ask"
             onSubmit={(e) => {
               e.preventDefault();
-              void run(text);
+              const q = typedQuestion(field.current, text);
+              setText(q);
+              void run(q);
             }}
           >
             <label className="field-label" htmlFor="ayu-question">
@@ -322,11 +329,15 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
             <span className="inline">
               <input
                 id="ayu-question"
+                ref={field}
                 className="input"
                 type="text"
                 autoComplete="off"
                 value={text}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => {
+                  edited.current = true;
+                  setText(e.target.value);
+                }}
                 placeholder={SUPPORTED[0]}
               />
               <button type="submit" className="button button-primary">

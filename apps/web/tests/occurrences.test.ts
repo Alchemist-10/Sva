@@ -115,6 +115,7 @@ describe("today's dose occurrences (frozen clock)", () => {
   it("reminder preferences are per profile and never change the plan", async () => {
     const db = await openDb(new IDBFactory());
     await new ProfileRepository(db).seedDemo();
+    await new ProfileRepository(db).setActive(MEERA);
     await new Promise<void>((r) => {
       const t = db.transaction("medicationPlans", "readwrite");
       t.objectStore("medicationPlans").add(base);

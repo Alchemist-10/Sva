@@ -186,3 +186,25 @@ def test_provider_failure_does_not_echo_audio_or_exception(service, monkeypatch,
     response = upload(client)
     assert_error(response, 500, "INTERNAL_ERROR")
     assert "XYZ123" not in response.text and "XYZ123" not in caplog.text
+
+
+@pytest.mark.parametrize(("samples", "budget"), [(43_200, 226), (16_000 * 6, 424), (16_000 * 19, 440)])
+def test_decoding_is_greedy_without_fallback_and_bounded_by_clip_length(service, monkeypatch, samples, budget):
+    client, model = service
+    seen = []
+    original_transcribe = model.transcribe
+
+    def inspect_transcribe(audio, **options):
+        seen.append(options)
+        return original_transcribe(audio, **options)
+
+    monkeypatch.setattr(model, "transcribe", inspect_transcribe)
+    for _ in range(2):
+        response = upload(client, wav(samples), localeHint="ml-IN")
+        assert response.status_code == 200
+    assert len(seen) == 2 and seen[0] == seen[1]
+    options = seen[0]
+    assert options["temperature"] == 0.0 and not isinstance(options["temperature"], (list, tuple))
+    assert options["condition_on_previous_text"] is False and options["beam_size"] == 1 and options["vad_filter"] is True
+    assert options["max_new_tokens"] == budget == whisper.token_budget(samples)
+    assert "compression_ratio_threshold" not in options and "no_speech_threshold" not in options

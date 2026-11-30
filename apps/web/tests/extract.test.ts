@@ -190,6 +190,7 @@ describe("a suggestion never writes on its own", () => {
   async function world(texts: string[], speaker: "unknown" | "doctor") {
     const db = await openDb(new IDBFactory());
     await new ProfileRepository(db).seedDemo();
+    await new ProfileRepository(db).setActive(MEERA);
     const store = new ConsultationRepository(db);
     const { draft } = await store.create({ profileId: MEERA, source: "local", fixtureId: null, locale: "ml-IN", segments: texts.map(newSegment) });
     let t = (await store.revisions(MEERA, draft.id))[0] as TranscriptRevision & { savedAt?: string };

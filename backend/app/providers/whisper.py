@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import math
 import os
 import uuid
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -31,6 +32,18 @@ MEDIA_FORMATS = {
 }
 LANGUAGES: dict[Locale, str] = {"en-IN": "en", "ml-IN": "ml", "hi-IN": "hi"}
 LOCALES = {language: locale for locale, language in LANGUAGES.items()}
+# Decoding is greedy at temperature 0 with no fallback, so the same clip gives the same
+# transcript and a looping decode is not retried at higher temperatures. New tokens per
+# 30 s window are bounded by the clip length: correct Malayalam fixture text is up to
+# 35 tokens per second, so 64 + 60 per second leaves room while a 3 s clip cannot run
+# to the model's 448 token limit. 440 keeps the 3 token prompt within that limit.
+MAX_NEW_TOKENS = 440
+TOKENS_PER_SECOND = 60
+
+
+def token_budget(sample_count: int) -> int:
+    window = min(sample_count, 30 * SAMPLE_RATE)
+    return min(MAX_NEW_TOKENS, 64 + math.ceil(TOKENS_PER_SECOND * window / SAMPLE_RATE))
 
 
 class SpeechFailure(Exception):
@@ -157,8 +170,9 @@ def _transcribe(
             task="transcribe",
             vad_filter=True,
             beam_size=1,
-            temperature=0.0,  # no sampling fallback, so identical audio gives an identical transcript
             condition_on_previous_text=False,
+            temperature=0.0,
+            max_new_tokens=token_budget(len(samples)),
         )
         if locale_hint is None:
             if info.language_probability >= 0.5:

@@ -78,6 +78,17 @@ ACTION = [
     r"\b(snooze|remind)\b", r"\b(took|taken|skipped|had my|have had)\b",
 ]
 ACTION_NATIVE = ["കഴിച്ചു", "kazhichu", "ले ली", "ले लिया", "खा ली", "le li", "le liya"]
+# Statements of a symptom or a reading are logged by hand, like English writes (#73). Pending review by @nidheerakesh.
+STATEMENT = [
+    r"\b(bukhaa?r|dard|sir ?dard|khansi|chakkar|ulti)( hai| tha| thi| ho raha| ho rahi)\b",
+    r"\b(thalavedana|vedana|pani|chuma)( undu| und)\b",
+    r"\b(sugar|bp|pressure)\b.*[0-9].*\b(hai|tha|thi|aayirunnu|ayirunnu)\b",
+]
+STATEMENT_NATIVE = ["दर्द है", "बुखार है", "खांसी है", "दर्द हो रहा", "चक्कर आ रहे", "उल्टी हो रही"]
+SYMPTOM_NATIVE = [(("വേദന", "പനി", "ചുമ", "തലകറക്ക", "ഛർദ്ദി"), ("ഉണ്ട്", "മുതൽ", "തുടങ്ങി")),
+                  (("दर्द", "बुखार", "खांसी", "चक्कर", "उल्टी"), ("मुझे", "कल से", "था", "थी"))]
+READING_NATIVE = [(("ഷുഗർ", "പഞ്ചസാര", "ബിപി", "പ്രഷർ", "शुगर", "बीपी", "प्रेशर", "sugar", "bp"),
+                   ("ആയിരുന്നു", "ഉണ്ട്", "था", "थी", "है"))]
 
 CLINICAL = [
     r"\bshould i\b", r"\bcan i (take|eat|drink|have)\b", r"\bis it (ok|okay|safe|normal|bad)\b",
@@ -95,7 +106,10 @@ TODAY = [
     r"\btoday('s)?\b.*\b(medicines?|medications?|tablets?|pills?|doses?|schedule|plan)\b",
     r"\b(medicines?|medications?|tablets?|pills?|doses?|schedule|plan)\b.*\btoday\b",
 ]
-TODAY_NATIVE = [("ഇന്ന്", ("മരുന്ന", "ഗുളിക", "കഴിക്കേണ്ട")), ("ഇന്നത്തെ", ("മരുന്ന", "ഗുളിക", "കഴിക്കേണ്ട")), ("innu", ("marunnu", "gulika", "kazhikkenda")),
+# The older spellings with ു (ഇന്നു, മരുന്നു, also with a trailing ്) are approved by @nidheerakesh on 2026-11-30 (#32).
+# The stem മരുന്ന also matches plurals (മരുന്നുകൾ, #63).
+TODAY_NATIVE = [("ഇന്ന്", ("മരുന്ന", "ഗുളിക", "കഴിക്കേണ്ട")), ("innu", ("marunnu", "gulika", "kazhikkenda")),
+                ("ഇന്നു", ("മരുന്ന", "ഗുളിക", "കഴിക്കേണ്ട")), ("ഇന്നത്തെ", ("മരുന്ന", "ഗുളിക", "കഴിക്കേണ്ട")),
                 ("आज", ("दवा", "दवाई", "गोली", "खुराक", "लेनी")), ("aaj", ("dawa", "dava", "dawai", "goli", "leni"))]
 
 # "What did the doctor say?" (#20). Malayalam and Hindi phrasings are approved by @nidheerakesh on 2026-11-30.
@@ -117,6 +131,10 @@ def _has(words: list[str], t: str) -> bool:
     return any(normalize(w) in t for w in words)
 
 
+def _pair(pairs, t: str) -> bool:
+    return any(_has(list(a), t) and _has(list(b), t) for a, b in pairs)
+
+
 def _result(intent: str, **kw) -> dict:
     if intent == "UNSUPPORTED":
         return {"intent": intent, "clarification": kw.get("clarification"), "slots": {"reason": kw["reason"]}}
@@ -131,7 +149,9 @@ def classify(utterance: str) -> dict:
         return _result("UNSUPPORTED", reason="dose_change")
     if _any(INJECTION, t):
         return _result("UNSUPPORTED", reason="unrecognized", clarification="REPHRASE")
-    if _any(ACTION, t) or _has(ACTION_NATIVE, t):
+    statement = _any(STATEMENT, t) or _has(STATEMENT_NATIVE, t) or _pair(SYMPTOM_NATIVE, t) or (
+        bool(re.search("[0-9०-९൦-൯]", t)) and _pair(READING_NATIVE, t))
+    if _any(ACTION, t) or _has(ACTION_NATIVE, t) or statement:
         return _result("UNSUPPORTED", reason="out_of_scope")
     if _any(CLINICAL, t):
         return _result("UNSUPPORTED", reason="clinical_advice")

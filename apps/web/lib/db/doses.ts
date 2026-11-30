@@ -67,9 +67,10 @@ export class DoseRepository {
   // A reminder preference only; it never changes the plan or its medical timing.
   async setReminder(profileId: string, planId: string, slot: string, time: string): Promise<void> {
     const pref = Pref.parse({ key: `${planId}:${slot}`, profileId, planId, slot, time });
-    await transact(this.db, ["medicationPlans", "reminderPrefs"], "readwrite", async (t) => {
+    await transact(this.db, ["meta", "medicationPlans", "reminderPrefs"], "readwrite", async (t) => {
       const plan = (await request(t.objectStore("medicationPlans").get(planId))) as { profileId?: string } | undefined;
       if (!plan || plan.profileId !== profileId) throw new Error("plan belongs to another profile");
+      if (!(await isActive(t, profileId))) throw new Error("profile is not the active profile");
       await request(t.objectStore("reminderPrefs").put(pref));
     });
   }
