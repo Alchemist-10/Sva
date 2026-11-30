@@ -2,40 +2,46 @@
 
 Optional public demo, synthetic data only. The judge path stays `docker compose up --build`.
 
+Live: <https://moneytosms-sva.hf.space> (Space `moneytosms/sva`).
+
+## Why Gradio and not Docker
+
+Free Hugging Face accounts cannot create Docker or Gradio `cpu-basic` Spaces (`402 Payment Required`, PRO only). They can host up to two Gradio Spaces on ZeroGPU. So the Space uses the Gradio SDK on `zero-a10g`, but never requests the GPU: speech runs on the Space CPU, exactly as in Compose.
+
 ## What runs
 
-Root `Dockerfile` builds one image: Next.js on port 7860 (the Space port) and the FastAPI API on `127.0.0.1:8000` inside the container, started by `scripts/start-space.sh`. Next already proxies `/api/*` to the API, so there is no reverse proxy. The pinned Whisper base model is downloaded and checksummed at image build time; eSpeak NG comes from Debian. The container runs as uid 1000, no keys, no external providers.
+`scripts/build-hf-space.sh <out>` assembles the Space folder:
 
-## One-time setup (lead, manual)
+- `web/`: static export of `apps/web` (`output: "export"`, built from a copy without the `/api` route handlers and tests).
+- `app.py` (from `space/app.py`): a `gr.Server` that serves `web/` at `/` and the unchanged FastAPI backend (`backend/app`) at `/api/livez|health|capabilities|speak|transcribe`, the same paths the Next.js proxy exposes. It downloads the pinned Whisper base at startup and checks its sha256. One unused `@spaces.GPU` function exists only because ZeroGPU will not boot without one.
+- `requirements.txt` from `backend/requirements.txt`, minus the packages the Space preinstalls (gradio, spaces, huggingface_hub) and pydantic (`gradio[mcp]` caps it at 2.12.5; backend and contract tests pass on it).
+- `packages.txt`: `espeak-ng`.
+- `README.md`: Space card (`sdk: gradio`, `sdk_version: 6.32.0`, Python 3.12).
 
-1. Create a Space at <https://huggingface.co/new-space>: SDK **Docker**, template **Blank**, hardware **CPU basic (free)**, visibility **Public**. Note its id, e.g. `your-user/sva`.
-2. Create a token at <https://huggingface.co/settings/tokens>: fine-grained, **write** access to that one Space only.
-3. In GitHub, `Settings > Secrets and variables > Actions`:
-   - Secret `HF_TOKEN` = the token.
-   - Variable `HF_SPACE` = the Space id (`your-user/sva`).
-4. Run the `deploy-hf` workflow once (`Actions > deploy-hf > Run workflow`), or push to `main`. Watch the Space build log; first build takes several minutes.
-5. Open `https://<user>-<space>.hf.space` directly (not the huggingface.co page, whose iframe may block the microphone).
+The Space needs the variable `GRADIO_SSR_MODE=false`, or Gradio serves its own page at `/`.
 
-## Workflows
-
-- `.github/workflows/deploy-hf.yml`: on push to `main`, uploads the repo (minus `.github/`) to the Space with a generated Space card `README.md` (`sdk: docker`, `app_port: 7860`). Files removed from the repo are removed from the Space.
-- `.github/workflows/keepalive-hf.yml`: every 6 h, requests `/api/livez`. Free Spaces sleep after 48 h without visits.
-
-Both skip silently while `HF_SPACE` is unset. The keepalive host is derived from `HF_SPACE` (lowercase, `/ _ .` to `-`); check it matches the Space URL.
-
-## Local check
+## Deploy by hand
 
 ```sh
-docker build -t sva-space .
-docker run --rm -p 127.0.0.1:7860:7860 sva-space
-curl -s http://127.0.0.1:7860/api/livez    # {"alive":true}
-curl -s http://127.0.0.1:7860/api/health   # stt/tts "ready"; 503 while rules extraction is unavailable
+hf auth login
+hf repos create <user>/sva --type space --space-sdk gradio --flavor zero-a10g --public   # once
+hf spaces variables add <user>/sva -e GRADIO_SSR_MODE=false                              # once
+bash scripts/build-hf-space.sh ~/.cache/sva-hf-space
+hf upload <user>/sva ~/.cache/sva-hf-space . --repo-type space --exclude "models/*" --delete "*"
+hf spaces wait <user>/sva --timeout 20m
 ```
+
+## Deploy from GitHub
+
+- `.github/workflows/deploy-hf.yml`: on push to `main`, builds the folder and uploads it. Needs secret `HF_TOKEN` (fine-grained, write access to the Space only) and variable `HF_SPACE` (`moneytosms/sva`). Skips while `HF_SPACE` is unset.
+- `.github/workflows/keepalive-hf.yml`: every 6 h, requests `/api/livez`. Free Spaces sleep after 48 h without visits. The host is derived from `HF_SPACE` (lowercase, `/ _ .` to `-`).
 
 ## Limits
 
-- Free CPU basic: 2 vCPU, 16 GB RAM, no GPU. One transcription and one synthesis at a time; others get `BUSY`.
 - Audio is processed on the Hugging Face host, not on the phone. The demo is public: synthetic data only, never real patient audio.
-- Container disk is ephemeral; nothing server-side persists. Care data stays in each browser's IndexedDB.
-- GitHub scheduled runs can be delayed and stop after 60 days of repo inactivity. Hugging Face may still restart or pause a Space; it is not an uptime guarantee.
-- Delete the Space and the token after the event.
+- One transcription and one synthesis at a time; others get `BUSY`. CPU only.
+- `/api/health` returns 503 while rules extraction is unavailable, same as Compose.
+- Care data stays in each browser's IndexedDB; nothing persists on the Space.
+- The next.config security headers do not apply to a static export; `app.py` sets `nosniff` and `no-referrer`. `Permissions-Policy` is not set, so the microphone also works inside the huggingface.co iframe.
+- GitHub scheduled runs can be delayed. Hugging Face may still restart or pause a Space; this is not an uptime guarantee.
+- Delete the Space and token after the event.

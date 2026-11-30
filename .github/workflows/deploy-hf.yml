@@ -20,18 +20,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22.20.0" }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install huggingface_hub==0.36.2
-      - name: Space card (Docker SDK on port 7860)
-        run: |
-          { printf -- '---\ntitle: Sva\nsdk: docker\napp_port: 7860\npinned: false\n---\n\n'
-            echo 'Synthetic-data demo of Sva. Source: https://github.com/${{ github.repository }}'
-          } > README.md
+      - run: pip install huggingface_hub==2.5.0
+      - run: bash scripts/build-hf-space.sh "$RUNNER_TEMP/space"
       - name: Upload
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: >-
-          hf upload "${{ vars.HF_SPACE }}" . . --repo-type space
-          --exclude ".github/*" --delete "*"
-          --commit-message "Deploy ${{ github.sha }}"
+          hf upload "${{ vars.HF_SPACE }}" "$RUNNER_TEMP/space" . --repo-type space
+          --delete "*" --commit-message "Deploy ${{ github.sha }}"
