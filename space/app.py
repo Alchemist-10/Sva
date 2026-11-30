@@ -35,7 +35,7 @@ api = create_app()
 
 # Browser path -> backend path, mirroring apps/web/app/api/*/route.ts.
 API_ROUTES = {"/livez": "/livez", "/health": "/health", "/capabilities": "/v1/capabilities",
-              "/speak": "/v1/speak", "/transcribe": "/v1/transcribe"}
+              "/speak": "/v1/speak", "/transcribe": "/v1/transcribe", "/intent": "/v1/intent", "/extract": "/v1/extract"}
 
 
 async def api_bridge(scope, receive, send):
