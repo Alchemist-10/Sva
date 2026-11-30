@@ -98,7 +98,7 @@ TODAY = [
 TODAY_NATIVE = [("ഇന്ന്", ("മരുന്ന്", "ഗുളിക", "കഴിക്കേണ്ട")), ("innu", ("marunnu", "gulika", "kazhikkenda")),
                 ("आज", ("दवा", "दवाई", "गोली", "खुराक", "लेनी")), ("aaj", ("dawa", "dava", "dawai", "goli", "leni"))]
 
-# "What did the doctor say?" (#20). Malayalam and Hindi phrasings are pending fluent review by @nidheerakesh.
+# "What did the doctor say?" (#20). Malayalam and Hindi phrasings are approved by @nidheerakesh on 2026-11-30.
 CONSULTATION = [
     r"\bwhat (did|has) (the |my )?doctor (say|said|tell|told|advise)\b", r"\bwhat (the |my )?doctor (said|told|advised)\b",
     r"\bdoctor'?s (instructions|words)\b", r"\b(last|latest|previous|recent) (consultation|visit)\b",
