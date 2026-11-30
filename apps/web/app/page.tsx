@@ -3,6 +3,7 @@ import { AyuWelcome } from "@/components/AyuWelcome";
 import { ExportProfile } from "@/components/ExportProfile";
 import { NextFollowUp } from "@/components/FollowUps";
 import { ProfileSection, ProfileSwitcher } from "@/components/ProfileControls";
+import { RecordSymptom } from "@/components/RecordSymptom";
 import { ServiceStatus } from "@/components/ServiceStatus";
 import { TodayDate } from "@/components/TodayDate";
 import { TodayDoses } from "@/components/TodayDoses";
@@ -34,6 +35,7 @@ export default function TodayPage() {
           <TodayMeasurements />
           <NextFollowUp />
           <TodayNotes />
+          <RecordSymptom />
           <p className="hint">
             <Link href="/consultation">Type a transcript or open a demo consultation</Link> · <Link href="/appointments">Appointments</Link>
           </p>
