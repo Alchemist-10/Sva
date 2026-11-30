@@ -6,13 +6,15 @@ import uuid
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException
 
 from sva_contracts import Capabilities, ErrorEnvelope, Health, Limits, SpeechCapability
 
 from . import config
 from .providers.registry import resolve, status
+from .providers.espeak import LocalEspeak, SpeakFailure
+from .speak import read_speak_request
 
 LOCALES = ["en-IN", "ml-IN", "hi-IN"]
 LIMITS = Limits(maxUploadBytes=20 * 1024 * 1024, maxConsultationSeconds=120, maxCommandSeconds=30, maxSpeakChars=500)
@@ -73,6 +75,19 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
     @app.get("/v1/capabilities")
     def capabilities() -> JSONResponse:
         return JSONResponse(build_capabilities(s).model_dump(), headers=NO_STORE)
+
+    speaker = resolve("tts", s)
+
+    @app.post("/v1/speak")
+    async def speak(request: Request) -> Response:
+        try:
+            req = await read_speak_request(request)
+            if not isinstance(speaker, LocalEspeak):
+                raise SpeakFailure("PROVIDER_UNAVAILABLE", "Local speech is unavailable.", 503, True)
+            wav = await speaker.synthesize(req.text, req.locale)
+        except SpeakFailure as f:
+            return error(f.code, str(f), f.status, f.retryable)
+        return Response(wav, media_type="audio/wav", headers=NO_STORE)
 
     return app
 

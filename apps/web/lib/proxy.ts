@@ -27,7 +27,7 @@ export function errorResponse(code: ErrorCode, message: string, status: number, 
 
 const unavailable = () => errorResponse("PROVIDER_UNAVAILABLE", "Voice processing is unavailable.", 503, true);
 
-async function readBytes(r: Response, max: number): Promise<Uint8Array | null> {
+async function readBytes(r: Response, max: number): Promise<Uint8Array<ArrayBuffer> | null> {
   const declared = Number(r.headers.get("content-length") ?? "0");
   if (declared > max) return null;
   if (!r.body) return new Uint8Array();
@@ -87,10 +87,15 @@ export async function proxyJson<T extends z.ZodType>(schema: T, up: Upstream): P
 }
 
 // Request-side guard for later POST routes (#8, #9): same-origin only, capped body.
-export async function readBoundedBody(req: Request, max: number): Promise<Uint8Array | Response> {
+export async function readBoundedBody(req: Request, max: number): Promise<Uint8Array<ArrayBuffer> | Response> {
   const origin = req.headers.get("origin");
-  if (origin !== null && origin !== new URL(req.url).origin)
-    return errorResponse("INVALID_INPUT", "Cross-origin requests are not accepted.", 403, false);
+  if (origin !== null) {
+    const url = new URL(req.url);
+    // Next can use its bind address in request.url when running standalone.
+    const host = req.headers.get("host") ?? url.host;
+    if (origin !== `${url.protocol}//${host}`)
+      return errorResponse("INVALID_INPUT", "Cross-origin requests are not accepted.", 403, false);
+  }
   const declared = Number(req.headers.get("content-length") ?? "0");
   if (declared > max) return errorResponse("AUDIO_TOO_LONG", "Record a shorter clip.", 413, false);
   const bytes = await readBytes(new Response(req.body), max);
