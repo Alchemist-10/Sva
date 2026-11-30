@@ -20,6 +20,7 @@ import {
 } from "@/lib/plan/medication";
 import { speakerLabel } from "../consultation/labels";
 import { useProfiles, useSession } from "../ProfileProvider";
+import { ReadAloudButton } from "./ReadAloud";
 import { selectionIn } from "./selection";
 
 type Props = { transcript: TranscriptRevision; retained: boolean; lang: string; consultationAt: string; hidden?: boolean };
@@ -316,6 +317,7 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
               );
             })}
           </dl>
+          <ReadAloudButton proposal={proposal} revision={transcript.revision} locale={transcript.locale} guard={(s, w) => manager.guard(s, w)} />
 
           <fieldset className="field">
             <legend className="field-label">How did you verify it?</legend>

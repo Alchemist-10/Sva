@@ -676,3 +676,11 @@ a.wordmark {
 .ayu-turn p {
   margin: 0;
 }
+
+.readback-caption {
+  margin-top: 12px;
+}
+
+.readback-stale .ayu-caption {
+  color: var(--sva-muted);
+}
