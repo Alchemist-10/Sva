@@ -994,6 +994,10 @@ h3.section-heading {
   font-weight: 600;
 }
 
+.row-extra {
+  padding: 0 12px 12px;
+}
+
 .row-meta {
   grid-column: 1 / -1;
   font-size: 14px;
@@ -1705,6 +1709,32 @@ h3.section-heading {
 .readback-stale .ayu-caption {
   color: var(--sva-muted);
 }
+
+.delete-group {
+  margin-top: 20px;
+}
+
+.delete-action + .delete-action {
+  margin-top: 12px;
+}
+
+.delete-preview {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--sva-danger);
+  border-radius: 0 12px 12px 0;
+  background: var(--sva-danger-soft);
+  color: var(--sva-ink);
+}
+
+.delete-preview .row-title {
+  margin: 0;
+}
+
+.delete-kept {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  font-size: 14px;
 
 .summary-group {
   margin-top: 16px;
