@@ -2,7 +2,7 @@
 // (SPEC ADR-005); there is no server copy. Bump DB_VERSION and extend
 // `upgrade` for new stores; never drop user data in an upgrade.
 export const DB_NAME = "sva";
-export const DB_VERSION = 6;
+export const DB_VERSION = 7;
 
 export type StoreName =
   | "profiles"
@@ -15,7 +15,10 @@ export type StoreName =
   | "followUps"
   | "measurementTasks"
   | "doseReports"
-  | "reminderPrefs";
+  | "reminderPrefs"
+  | "snoozes"
+  | "observations"
+  | "symptoms";
 
 function upgrade(db: IDBDatabase): void {
   if (!db.objectStoreNames.contains("profiles")) db.createObjectStore("profiles", { keyPath: "id" });
@@ -43,6 +46,13 @@ function upgrade(db: IDBDatabase): void {
     db.createObjectStore("doseReports", { keyPath: "id" }).createIndex("profileId", "profileId");
   if (!db.objectStoreNames.contains("reminderPrefs"))
     db.createObjectStore("reminderPrefs", { keyPath: "key" }).createIndex("profileId", "profileId");
+  // v7: snoozes (#23, key = dose occurrence id), observations (#24), symptoms (#25).
+  if (!db.objectStoreNames.contains("snoozes"))
+    db.createObjectStore("snoozes", { keyPath: "id" }).createIndex("profileId", "profileId");
+  if (!db.objectStoreNames.contains("observations"))
+    db.createObjectStore("observations", { keyPath: "id" }).createIndex("profileId", "profileId");
+  if (!db.objectStoreNames.contains("symptoms"))
+    db.createObjectStore("symptoms", { keyPath: "id" }).createIndex("profileId", "profileId");
 }
 
 export function openDb(factory: IDBFactory = indexedDB, name: string = DB_NAME): Promise<IDBDatabase> {

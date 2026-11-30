@@ -142,6 +142,9 @@ describe("profile export", () => {
       measurementTasks: 1,
       doseReports: 1,
       reminderPrefs: 1,
+      snoozes: 0,
+      observations: 0,
+      symptoms: 0,
     });
     for (const { store } of EXPORT_STORES) expect(e.counts[store]).toBe(e.records[store].length);
   });
