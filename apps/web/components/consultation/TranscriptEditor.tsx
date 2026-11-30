@@ -77,7 +77,7 @@ export function TranscriptEditor({ store, draft, onChanged, onDiscarded }: Props
         Transcript
       </h2>
       <p className="row-meta">
-        {sourceLabel(draft)} · {LOCALE_NAMES[draft.locale]} · {retentionLabel(draft)}
+        {sourceLabel(draft)} · <span lang={LANG[draft.locale]}>{LOCALE_NAMES[draft.locale]}</span> · {retentionLabel(draft)}
       </p>
       <p className="row-meta">
         Revision {shown.revision} of {latest.revision}

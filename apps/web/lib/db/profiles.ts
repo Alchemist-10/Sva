@@ -54,6 +54,19 @@ export async function isActive(t: IDBTransaction, id: string): Promise<boolean> 
   return m?.value === id;
 }
 
+// Adds the missing demo profiles inside a write transaction that includes "profiles".
+// Shared by `seedDemo` and the demo reset (#28), so both give the same rows.
+export async function addDemoProfiles(t: IDBTransaction, base: number): Promise<void> {
+  const store = t.objectStore("profiles");
+  for (const [i, d] of DEMO_PROFILES.entries()) {
+    if (await request(store.get(d.id))) continue;
+    const ts = new Date(base + i).toISOString();
+    await request(store.add(Profile.parse({ ...d, synthetic: true, createdAt: ts, updatedAt: ts, schemaVersion: PROFILE_SCHEMA_VERSION })));
+  }
+}
+
+export const ACTIVE_PROFILE_KEY = ACTIVE_KEY;
+
 export class ProfileRepository {
   constructor(
     private readonly db: IDBDatabase,
@@ -85,14 +98,7 @@ export class ProfileRepository {
 
   async seedDemo(): Promise<Profile[]> {
     const base = this.now().getTime();
-    await transact(this.db, ["profiles"], "readwrite", async (t) => {
-      const store = t.objectStore("profiles");
-      for (const [i, d] of DEMO_PROFILES.entries()) {
-        if (await request(store.get(d.id))) continue;
-        const ts = new Date(base + i).toISOString();
-        await request(store.add(Profile.parse({ ...d, synthetic: true, createdAt: ts, updatedAt: ts, schemaVersion: PROFILE_SCHEMA_VERSION })));
-      }
-    });
+    await transact(this.db, ["profiles"], "readwrite", (t) => addDemoProfiles(t, base));
     return this.list();
   }
 

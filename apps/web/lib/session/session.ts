@@ -93,7 +93,7 @@ export class SessionManager {
   }
 }
 
-function reasonOf(signal: AbortSignal): InvalidationReason | "unknown" {
+export function reasonOf(signal: AbortSignal): InvalidationReason | "unknown" {
   const r: unknown = signal.reason;
   return r === "profile_switch" || r === "profile_cleared" || r === "cancel" ? r : "unknown";
 }
