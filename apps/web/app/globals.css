@@ -490,3 +490,10 @@ a.wordmark {
   gap: 4px;
   min-width: 0;
 }
+
+.report-preview {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 12px;
+  padding-top: 8px;
+}
