@@ -8,7 +8,7 @@ import type { ConsultationDraft, DraftStore, NewDraft } from "@/lib/consultation
 import type { Session } from "@/lib/session/session";
 import { DeleteAction, DeletedNotice } from "../DeleteData";
 import { useProfiles, useSession } from "../ProfileProvider";
-import { formatTime, LOCALE_NAMES, retentionLabel, sourceLabel } from "./labels";
+import { formatTime, LANG, LOCALE_NAMES, retentionLabel, sourceLabel } from "./labels";
 import { NewTranscriptForm } from "./NewTranscriptForm";
 import { RecordConsultation } from "./RecordConsultation";
 import { TranscriptEditor } from "./TranscriptEditor";
@@ -137,7 +137,7 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent }:
                     <li key={d.id}>
                       <button type="button" className="row row-button" onClick={() => setSelected(d.id)}>
                         <span className="row-title">
-                          {sourceLabel(d)} · {LOCALE_NAMES[d.locale]}
+                          {sourceLabel(d)} · <span lang={LANG[d.locale]}>{LOCALE_NAMES[d.locale]}</span>
                         </span>
                         <span className="state">Revision {d.latestRevision}</span>
                         <span className="row-meta">

@@ -21,7 +21,7 @@ import {
   type Transcript,
 } from "@/lib/voice/recorder";
 import { AyuAvatar } from "../ayu/AyuAvatar";
-import { LOCALE_NAMES } from "./labels";
+import { LANG, LOCALE_NAMES } from "./labels";
 
 type Props = {
   profileId: string;
@@ -217,7 +217,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
               <div>
                 <dt>Profile</dt>
                 <dd>
-                  {profileName} · {LOCALE_NAMES[locale]}
+                  {profileName} · <span lang={LANG[locale]}>{LOCALE_NAMES[locale]}</span>
                 </dd>
               </div>
               <div>

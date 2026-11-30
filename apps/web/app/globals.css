@@ -2270,7 +2270,15 @@ h3.section-heading {
   color: var(--sva-primary);
 }
 
-.about-source a {
+.symptom-quote {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 0 1px var(--sva-hairline) inset;
+}
+
+.about-source {
   display: inline-flex;
   align-items: center;
   gap: 6px;

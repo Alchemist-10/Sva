@@ -1,4 +1,4 @@
-import { BookOpenCheck, Cpu, ExternalLink, HardDrive, Languages, Mic, ShieldCheck, Sparkles, Wallet } from "lucide-react";
+import { BookOpenCheck, Cpu, CodeXml, HardDrive, Languages, Mic, ShieldCheck, Sparkles, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/shell/AppShell";
 
@@ -82,11 +82,10 @@ export default function AboutPage() {
         </section>
       </div>
 
+      {/* Plain text, not a link: the built client makes no request to, and links no, third-party host (privacy gate). */}
       <p className="hint about-source">
-        <a href="https://github.com/moneytosms/Sva" rel="noreferrer" target="_blank">
-          Source code on GitHub
-          <ExternalLink size={14} strokeWidth={1.75} aria-hidden="true" />
-        </a>
+        <CodeXml size={14} strokeWidth={1.75} aria-hidden="true" />
+        Source code: github.com/moneytosms/Sva
       </p>
     </>
   );

@@ -273,7 +273,7 @@ export function RecordSymptom() {
           {step.kind === "preview" && (
             <div className="form" role="group" aria-label="Check the symptom before saving">
               <Steps at={3} of={3} />
-              <blockquote className="evidence segment-text">{step.draft.description}</blockquote>
+              <p className="symptom-quote segment-text">{step.draft.description}</p>
               <dl className="receipt-fields">
                 <div className="receipt-field">
                   <dt>Saving for</dt>
