@@ -1,0 +1,13 @@
+{
+  "schema": "TranscribeMetadata",
+  "valid": true,
+  "why": "Ayu command needs no consultation attestation",
+  "data": {
+    "purpose": "command",
+    "sessionId": "00000002-0000-4000-8000-000000000002",
+    "localeHint": "ml-IN",
+    "processing": "local",
+    "participantAttestation": false,
+    "externalProcessingConsent": false
+  }
+}

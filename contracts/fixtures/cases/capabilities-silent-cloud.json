@@ -1,0 +1,45 @@
+{
+  "schema": "Capabilities",
+  "valid": false,
+  "why": "cloud STT enabled without external opt-in flag",
+  "data": {
+    "schemaVersion": "1.0",
+    "stt": {
+      "status": {
+        "provider": "sarvam",
+        "mode": "cloud",
+        "state": "ready"
+      },
+      "locales": [
+        "en-IN",
+        "ml-IN",
+        "hi-IN"
+      ]
+    },
+    "tts": {
+      "status": {
+        "provider": "espeak-ng",
+        "mode": "local",
+        "state": "ready"
+      },
+      "locales": [
+        "en-IN",
+        "ml-IN",
+        "hi-IN"
+      ]
+    },
+    "extraction": {
+      "provider": "rules",
+      "mode": "local",
+      "state": "ready"
+    },
+    "fixturesAvailable": true,
+    "externalProvidersAllowed": false,
+    "limits": {
+      "maxUploadBytes": 20971520,
+      "maxConsultationSeconds": 120,
+      "maxCommandSeconds": 30,
+      "maxSpeakChars": 500
+    }
+  }
+}

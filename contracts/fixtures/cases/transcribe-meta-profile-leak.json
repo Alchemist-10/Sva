@@ -1,0 +1,14 @@
+{
+  "schema": "TranscribeMetadata",
+  "valid": false,
+  "why": "profile id is not sent to the speech API",
+  "data": {
+    "purpose": "consultation",
+    "sessionId": "00000002-0000-4000-8000-000000000002",
+    "localeHint": "ml-IN",
+    "processing": "local",
+    "participantAttestation": true,
+    "externalProcessingConsent": false,
+    "profileId": "00000003-0000-4000-8000-000000000003"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "IntentRequest",
+  "valid": false,
+  "why": "refs are short opaque ids, not database UUIDs",
+  "data": {
+    "sessionId": "00000002-0000-4000-8000-000000000002",
+    "utterance": "Morning tablet kazhichu.",
+    "locale": "ml-IN",
+    "pending": null,
+    "allowed": [
+      {
+        "ref": "00000009-0000-4000-8000-000000000009",
+        "label": "Metformin, after breakfast"
+      }
+    ]
+  }
+}

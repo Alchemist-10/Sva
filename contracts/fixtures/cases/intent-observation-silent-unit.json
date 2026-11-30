@@ -1,0 +1,19 @@
+{
+  "schema": "IntentResponse",
+  "valid": false,
+  "why": "value without unit and no clarification",
+  "data": {
+    "schemaVersion": "1.0",
+    "requestId": "00000001-0000-4000-8000-000000000001",
+    "result": {
+      "intent": "LOG_OBSERVATION",
+      "clarification": null,
+      "slots": {
+        "metricRaw": "fasting sugar",
+        "value": 130,
+        "valueRaw": "130",
+        "unit": null
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "locale": {
+      "enum": [
+        "en-IN",
+        "ml-IN",
+        "hi-IN"
+      ],
+      "title": "Locale",
+      "type": "string"
+    },
+    "text": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    }
+  },
+  "required": [
+    "text",
+    "locale"
+  ],
+  "title": "SpeakRequest",
+  "type": "object"
+}

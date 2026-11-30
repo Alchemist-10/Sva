@@ -1,0 +1,149 @@
+{
+  "$defs": {
+    "Limits": {
+      "additionalProperties": false,
+      "properties": {
+        "maxCommandSeconds": {
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Maxcommandseconds",
+          "type": "integer"
+        },
+        "maxConsultationSeconds": {
+          "maximum": 120,
+          "minimum": 1,
+          "title": "Maxconsultationseconds",
+          "type": "integer"
+        },
+        "maxSpeakChars": {
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Maxspeakchars",
+          "type": "integer"
+        },
+        "maxUploadBytes": {
+          "maximum": 20971520,
+          "minimum": 1,
+          "title": "Maxuploadbytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "maxUploadBytes",
+        "maxConsultationSeconds",
+        "maxCommandSeconds",
+        "maxSpeakChars"
+      ],
+      "title": "Limits",
+      "type": "object"
+    },
+    "ProviderStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "local",
+            "cloud",
+            "none"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "provider": {
+          "enum": [
+            "faster-whisper",
+            "espeak-ng",
+            "rules",
+            "sarvam",
+            "llm",
+            "none"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "ready",
+            "starting",
+            "unavailable",
+            "disabled"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "mode",
+        "state"
+      ],
+      "title": "ProviderStatus",
+      "type": "object"
+    },
+    "SpeechCapability": {
+      "additionalProperties": false,
+      "properties": {
+        "locales": {
+          "items": {
+            "enum": [
+              "en-IN",
+              "ml-IN",
+              "hi-IN"
+            ],
+            "type": "string"
+          },
+          "title": "Locales",
+          "type": "array"
+        },
+        "status": {
+          "$ref": "#/$defs/ProviderStatus"
+        }
+      },
+      "required": [
+        "status",
+        "locales"
+      ],
+      "title": "SpeechCapability",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "externalProvidersAllowed": {
+      "title": "Externalprovidersallowed",
+      "type": "boolean"
+    },
+    "extraction": {
+      "$ref": "#/$defs/ProviderStatus"
+    },
+    "fixturesAvailable": {
+      "title": "Fixturesavailable",
+      "type": "boolean"
+    },
+    "limits": {
+      "$ref": "#/$defs/Limits"
+    },
+    "schemaVersion": {
+      "const": "1.0",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "stt": {
+      "$ref": "#/$defs/SpeechCapability"
+    },
+    "tts": {
+      "$ref": "#/$defs/SpeechCapability"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "stt",
+    "tts",
+    "extraction",
+    "fixturesAvailable",
+    "externalProvidersAllowed",
+    "limits"
+  ],
+  "title": "Capabilities",
+  "type": "object"
+}

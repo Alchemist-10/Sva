@@ -1,0 +1,200 @@
+{
+  "schema": "ExtractResponse",
+  "valid": false,
+  "why": "unknown candidate kind",
+  "data": {
+    "schemaVersion": "1.0",
+    "requestId": "00000001-0000-4000-8000-000000000001",
+    "revision": 1,
+    "mode": "rules",
+    "candidates": [
+      {
+        "id": "00000009-0000-4000-8000-000000000009",
+        "kind": "prescription",
+        "uncertainty": [
+          "SPEAKER_UNKNOWN"
+        ],
+        "name": {
+          "status": "present",
+          "origin": "extraction",
+          "evidence": {
+            "segmentId": "00000006-0000-4000-8000-000000000006",
+            "revision": 1,
+            "startChar": 9,
+            "endChar": 18,
+            "quote": "metformin"
+          },
+          "value": "metformin"
+        },
+        "strength": {
+          "status": "present",
+          "origin": "extraction",
+          "evidence": {
+            "segmentId": "00000006-0000-4000-8000-000000000006",
+            "revision": 1,
+            "startChar": 19,
+            "endChar": 32,
+            "quote": "500 milligram"
+          },
+          "value": {
+            "value": 500,
+            "unit": "mg",
+            "raw": "500 milligram"
+          }
+        },
+        "dose": {
+          "status": "present",
+          "origin": "extraction",
+          "evidence": {
+            "segmentId": "00000006-0000-4000-8000-000000000006",
+            "revision": 1,
+            "startChar": 47,
+            "endChar": 57,
+            "quote": "one tablet"
+          },
+          "value": {
+            "value": 1,
+            "unit": "tablet",
+            "raw": "one tablet"
+          }
+        },
+        "frequency": {
+          "status": "present",
+          "origin": "extraction",
+          "evidence": {
+            "segmentId": "00000006-0000-4000-8000-000000000006",
+            "revision": 1,
+            "startChar": 74,
+            "endChar": 83,
+            "quote": "every day"
+          },
+          "value": "daily"
+        },
+        "weekday": {
+          "status": "missing",
+          "origin": "extraction",
+          "evidence": null,
+          "value": null
+        },
+        "mealTiming": {
+          "status": "present",
+          "origin": "extraction",
+          "evidence": {
+            "segmentId": "00000006-0000-4000-8000-000000000006",
+            "revision": 1,
+            "startChar": 58,
+            "endChar": 73,
+            "quote": "after breakfast"
+          },
+          "value": {
+            "relation": "after",
+            "meal": "breakfast"
+          }
+        },
+        "explicitTimes": {
+          "status": "missing",
+          "origin": "extraction",
+          "evidence": null,
+          "value": null
+        },
+        "startDate": {
+          "status": "missing",
+          "origin": "extraction",
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "id": "0000000a-0000-4000-8000-00000000000a",
+        "kind": "follow_up",
+        "uncertainty": [
+          "SPEAKER_UNKNOWN"
+        ],
+        "date": {
+          "status": "present",
+          "origin": "extraction",
+          "evidence": {
+            "segmentId": "00000007-0000-4000-8000-000000000007",
+            "revision": 1,
+            "startChar": 56,
+            "endChar": 78,
+            "quote": "follow-up in two weeks"
+          },
+          "value": "2026-12-14"
+        },
+        "time": {
+          "status": "missing",
+          "origin": "extraction",
+          "evidence": null,
+          "value": null
+        },
+        "facility": {
+          "status": "missing",
+          "origin": "extraction",
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "id": "0000000b-0000-4000-8000-00000000000b",
+        "kind": "measurement_task",
+        "uncertainty": [
+          "SPEAKER_UNKNOWN"
+        ],
+        "metric": {
+          "status": "present",
+          "origin": "extraction",
+          "evidence": {
+            "segmentId": "00000007-0000-4000-8000-000000000007",
+            "revision": 1,
+            "startChar": 6,
+            "endChar": 27,
+            "quote": "fasting blood glucose"
+          },
+          "value": "fasting blood glucose"
+        },
+        "frequency": {
+          "status": "present",
+          "origin": "extraction",
+          "evidence": {
+            "segmentId": "00000007-0000-4000-8000-000000000007",
+            "revision": 1,
+            "startChar": 28,
+            "endChar": 41,
+            "quote": "every morning"
+          },
+          "value": "daily"
+        },
+        "timing": {
+          "status": "present",
+          "origin": "extraction",
+          "evidence": {
+            "segmentId": "00000007-0000-4000-8000-000000000007",
+            "revision": 1,
+            "startChar": 34,
+            "endChar": 41,
+            "quote": "morning"
+          },
+          "value": "morning"
+        }
+      },
+      {
+        "id": "0000000c-0000-4000-8000-00000000000c",
+        "kind": "note",
+        "uncertainty": [
+          "SPEAKER_UNKNOWN"
+        ],
+        "noteKind": "patient_statement",
+        "text": "I sometimes forget my morning tablet",
+        "evidence": {
+          "segmentId": "00000008-0000-4000-8000-000000000008",
+          "revision": 1,
+          "startChar": 31,
+          "endChar": 67,
+          "quote": "I sometimes forget my morning tablet"
+        }
+      }
+    ],
+    "warnings": []
+  }
+}

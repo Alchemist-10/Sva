@@ -1,0 +1,61 @@
+{
+  "$defs": {
+    "ErrorBody": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "INVALID_INPUT",
+            "CONSENT_REQUIRED",
+            "UNSUPPORTED_MEDIA",
+            "AUDIO_TOO_LONG",
+            "NO_SPEECH",
+            "MODEL_UNAVAILABLE",
+            "PROVIDER_TIMEOUT",
+            "PROVIDER_UNAVAILABLE",
+            "UNSUPPORTED_LOCALE",
+            "EXTRACTION_UNCERTAIN",
+            "BUSY",
+            "INTERNAL_ERROR"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "title": "ErrorBody",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "error": {
+      "$ref": "#/$defs/ErrorBody"
+    },
+    "requestId": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Requestid",
+      "type": "string"
+    }
+  },
+  "required": [
+    "error",
+    "requestId"
+  ],
+  "title": "ErrorEnvelope",
+  "type": "object"
+}

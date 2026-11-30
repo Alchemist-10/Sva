@@ -1,0 +1,13 @@
+{
+  "schema": "TranscriptRevision",
+  "valid": false,
+  "why": "transcript needs a segment",
+  "data": {
+    "consultationId": "00000005-0000-4000-8000-000000000005",
+    "profileId": "00000003-0000-4000-8000-000000000003",
+    "revision": 1,
+    "source": "local",
+    "locale": "en-IN",
+    "segments": []
+  }
+}

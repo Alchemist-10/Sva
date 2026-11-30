@@ -1,0 +1,13 @@
+{
+  "schema": "TranscribeMetadata",
+  "valid": false,
+  "why": "booleans must not be coerced from strings",
+  "data": {
+    "purpose": "consultation",
+    "sessionId": "00000002-0000-4000-8000-000000000002",
+    "localeHint": "ml-IN",
+    "processing": "local",
+    "participantAttestation": "true",
+    "externalProcessingConsent": false
+  }
+}

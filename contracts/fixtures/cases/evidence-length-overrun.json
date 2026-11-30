@@ -1,0 +1,12 @@
+{
+  "schema": "Evidence",
+  "valid": false,
+  "why": "end offset beyond quote length",
+  "data": {
+    "segmentId": "00000008-0000-4000-8000-000000000008",
+    "revision": 1,
+    "startChar": 2,
+    "endChar": 25,
+    "quote": "ഗുളിക രാവിലെ കഴിക്കണം"
+  }
+}

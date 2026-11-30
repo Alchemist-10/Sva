@@ -1,0 +1,19 @@
+{
+  "schema": "Health",
+  "valid": false,
+  "why": "provider state omitted",
+  "data": {
+    "schemaVersion": "1.0",
+    "status": "ready",
+    "stt": {
+      "provider": "faster-whisper",
+      "mode": "local",
+      "state": "ready"
+    },
+    "extraction": {
+      "provider": "rules",
+      "mode": "local",
+      "state": "ready"
+    }
+  }
+}

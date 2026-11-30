@@ -1,0 +1,34 @@
+{
+  "schema": "CandidateRecord",
+  "valid": false,
+  "why": "notes cannot be verified into the plan",
+  "data": {
+    "profileId": "00000003-0000-4000-8000-000000000003",
+    "consultationId": "00000005-0000-4000-8000-000000000005",
+    "version": 1,
+    "state": "verified",
+    "attribution": "doctor",
+    "attributionSource": "user_labeled",
+    "proposal": {
+      "id": "0000000c-0000-4000-8000-00000000000c",
+      "kind": "note",
+      "uncertainty": [
+        "SPEAKER_UNKNOWN"
+      ],
+      "noteKind": "patient_statement",
+      "text": "I sometimes forget my morning tablet",
+      "evidence": {
+        "segmentId": "00000008-0000-4000-8000-000000000008",
+        "revision": 1,
+        "startChar": 31,
+        "endChar": 67,
+        "quote": "I sometimes forget my morning tablet"
+      }
+    },
+    "verification": {
+      "method": "prescription_checked",
+      "verifiedAt": "2026-11-30T04:15:00Z",
+      "attestedFields": []
+    }
+  }
+}

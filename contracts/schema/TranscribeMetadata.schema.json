@@ -1,0 +1,61 @@
+{
+  "additionalProperties": false,
+  "description": "JSON `metadata` part of the multipart POST /v1/transcribe request.",
+  "properties": {
+    "externalProcessingConsent": {
+      "title": "Externalprocessingconsent",
+      "type": "boolean"
+    },
+    "localeHint": {
+      "anyOf": [
+        {
+          "enum": [
+            "en-IN",
+            "ml-IN",
+            "hi-IN"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Localehint"
+    },
+    "participantAttestation": {
+      "title": "Participantattestation",
+      "type": "boolean"
+    },
+    "processing": {
+      "enum": [
+        "local",
+        "cloud"
+      ],
+      "title": "Processing",
+      "type": "string"
+    },
+    "purpose": {
+      "enum": [
+        "consultation",
+        "command"
+      ],
+      "title": "Purpose",
+      "type": "string"
+    },
+    "sessionId": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Sessionid",
+      "type": "string"
+    }
+  },
+  "required": [
+    "purpose",
+    "sessionId",
+    "localeHint",
+    "processing",
+    "participantAttestation",
+    "externalProcessingConsent"
+  ],
+  "title": "TranscribeMetadata",
+  "type": "object"
+}

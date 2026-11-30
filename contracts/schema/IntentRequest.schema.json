@@ -1,0 +1,118 @@
+{
+  "$defs": {
+    "AllowedRef": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "ref": {
+          "pattern": "^[a-z0-9]{1,8}$",
+          "title": "Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "label"
+      ],
+      "title": "AllowedRef",
+      "type": "object"
+    },
+    "PendingContext": {
+      "additionalProperties": false,
+      "properties": {
+        "awaiting": {
+          "enum": [
+            "confirmation",
+            "disambiguation",
+            "unit",
+            "metric",
+            "time",
+            "onset"
+          ],
+          "title": "Awaiting",
+          "type": "string"
+        },
+        "intent": {
+          "enum": [
+            "QUERY_TODAY",
+            "QUERY_NEXT_APPOINTMENT",
+            "QUERY_CONSULTATION",
+            "LOG_DOSE",
+            "SNOOZE_REMINDER",
+            "LOG_OBSERVATION",
+            "LOG_SYMPTOM",
+            "START_CONSULTATION",
+            "SWITCH_PROFILE",
+            "CONFIRM_ACTION",
+            "CANCEL_ACTION",
+            "UNSUPPORTED",
+            "URGENT_HELP"
+          ],
+          "title": "Intent",
+          "type": "string"
+        }
+      },
+      "required": [
+        "intent",
+        "awaiting"
+      ],
+      "title": "PendingContext",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "allowed": {
+      "items": {
+        "$ref": "#/$defs/AllowedRef"
+      },
+      "maxItems": 10,
+      "title": "Allowed",
+      "type": "array"
+    },
+    "locale": {
+      "enum": [
+        "en-IN",
+        "ml-IN",
+        "hi-IN"
+      ],
+      "title": "Locale",
+      "type": "string"
+    },
+    "pending": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PendingContext"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sessionId": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Sessionid",
+      "type": "string"
+    },
+    "utterance": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Utterance",
+      "type": "string"
+    }
+  },
+  "required": [
+    "sessionId",
+    "utterance",
+    "locale",
+    "pending",
+    "allowed"
+  ],
+  "title": "IntentRequest",
+  "type": "object"
+}

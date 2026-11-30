@@ -1,0 +1,18 @@
+{
+  "schema": "IntentResponse",
+  "valid": true,
+  "why": "dose report needing confirmation",
+  "data": {
+    "schemaVersion": "1.0",
+    "requestId": "00000001-0000-4000-8000-000000000001",
+    "result": {
+      "intent": "LOG_DOSE",
+      "clarification": null,
+      "slots": {
+        "ref": "d1",
+        "daySlot": "morning",
+        "medicationRaw": null
+      }
+    }
+  }
+}

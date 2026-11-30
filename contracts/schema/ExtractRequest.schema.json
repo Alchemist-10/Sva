@@ -1,0 +1,125 @@
+{
+  "$defs": {
+    "TranscriptSegment": {
+      "additionalProperties": false,
+      "properties": {
+        "attributionSource": {
+          "enum": [
+            "none",
+            "user_labeled"
+          ],
+          "title": "Attributionsource",
+          "type": "string"
+        },
+        "endMs": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Endms"
+        },
+        "id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "speaker": {
+          "enum": [
+            "unknown",
+            "doctor",
+            "patient"
+          ],
+          "title": "Speaker",
+          "type": "string"
+        },
+        "startMs": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Startms"
+        },
+        "text": {
+          "maxLength": 5000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "startMs",
+        "endMs",
+        "speaker",
+        "attributionSource"
+      ],
+      "title": "TranscriptSegment",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "locale": {
+      "enum": [
+        "en-IN",
+        "ml-IN",
+        "hi-IN"
+      ],
+      "title": "Locale",
+      "type": "string"
+    },
+    "revision": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "segments": {
+      "items": {
+        "$ref": "#/$defs/TranscriptSegment"
+      },
+      "minItems": 1,
+      "title": "Segments",
+      "type": "array"
+    },
+    "sessionId": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Sessionid",
+      "type": "string"
+    },
+    "sessionLocalDate": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "title": "Sessionlocaldate",
+      "type": "string"
+    },
+    "timezone": {
+      "maxLength": 64,
+      "pattern": "^(UTC|[A-Za-z]+(/[A-Za-z0-9_+-]+)+)$",
+      "title": "Timezone",
+      "type": "string"
+    }
+  },
+  "required": [
+    "sessionId",
+    "revision",
+    "locale",
+    "segments",
+    "sessionLocalDate",
+    "timezone"
+  ],
+  "title": "ExtractRequest",
+  "type": "object"
+}

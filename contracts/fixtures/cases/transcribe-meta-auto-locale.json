@@ -1,0 +1,13 @@
+{
+  "schema": "TranscribeMetadata",
+  "valid": true,
+  "why": "no locale hint",
+  "data": {
+    "purpose": "consultation",
+    "sessionId": "00000002-0000-4000-8000-000000000002",
+    "localeHint": null,
+    "processing": "local",
+    "participantAttestation": true,
+    "externalProcessingConsent": false
+  }
+}

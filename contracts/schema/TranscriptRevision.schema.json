@@ -1,0 +1,130 @@
+{
+  "$defs": {
+    "TranscriptSegment": {
+      "additionalProperties": false,
+      "properties": {
+        "attributionSource": {
+          "enum": [
+            "none",
+            "user_labeled"
+          ],
+          "title": "Attributionsource",
+          "type": "string"
+        },
+        "endMs": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Endms"
+        },
+        "id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "speaker": {
+          "enum": [
+            "unknown",
+            "doctor",
+            "patient"
+          ],
+          "title": "Speaker",
+          "type": "string"
+        },
+        "startMs": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Startms"
+        },
+        "text": {
+          "maxLength": 5000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "startMs",
+        "endMs",
+        "speaker",
+        "attributionSource"
+      ],
+      "title": "TranscriptSegment",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Client-held transcript. revision starts at 1 and increments on every edit.",
+  "properties": {
+    "consultationId": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Consultationid",
+      "type": "string"
+    },
+    "locale": {
+      "enum": [
+        "en-IN",
+        "ml-IN",
+        "hi-IN"
+      ],
+      "title": "Locale",
+      "type": "string"
+    },
+    "profileId": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Profileid",
+      "type": "string"
+    },
+    "revision": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "segments": {
+      "items": {
+        "$ref": "#/$defs/TranscriptSegment"
+      },
+      "minItems": 1,
+      "title": "Segments",
+      "type": "array"
+    },
+    "source": {
+      "enum": [
+        "local",
+        "cloud",
+        "fixture",
+        "manual"
+      ],
+      "title": "Source",
+      "type": "string"
+    }
+  },
+  "required": [
+    "consultationId",
+    "profileId",
+    "revision",
+    "source",
+    "locale",
+    "segments"
+  ],
+  "title": "TranscriptRevision",
+  "type": "object"
+}

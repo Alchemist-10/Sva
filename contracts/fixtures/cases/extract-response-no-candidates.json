@@ -1,0 +1,18 @@
+{
+  "schema": "ExtractResponse",
+  "valid": true,
+  "why": "empty candidate list is a valid result",
+  "data": {
+    "schemaVersion": "1.0",
+    "requestId": "00000001-0000-4000-8000-000000000001",
+    "revision": 1,
+    "mode": "rules",
+    "candidates": [],
+    "warnings": [
+      {
+        "code": "UNSUPPORTED_PHRASE",
+        "segmentId": "00000006-0000-4000-8000-000000000006"
+      }
+    ]
+  }
+}

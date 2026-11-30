@@ -1,0 +1,12 @@
+{
+  "schema": "Evidence",
+  "valid": false,
+  "why": "offsets above 2^53-1 are not portable",
+  "data": {
+    "segmentId": "00000006-0000-4000-8000-000000000006",
+    "revision": 1,
+    "startChar": 100000000000000000000,
+    "endChar": 100000000000000000013,
+    "quote": "500 milligram"
+  }
+}

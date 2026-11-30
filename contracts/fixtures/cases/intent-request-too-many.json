@@ -1,0 +1,57 @@
+{
+  "schema": "IntentRequest",
+  "valid": false,
+  "why": "more than 10 allowed refs",
+  "data": {
+    "sessionId": "00000002-0000-4000-8000-000000000002",
+    "utterance": "Morning tablet kazhichu.",
+    "locale": "ml-IN",
+    "pending": null,
+    "allowed": [
+      {
+        "ref": "d0",
+        "label": "x"
+      },
+      {
+        "ref": "d1",
+        "label": "x"
+      },
+      {
+        "ref": "d2",
+        "label": "x"
+      },
+      {
+        "ref": "d3",
+        "label": "x"
+      },
+      {
+        "ref": "d4",
+        "label": "x"
+      },
+      {
+        "ref": "d5",
+        "label": "x"
+      },
+      {
+        "ref": "d6",
+        "label": "x"
+      },
+      {
+        "ref": "d7",
+        "label": "x"
+      },
+      {
+        "ref": "d8",
+        "label": "x"
+      },
+      {
+        "ref": "d9",
+        "label": "x"
+      },
+      {
+        "ref": "d10",
+        "label": "x"
+      }
+    ]
+  }
+}
