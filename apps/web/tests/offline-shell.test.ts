@@ -136,6 +136,10 @@ describe("public app-shell worker", () => {
   it.each([
     ["/api/health", {}, false],
     ["/api/transcribe", { method: "POST" }, false],
+    ["/api/capabilities", {}, false],
+    ["/api/intent", { method: "POST" }, false],
+    ["/api/speak", { method: "POST" }, false],
+    ["/api/extract", { method: "POST" }, false],
     ["/audio/consultation.wav", {}, false],
     ["/consultation/transcript", {}, true],
     ["/profiles/patient", {}, true],
