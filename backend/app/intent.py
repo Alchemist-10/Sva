@@ -2,10 +2,10 @@
 
 The utterance is untrusted text. It is matched against small fixed phrase
 lists and can only ever produce a read-only query (QUERY_TODAY,
-QUERY_NEXT_APPOINTMENT), URGENT_HELP or UNSUPPORTED. Nothing here proposes a
+QUERY_NEXT_APPOINTMENT, QUERY_CONSULTATION), URGENT_HELP or UNSUPPORTED. Nothing here proposes a
 record change; the client resolves answers from its own verified records.
 Order matters: urgent first, then dose changes, then everything that looks
-like an instruction or a write, then the two queries, else rephrase.
+like an instruction or a write, then the three queries, else rephrase.
 """
 
 from __future__ import annotations
@@ -98,6 +98,16 @@ TODAY = [
 TODAY_NATIVE = [("ഇന്ന്", ("മരുന്ന്", "ഗുളിക", "കഴിക്കേണ്ട")), ("innu", ("marunnu", "gulika", "kazhikkenda")),
                 ("आज", ("दवा", "दवाई", "गोली", "खुराक", "लेनी")), ("aaj", ("dawa", "dava", "dawai", "goli", "leni"))]
 
+# "What did the doctor say?" (#20). Malayalam and Hindi phrasings are pending fluent review by @nidheerakesh.
+CONSULTATION = [
+    r"\bwhat (did|has) (the |my )?doctor (say|said|tell|told|advise)\b", r"\bwhat (the |my )?doctor (said|told|advised)\b",
+    r"\bdoctor'?s (instructions|words)\b", r"\b(last|latest|previous|recent) (consultation|visit)\b",
+    r"\bconsultation (notes?|summary)\b", r"\bwhat was (said|discussed)\b",
+]
+CONSULTATION_NATIVE = [("ഡോക്ടർ", ("പറഞ്ഞ",)), ("डॉक्टर", ("क्या कहा", "क्या बताया", "ने कहा", "ने बताया")),
+                       ("डाक्टर", ("क्या कहा", "क्या बताया", "ने कहा", "ने बताया")),
+                       ("doctor", ("paranju", "paranjath", "kya kaha", "kya bataya", "ne kaha", "ne bataya"))]
+
 
 def _any(patterns: list[str], t: str) -> bool:
     return any(re.search(p, t) for p in patterns)
@@ -127,10 +137,14 @@ def classify(utterance: str) -> dict:
         return _result("UNSUPPORTED", reason="clinical_advice")
     appt = _any(APPOINTMENT, t) or _has(APPOINTMENT_NATIVE, t)
     today = _any(TODAY, t) or any(normalize(d) in t and _has(list(w), t) for d, w in TODAY_NATIVE)
+    consult = _any(CONSULTATION, t) or any(normalize(d) in t and _has(list(w), t) for d, w in CONSULTATION_NATIVE)
+    # A question about the follow-up the doctor gave is the follow-up answer, which quotes the doctor's words.
     if appt and not today:
         return _result("QUERY_NEXT_APPOINTMENT")
-    if today and not appt:
+    if today and not appt and not consult:
         return _result("QUERY_TODAY")
+    if consult and not today:
+        return _result("QUERY_CONSULTATION")
     return _result("UNSUPPORTED", reason="unrecognized", clarification="REPHRASE")
 
 

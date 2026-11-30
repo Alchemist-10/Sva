@@ -1,7 +1,7 @@
 // Client copy of the bounded intent rules in backend/app/intent.py (#19), used
 // only when the local host cannot be reached (SPEC ADR-005: typed bounded
 // intents keep working offline). Both sides run backend/tests/intent_cases.json.
-// The text is untrusted: the only outcomes are two read-only queries,
+// The text is untrusted: the only outcomes are three read-only queries,
 // URGENT_HELP or UNSUPPORTED. No rule here proposes a record change.
 import type { IntentResult } from "@sva/contracts";
 import { isUrgent, normalize } from "@/lib/plan/urgent";
@@ -53,6 +53,22 @@ const TODAY_NATIVE: [string, string[]][] = [
   ["aaj", ["dawa", "dava", "dawai", "goli", "leni"]],
 ];
 
+// "What did the doctor say?" (#20). Malayalam and Hindi phrasings are pending fluent review by @nidheerakesh.
+const CONSULTATION = [
+  /\bwhat (did|has) (the |my )?doctor (say|said|tell|told|advise)\b/,
+  /\bwhat (the |my )?doctor (said|told|advised)\b/,
+  /\bdoctor'?s (instructions|words)\b/,
+  /\b(last|latest|previous|recent) (consultation|visit)\b/,
+  /\bconsultation (notes?|summary)\b/,
+  /\bwhat was (said|discussed)\b/,
+];
+const CONSULTATION_NATIVE: [string, string[]][] = [
+  ["ഡോക്ടർ", ["പറഞ്ഞ"]],
+  ["डॉक्टर", ["क्या कहा", "क्या बताया", "ने कहा", "ने बताया"]],
+  ["डाक्टर", ["क्या कहा", "क्या बताया", "ने कहा", "ने बताया"]],
+  ["doctor", ["paranju", "paranjath", "kya kaha", "kya bataya", "ne kaha", "ne bataya"]],
+];
+
 const any = (ps: RegExp[], t: string) => ps.some((p) => p.test(t));
 const has = (ws: string[], t: string) => ws.some((w) => t.includes(normalize(w)));
 
@@ -71,7 +87,10 @@ export function classify(utterance: string): IntentResult {
   if (any(CLINICAL, t)) return unsupported("clinical_advice");
   const appt = any(APPOINTMENT, t) || has(APPOINTMENT_NATIVE, t);
   const today = any(TODAY, t) || TODAY_NATIVE.some(([d, ws]) => t.includes(normalize(d)) && has(ws, t));
+  const consult = any(CONSULTATION, t) || CONSULTATION_NATIVE.some(([d, ws]) => t.includes(normalize(d)) && has(ws, t));
+  // A question about the follow-up the doctor gave is the follow-up answer, which quotes the doctor's words.
   if (appt && !today) return { intent: "QUERY_NEXT_APPOINTMENT", clarification: null, slots: {} };
-  if (today && !appt) return { intent: "QUERY_TODAY", clarification: null, slots: {} };
+  if (today && !appt && !consult) return { intent: "QUERY_TODAY", clarification: null, slots: {} };
+  if (consult && !today) return { intent: "QUERY_CONSULTATION", clarification: null, slots: {} };
   return unsupported("unrecognized");
 }

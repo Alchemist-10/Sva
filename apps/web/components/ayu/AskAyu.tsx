@@ -1,8 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { type Answer, answer, loadRecords, SUPPORTED } from "@/lib/ayu/answer";
+import {
+  type Answer,
+  answer,
+  chooseConsultation,
+  type Consult,
+  consultationAnswer,
+  consultationsOf,
+  loadRecords,
+  type PendingChoice,
+  type Records,
+  resolveChoice,
+  SUPPORTED,
+} from "@/lib/ayu/answer";
 import { askAyu, checkQuestion, commandText, MAX_QUESTION_CHARS } from "@/lib/ayu/ask";
+import { isUrgent } from "@/lib/plan/urgent";
 import { type PlayerState, SpeechPlayer } from "@/lib/voice/player";
 import { attachLifecycle, browserDeps, COMMAND, COMMAND_LIMIT_MS, ConsultationRecorder, type Failure } from "@/lib/voice/recorder";
 import { useProfiles, useSession } from "../ProfileProvider";
@@ -33,6 +46,7 @@ const MIC_FAILURE: Record<Failure, string> = {
 const FAILED = "Ayu couldn't check that just now. Nothing was changed. Try again.";
 const TOO_LONG = `Ask a shorter question (up to ${MAX_QUESTION_CHARS} characters).`;
 const READ_FAILED = "Couldn't read your care plan on this device. Nothing was changed.";
+const GONE = "That consultation is no longer on this device. Nothing was changed.";
 
 const clock = (ms: number) => {
   const s = Math.floor(ms / 1000);
@@ -41,16 +55,18 @@ const clock = (ms: number) => {
 
 const noopSubscribe = () => () => {};
 
-// Ask Ayu (#19): a typed or spoken question about today's doses or the next
-// follow-up. Answers are read from this profile's verified records only and
+// Ask Ayu (#19, #20): a typed or spoken question about today's doses, the next
+// follow-up or what the doctor said. Answers are read from this profile's verified records only and
 // nothing here writes a record. The parent keys this by session, so a profile
 // switch unmounts it, which stops capture and audio; the session signal aborts
 // any request.
 export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
-  const { active, plans, doses, session: manager } = useProfiles();
+  const { active, plans, doses, consultations, session: manager } = useProfiles();
   const session = useSession();
   const [step, setStep] = useState<Step>({ kind: "ready" });
   const [text, setText] = useState("");
+  // Ayu's "which consultation?" waits here, tied to this session and profile.
+  const [pending, setPending] = useState<PendingChoice | null>(null);
   const [playing, setPlaying] = useState<{ state: PlayerState; message: string }>({ state: "idle", message: "" });
   const [, setTick] = useState(0);
   const ctl = useRef<AbortController | null>(null);
@@ -97,20 +113,62 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
     player.stop();
     ctl.current?.abort();
     ctl.current = null;
+    setPending(null);
     setStep({ kind: "urgent" });
   };
 
-  const run = async (question: string) => {
-    if (!active || !plans || !doses) return;
-    // A typed question while the mic is on replaces the spoken one; the audio is discarded.
+  // Stops capture, speech and any earlier request, and returns a check that this turn is still the current one.
+  const begin = () => {
     rec?.cancel();
     player.stop();
     ctl.current?.abort();
     const mine = new AbortController();
     ctl.current = mine;
     const live = () => ctl.current === mine && manager.isCurrent(session) && !mine.signal.aborted;
-    const signal = AbortSignal.any([session.signal, mine.signal]);
+    return { live, signal: AbortSignal.any([session.signal, mine.signal]) };
+  };
+
+  // Reads this profile's records (read-only) and shows the answer built from them.
+  const show = async (question: string, offline: boolean, live: () => boolean, make: (r: Records) => Answer) => {
+    if (!active || !plans || !doses) return;
+    let a: Answer;
+    try {
+      const records = await loadRecords(active.id, plans, doses, consultations);
+      if (!live()) return;
+      a = make(records);
+    } catch {
+      if (live()) setStep({ kind: "error", message: READ_FAILED });
+      return;
+    }
+    if (a.kind === "urgent") return interrupt();
+    ctl.current = null;
+    setPending(a.kind === "choose" ? { sessionId: session.id, profileId: active.id, options: a.options } : null);
+    setStep({ kind: "answered", question, answer: a, offline });
+    // Started by the user's Ask, Stop or option press. Captions are English, so the voice is too.
+    if (ttsReady) void player.speak(a.spoken, "en-IN", session.signal);
+  };
+
+  // A tapped option, or a typed or spoken reply that names exactly one, is resolved here without any request.
+  const select = (c: Consult, question: string) => {
+    if (!active) return;
+    const { live } = begin();
+    setStep({ kind: "thinking", question });
+    void show(question, false, live, (r) => {
+      const now = consultationsOf(r, active.timezone).find((x) => x.id === c.id);
+      return now ? consultationAnswer(r, now, active.displayName) : { kind: "clarify", caption: GONE, spoken: GONE };
+    });
+  };
+
+  const run = async (question: string) => {
+    if (!active || !plans || !doses) return;
     const checked = checkQuestion(question);
+    const waiting = pending;
+    if (checked.ok && waiting && !isUrgent(checked.text)) {
+      const picked = resolveChoice(waiting, { id: session.id, profileId: active.id }, checked.text);
+      if (picked) return select(picked, checked.text);
+    }
+    // A typed question while the mic is on replaces the spoken one; the audio is discarded.
+    const { live, signal } = begin();
     if (checked.ok) setStep({ kind: "thinking", question: checked.text });
     const asked = await askAyu(question, locale, session.id, signal, { fetch: (...a) => fetch(...a) });
     if (asked.kind === "urgent") {
@@ -121,20 +179,11 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
     if (asked.kind === "aborted") return;
     if (asked.kind === "invalid") return setStep(asked.reason === "empty" ? { kind: "ready" } : { kind: "error", message: TOO_LONG });
     if (asked.kind === "failed") return setStep({ kind: "error", message: FAILED });
-    let a: Answer;
-    try {
-      const records = await loadRecords(active.id, plans, doses);
-      if (!live()) return;
-      a = answer(asked.result, records, active.displayName, new Date(), active.timezone);
-    } catch {
-      if (live()) setStep({ kind: "error", message: READ_FAILED });
-      return;
-    }
-    if (a.kind === "urgent") return interrupt();
-    ctl.current = null;
-    setStep({ kind: "answered", question: checked.ok ? checked.text : question, answer: a, offline: asked.offline });
-    // Started by the user's Ask or Stop press. Captions are English, so the voice is too.
-    if (ttsReady) void player.speak(a.spoken, "en-IN", session.signal);
+    const q = checked.ok ? checked.text : question;
+    // An unclear reply to "which one?" asks again instead of dropping the question.
+    const unclear = asked.result.intent === "UNSUPPORTED" && asked.result.slots.reason === "unrecognized";
+    if (waiting && unclear) return void show(q, asked.offline, live, () => chooseConsultation(waiting.options, active.displayName, true));
+    await show(q, asked.offline, live, (r) => answer(asked.result, r, active.displayName, new Date(), active.timezone, q));
   };
 
   // A finished command transcript is asked once, then the recorder goes back to idle.
@@ -272,6 +321,66 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
             <div className="ayu-turn">
               <p className="row-meta">Ayu</p>
               <p className="ayu-caption">{step.answer.caption}</p>
+              {step.answer.kind === "follow_up" &&
+                step.answer.quotes.map((q) => (
+                  <blockquote key={q} className="evidence" lang={locale}>
+                    {q}
+                  </blockquote>
+                ))}
+              {step.answer.kind === "choose" && (
+                <ul className="rows">
+                  {step.answer.options.map((o, i) => (
+                    <li key={o.id} className="row">
+                      <button type="button" className="link-button" onClick={() => select(o, o.label)}>
+                        {i + 1}. {o.label}
+                      </button>
+                      {i === 0 && <span className="row-meta">Most recent</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {step.answer.kind === "consultation" && step.answer.consultationId !== "" && (
+                <>
+                  <h4 className="field-label">
+                    <span className="state state-ready">Verified instructions</span>
+                  </h4>
+                  {step.answer.verified.length === 0 ? (
+                    <p className="hint">None were saved from this consultation.</p>
+                  ) : (
+                    <ul className="rows">
+                      {step.answer.verified.map((v) => (
+                        <li key={v.id} className="row">
+                          <span className="row-title">{v.title}</span>
+                          <span className="row-meta">{v.detail}</span>
+                          {v.quotes.map((q) => (
+                            <blockquote key={q} className="evidence row-meta" lang={locale}>
+                              {q}
+                            </blockquote>
+                          ))}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {step.answer.heard && (
+                    <>
+                      <h4 className="field-label">
+                        <span className="state state-pending">From the transcript, not verified</span>
+                      </h4>
+                      <p className="hint">Exact words from lines labeled as the doctor. They were not checked against a prescription.</p>
+                      {step.answer.heard.map((h, i) => (
+                        <blockquote key={i} className="evidence" lang={locale}>
+                          {h}
+                        </blockquote>
+                      ))}
+                      {step.answer.more > 0 && (
+                        <p className="hint">
+                          {step.answer.more} more doctor line{step.answer.more === 1 ? " is" : "s are"} in the transcript.
+                        </p>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
               {step.answer.kind === "today" && step.answer.lines.length > 0 && (
                 <ul className="rows">
                   {step.answer.lines.map((l) => (
