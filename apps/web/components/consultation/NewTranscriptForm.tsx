@@ -71,7 +71,7 @@ export function NewTranscriptForm({ profileId, defaultLocale, onCreate }: Props)
             </label>
             <select id="transcript-locale" className="select" value={locale} onChange={(e) => setLocale(e.target.value as LocaleCode)}>
               {Object.entries(LOCALE_NAMES).map(([code, name]) => (
-                <option key={code} value={code}>
+                <option key={code} value={code} lang={LANG[code as LocaleCode]}>
                   {name}
                 </option>
               ))}

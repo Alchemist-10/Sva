@@ -16,7 +16,7 @@ import {
   type Phase,
   type Transcript,
 } from "@/lib/voice/recorder";
-import { LOCALE_NAMES } from "./labels";
+import { LANG, LOCALE_NAMES } from "./labels";
 
 type Props = {
   profileId: string;
@@ -176,7 +176,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
         <div className="form">
           <ul className="record-facts">
             <li>
-              Profile: <strong>{profileName}</strong>. Transcript language: {LOCALE_NAMES[locale]}.
+              Profile: <strong>{profileName}</strong>. Transcript language: <span lang={LANG[locale]}>{LOCALE_NAMES[locale]}</span>.
             </li>
             <li>Purpose: an editable transcript of this consultation for you to review.</li>
             <li>Audio is sent once to the speech service on the local Docker host, not to an external service.</li>
