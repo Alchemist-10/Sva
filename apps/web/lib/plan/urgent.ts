@@ -1,4 +1,4 @@
-// Malayalam and Hindi phrases are pending review by a fluent teammate (@nidheerakesh); do not treat as final.
+// Malayalam and Hindi phrases approved by @nidheerakesh on 2026-11-30 (not reviewed by a native clinician).
 //
 // A small fixed list of explicit urgent statements (SPEC 4.5, R10). Matching is a
 // normalized, case-insensitive substring check. It is not comprehensive and is not
