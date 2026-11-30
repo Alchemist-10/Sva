@@ -5,8 +5,10 @@ import { isLocalDate, localDateIn } from "@/lib/plan/dates";
 import { FU_FIELDS, type Relative, resolveRelative } from "@/lib/plan/followup";
 import { MS_FIELDS, WEEKLY_PENDING } from "@/lib/plan/measurement";
 import { MED_FIELDS } from "@/lib/plan/medication";
+import { occurrenceId, slotsFor, todaysOccurrences } from "@/lib/plan/occurrences";
 import { Profile } from "./profiles";
 import { request, transact } from "./idb";
+import { StoredSnooze } from "./snoozes";
 
 const Quantity = z.strictObject({ value: z.number().positive(), unit: z.string().min(1), raw: z.string().min(1) });
 
@@ -245,7 +247,7 @@ export class PlanRepository {
   async correctMedication(input: ApplyInput): Promise<{ plan: MedicationPlan; replaced: MedicationPlan | null; created: boolean }> {
     if (!(input.record.version > 1)) throw new ApplyRejected("candidate version is stale");
     const ts = this.now().toISOString();
-    const stores = ["profiles", "consultations", "transcriptRevisions", "candidates", "medicationPlans"] as const;
+    const stores = ["profiles", "consultations", "transcriptRevisions", "candidates", "medicationPlans", "doseReports", "reminderPrefs", "snoozes"] as const;
     return transact(this.db, [...stores], "readwrite", async (t) => {
       const c = await this.check(t, input, "medication", "medicationPlans", true);
       if ("existing" in c) return { plan: MedicationPlan.parse(c.existing), replaced: null, created: false };
@@ -263,6 +265,7 @@ export class PlanRepository {
       await request(t.objectStore("medicationPlans").put(replaced));
       await request(t.objectStore("candidates").put({ ...r, state: "applied" }));
       await request(t.objectStore("medicationPlans").add(plan));
+      await carrySameSlot(t, old.data, plan, this.now(), c.timezone);
       return { plan, replaced, created: true };
     });
   }
@@ -365,5 +368,27 @@ export class PlanRepository {
       await request(t.objectStore("measurementTasks").add(task));
       return { task, created: true };
     });
+  }
+}
+
+// A correction (#14) keeps what the user already did for a slot the new version still has:
+// the chosen reminder time, and today's report and snooze. Nothing moves when the slot changed;
+// Today then shows the earlier report instead of a plain "Due" (earlierVersionReport).
+async function carrySameSlot(t: IDBTransaction, old: MedicationPlan, plan: MedicationPlan, now: Date, timeZone: string) {
+  const kept = new Set(slotsFor(plan).map((s) => s.slot));
+  for (const { slot } of slotsFor(old)) {
+    if (!kept.has(slot)) continue;
+    const pref = (await request(t.objectStore("reminderPrefs").get(`${old.id}:${slot}`))) as Record<string, unknown> | undefined;
+    if (pref && pref.profileId === plan.profileId) await request(t.objectStore("reminderPrefs").put({ ...pref, key: `${plan.id}:${slot}`, planId: plan.id }));
+  }
+  const today = new Set(todaysOccurrences([plan], [], {}, now, timeZone).map((o) => o.slot));
+  for (const o of todaysOccurrences([old], [], {}, now, timeZone)) {
+    if (!today.has(o.slot)) continue;
+    const id = occurrenceId(plan.id, o.date, o.slot);
+    const r = (await request(t.objectStore("doseReports").get(o.id))) as Record<string, unknown> | undefined;
+    if (r && r.profileId === plan.profileId && (r.status === "taken" || r.status === "skipped"))
+      await request(t.objectStore("doseReports").put({ ...r, id, planId: plan.id, carriedFrom: o.id }));
+    const s = StoredSnooze.safeParse(await request(t.objectStore("snoozes").get(o.id)));
+    if (s.success && s.data.profileId === plan.profileId) await request(t.objectStore("snoozes").put(StoredSnooze.parse({ ...s.data, id, planId: plan.id })));
   }
 }

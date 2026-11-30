@@ -9,7 +9,8 @@ import { openDb } from "../lib/db/idb";
 import { ApplyRejected, MedicationPlan, PlanRepository, planIdFor } from "../lib/db/plans";
 import { DEMO_PROFILES, ProfileRepository } from "../lib/db/profiles";
 import { buildProposal, candidateRecord, EMPTY_FORM, evidenceFromSelection, MED_FIELDS, type MedForm, type Verification } from "../lib/plan/medication";
-import { todaysOccurrences } from "../lib/plan/occurrences";
+import { DoseRepository } from "../lib/db/doses";
+import { earlierVersionReport, todaysOccurrences } from "../lib/plan/occurrences";
 
 const [MEERA, ARJUN] = DEMO_PROFILES.map((p) => p.id);
 const TZ = "Asia/Kolkata";
@@ -195,5 +196,57 @@ describe("correcting an applied medication", () => {
       createdAt: "2026-11-30T04:00:00Z",
     };
     expect(MedicationPlan.safeParse(old).success).toBe(true);
+  });
+});
+
+describe("a correction and what the user already did today", () => {
+  const occ = (v: number, slot: string) => `${planIdFor(ID, v)}:2026-11-30:${slot}`;
+
+  it("carries today's report, snooze and reminder time to v2 when the slot is unchanged", async () => {
+    const w = await world(true);
+    const transcript = await appliedV1(w);
+    const doses = new DoseRepository(w.db);
+    await doses.setReminder(MEERA, planIdFor(ID, 1), "after-breakfast", "10:00");
+    await doses.report({ activeProfileId: MEERA, occurrenceId: occ(1, "after-breakfast"), status: "taken", now: w.clock.now });
+    await correct(w, record(w.t, 2, V2, { ...FORM, doseValue: "2" }), transcript);
+
+    const reports = await doses.reports(MEERA);
+    expect(reports.map((r) => [r.id, r.status]).sort()).toEqual([
+      [occ(1, "after-breakfast"), "taken"],
+      [occ(2, "after-breakfast"), "taken"],
+    ]);
+    expect(await all(w.db, "doseReports")).toContainEqual(expect.objectContaining({ id: occ(2, "after-breakfast"), carriedFrom: occ(1, "after-breakfast") }));
+    expect(await doses.reminderPrefs(MEERA)).toMatchObject({ [`${planIdFor(ID, 2)}:after-breakfast`]: "10:00" });
+    const active = await w.plans.listActive(MEERA);
+    const [o] = todaysOccurrences(active, reports, await doses.reminderPrefs(MEERA), w.clock.now, TZ);
+    expect(o).toMatchObject({ id: occ(2, "after-breakfast"), state: "taken", reminderTime: "10:00", reminderChosen: true });
+  });
+
+  it("carries nothing when the slot changed and shows the earlier report instead of a plain Due", async () => {
+    const w = await world(true);
+    const transcript = await appliedV1(w);
+    const doses = new DoseRepository(w.db);
+    await doses.setReminder(MEERA, planIdFor(ID, 1), "after-breakfast", "10:00");
+    await doses.report({ activeProfileId: MEERA, occurrenceId: occ(1, "after-breakfast"), status: "skipped", now: w.clock.now });
+    await correct(w, record(w.t, 2, V2, { ...FORM, meal: "lunch" }), transcript);
+
+    const reports = await doses.reports(MEERA);
+    expect(reports.map((r) => r.id)).toEqual([occ(1, "after-breakfast")]);
+    expect(Object.keys(await doses.reminderPrefs(MEERA))).toEqual([`${planIdFor(ID, 1)}:after-breakfast`]);
+    const active = await w.plans.listActive(MEERA);
+    const [o] = todaysOccurrences(active, reports, {}, w.clock.now, TZ);
+    expect(o).toMatchObject({ planId: planIdFor(ID, 2), state: "upcoming" });
+    expect(earlierVersionReport(o, active[0], reports)).toMatchObject({ id: occ(1, "after-breakfast"), status: "skipped" });
+    expect(earlierVersionReport(o, active[0], [])).toBeNull();
+  });
+
+  it("never warns from another medicine, another day or the same version", () => {
+    const plan = { id: planIdFor(ID, 2), candidateId: ID } as MedicationPlan;
+    const o = { id: occ(2, "11:00"), planId: plan.id, date: "2026-11-30", state: "due" } as never;
+    const r = (id: string) => ({ id, profileId: MEERA, status: "taken" as const });
+    expect(earlierVersionReport(o, plan, [r(`other-${ID}:v1:2026-11-30:11:00`)])).toBeNull();
+    expect(earlierVersionReport(o, plan, [r(`${ID}:v1:2026-11-29:after-breakfast`)])).toBeNull();
+    expect(earlierVersionReport(o, plan, [r(occ(2, "11:00"))])).toBeNull();
+    expect(earlierVersionReport(o, plan, [r(`${ID}:v1:2026-11-30:after-breakfast`)])).not.toBeNull();
   });
 });
