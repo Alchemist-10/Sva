@@ -1,6 +1,7 @@
 import { SpeakRequest } from "@sva/contracts";
 import { readBoundedBody } from "@/lib/proxy";
 import { forwardSpeak, speakError } from "@/lib/voice/speakProxy";
+import { cloudUpstreamHeaders } from "@/lib/voice/upstreamHeaders";
 
 export const dynamic = "force-dynamic";
 
@@ -18,5 +19,7 @@ export async function POST(req: Request): Promise<Response> {
   }
   const parsed = SpeakRequest.safeParse(json);
   if (!parsed.success) return speakError("INVALID_INPUT", "Request was not valid.", 422);
-  return forwardSpeak(parsed.data, req.signal);
+  const cloud = cloudUpstreamHeaders(req);
+  if (!cloud.ok) return speakError("INVALID_INPUT", "The Sarvam key is not valid.", 400);
+  return forwardSpeak(parsed.data, req.signal, cloud.headers);
 }

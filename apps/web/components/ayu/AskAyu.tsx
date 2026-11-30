@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   type Answer,
   answer,
+  askCopy,
   chooseConsultation,
   type Consult,
   consultationAnswer,
@@ -16,7 +17,7 @@ import {
   resolveChoice,
   SUPPORTED,
 } from "@/lib/ayu/answer";
-import { cloudAvailable, readCloudSpeech } from "@/lib/voice/cloudSpeech";
+import { cloudAvailable, cloudSpeechActive, cloudSpeechHeaders } from "@/lib/voice/cloudSpeech";
 import { askAyu, checkQuestion, commandText, MAX_QUESTION_CHARS } from "@/lib/ayu/ask";
 import { isUrgent } from "@/lib/plan/urgent";
 import { type PlayerState, SpeechPlayer } from "@/lib/voice/player";
@@ -46,11 +47,6 @@ const MIC_FAILURE: Record<Failure, string> = {
   invalid_reply: "The voice service sent an unexpected reply. Nothing was changed.",
 };
 
-const FAILED = "Ayu couldn't check that just now. Nothing was changed. Try again.";
-const TOO_LONG = `Ask a shorter question (up to ${MAX_QUESTION_CHARS} characters).`;
-const READ_FAILED = "Couldn't read your care plan on this device. Nothing was changed.";
-const GONE = "That consultation is no longer on this device. Nothing was changed.";
-
 const clock = (ms: number) => {
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -74,19 +70,16 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
   const [, setTick] = useState(0);
   const ctl = useRef<AbortController | null>(null);
   const locale = active?.locale ?? "en-IN";
-  // Same opt-in as consultations: cloud only when this tab opted in and the server has a key.
-  const [cloudBox] = useState(() => ({ on: false }));
+  // Same opt-in as consultations: cloud only when this tab opted in and the server has a provider.
   const [rec] = useState(() => {
     const deps = browserDeps();
-    return deps ? new ConsultationRecorder(session, (s) => manager.isCurrent(s), locale, deps, COMMAND, () => cloudBox.on) : null;
+    return deps ? new ConsultationRecorder(session, (s) => manager.isCurrent(s), locale, deps, COMMAND, cloudSpeechActive) : null;
   });
   useEffect(() => {
     const ac = new AbortController();
-    void cloudAvailable(fetch, ac.signal).then((ok) => {
-      if (!ac.signal.aborted) cloudBox.on = ok && readCloudSpeech();
-    });
+    void cloudAvailable(fetch, ac.signal);
     return () => ac.abort();
-  }, [cloudBox]);
+  }, []);
   const [player] = useState(
     () =>
       new SpeechPlayer({
@@ -95,6 +88,7 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
         createUrl: (b) => URL.createObjectURL(b),
         revokeUrl: (u) => URL.revokeObjectURL(u),
         onState: (state, message) => setPlaying({ state, message: message ?? "" }),
+        speechHeaders: cloudSpeechHeaders,
       }),
   );
   const snap = useSyncExternalStore(
@@ -149,7 +143,7 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
       if (!live()) return;
       a = make(records);
     } catch {
-      if (live()) setStep({ kind: "error", message: READ_FAILED });
+      if (live()) setStep({ kind: "error", message: askCopy(locale).readFailed });
       return;
     }
     if (a.kind === "urgent") return interrupt();
@@ -167,7 +161,7 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
     setStep({ kind: "thinking", question });
     void show(question, false, live, (r) => {
       const now = consultationsOf(r, active.timezone, locale).find((x) => x.id === c.id);
-      return now ? consultationAnswer(r, now, active.displayName, locale) : { kind: "clarify", caption: GONE, spoken: GONE };
+      return now ? consultationAnswer(r, now, active.displayName, locale) : { kind: "clarify", caption: askCopy(locale).gone, spoken: askCopy(locale).gone };
     });
   };
 
@@ -189,8 +183,8 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
     }
     if (!live()) return;
     if (asked.kind === "aborted") return;
-    if (asked.kind === "invalid") return setStep(asked.reason === "empty" ? { kind: "ready" } : { kind: "error", message: TOO_LONG });
-    if (asked.kind === "failed") return setStep({ kind: "error", message: FAILED });
+    if (asked.kind === "invalid") return setStep(asked.reason === "empty" ? { kind: "ready" } : { kind: "error", message: askCopy(locale).tooLong(MAX_QUESTION_CHARS) });
+    if (asked.kind === "failed") return setStep({ kind: "error", message: askCopy(locale).failed });
     const q = checked.ok ? checked.text : question;
     // An unclear reply to "which one?" asks again instead of dropping the question.
     const unclear = asked.result.intent === "UNSUPPORTED" && asked.result.slots.reason === "unrecognized";

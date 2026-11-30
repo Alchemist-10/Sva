@@ -45,13 +45,14 @@ const isWav = (b: Uint8Array) =>
   String.fromCharCode(...b.subarray(0, 4)) === "RIFF" &&
   String.fromCharCode(...b.subarray(8, 12)) === "WAVE";
 
-export async function forwardSpeak(req: z.infer<typeof SpeakRequest>, clientSignal?: AbortSignal): Promise<Response> {
+// `extra` carries cloud consent and the user's key; the caller has already validated them.
+export async function forwardSpeak(req: z.infer<typeof SpeakRequest>, clientSignal?: AbortSignal, extra: Record<string, string> = {}): Promise<Response> {
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   let r: Response;
   try {
     r = await fetch(apiBase() + "/v1/speak", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...extra },
       body: JSON.stringify(req),
       cache: "no-store",
       redirect: "error",
@@ -66,7 +67,10 @@ export async function forwardSpeak(req: z.infer<typeof SpeakRequest>, clientSign
   if (r.ok && type === "audio/wav") {
     const wav = await readCapped(r, MAX_WAV_BYTES).catch(() => null);
     if (!wav || !isWav(wav)) return unexpected();
-    return new Response(wav, { status: 200, headers: { ...NO_STORE, "Content-Type": "audio/wav" } });
+    // Tells the player whether Sarvam or the local voice spoke; anything else is dropped.
+    const voice = r.headers.get("x-sva-voice");
+    const label: Record<string, string> = voice === "sarvam" || voice === "espeak" ? { "X-Sva-Voice": voice } : {};
+    return new Response(wav, { status: 200, headers: { ...NO_STORE, ...label, "Content-Type": "audio/wav" } });
   }
   const raw = await readCapped(r, MAX_ERROR_BYTES).catch(() => null);
   if (raw && r.status >= 400) {
