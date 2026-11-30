@@ -26,9 +26,9 @@ with open(MODEL_DIR / "model.bin", "rb") as f:
     if hashlib.file_digest(f, "sha256").hexdigest() != MODEL_SHA256:
         raise SystemExit("Whisper model checksum mismatch")
 
-# Cloud speech is opt-in: the Space secret enables it, and each request still needs the user's separate consent.
+# Cloud speech is opt-in: users may bring their own key, and each request still needs the user's separate consent.
 os.environ.update(STT_PROVIDER="local", TTS_PROVIDER="local", EXTRACTION_PROVIDER="rules",
-                  ALLOW_EXTERNAL_PROVIDERS="true" if os.environ.get("SARVAM_API_KEY") else "false",
+                  ALLOW_EXTERNAL_PROVIDERS="true",
                   WHISPER_MODEL_DIR=str(MODEL_DIR))
 sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "contracts" / "python")]
 from app.main import create_app  # noqa: E402

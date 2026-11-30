@@ -18,10 +18,6 @@ class Settings:
     # repr=False: the key must never appear in a logged or printed Settings.
     sarvam_api_key: str = field(default="", repr=False)
 
-    @property
-    def cloud_stt_available(self) -> bool:
-        return self.allow_external and bool(self.sarvam_api_key)
-
 
 def load() -> Settings:
     return Settings(
