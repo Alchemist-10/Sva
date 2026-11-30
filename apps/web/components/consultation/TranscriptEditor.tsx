@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { type ConsultationDraft, DraftConflict, type DraftStore, type StoredRevision } from "@/lib/consultation/model";
 import { editSegment, sameSegments } from "@/lib/consultation/segments";
 import { FollowUpReceipt } from "../receipt/FollowUpReceipt";
+import { MeasurementReceipt } from "../receipt/MeasurementReceipt";
 import { MedicationReceipt } from "../receipt/MedicationReceipt";
 import { formatTime, LANG, LOCALE_NAMES, retentionLabel, sourceLabel, speakerLabel } from "./labels";
 
@@ -18,7 +19,7 @@ export function TranscriptEditor({ store, draft, onChanged, onDiscarded }: Props
   const [edit, setEdit] = useState<TranscriptSegment[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [adding, setAdding] = useState<"medication" | "follow_up">("medication");
+  const [adding, setAdding] = useState<"medication" | "follow_up" | "measurement_task">("medication");
 
   useEffect(() => {
     let live = true;
@@ -179,6 +180,9 @@ export function TranscriptEditor({ store, draft, onChanged, onDiscarded }: Props
             <label className="choice">
               <input type="radio" name="adding" checked={adding === "follow_up"} onChange={() => setAdding("follow_up")} /> Follow-up
             </label>
+            <label className="choice">
+              <input type="radio" name="adding" checked={adding === "measurement_task"} onChange={() => setAdding("measurement_task")} /> Measurement task
+            </label>
           </fieldset>
           <MedicationReceipt
             hidden={!!edit || confirmDiscard || adding !== "medication"}
@@ -193,6 +197,13 @@ export function TranscriptEditor({ store, draft, onChanged, onDiscarded }: Props
             transcript={current}
             retained={draft.retained}
             consultationAt={draft.createdAt}
+            lang={lang}
+          />
+          <MeasurementReceipt
+            hidden={!!edit || confirmDiscard || adding !== "measurement_task"}
+            key={`ms:${draft.id}`}
+            transcript={current}
+            retained={draft.retained}
             lang={lang}
           />
         </>

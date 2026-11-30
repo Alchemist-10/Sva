@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ConsultationDraft, StoredRevision } from "@/lib/consultation/model";
 import { isLocalDate, localDateIn } from "@/lib/plan/dates";
 import { FU_FIELDS, type Relative, resolveRelative } from "@/lib/plan/followup";
+import { MS_FIELDS, WEEKLY_PENDING } from "@/lib/plan/measurement";
 import { MED_FIELDS } from "@/lib/plan/medication";
 import { Profile } from "./profiles";
 import { request, transact } from "./idb";
@@ -67,6 +68,28 @@ export const FollowUp = z.strictObject({
 });
 export type FollowUp = z.infer<typeof FollowUp>;
 
+// No unit or target: the contract has none and they are never invented.
+export const MeasurementTask = z.strictObject({
+  id: z.string().min(1),
+  profileId: z.uuid(),
+  candidateId: z.uuid(),
+  candidateVersion: z.number().int().min(1),
+  consultationId: z.uuid(),
+  transcriptRevision: z.number().int().min(1),
+  metric: z.string().min(1),
+  frequency: z.enum(["daily", "twice_daily"]),
+  timing: z.string().nullable(),
+  status: z.literal("active"),
+  verification: z.strictObject({
+    method: z.enum(["prescription_checked", "clinician_confirmed"]),
+    verifiedAt: z.string(),
+    attestedFields: z.array(z.string()),
+  }),
+  provenance: z.strictObject({ transcriptRetained: z.boolean(), quotes: z.array(Quote) }),
+  createdAt: z.iso.datetime(),
+});
+export type MeasurementTask = z.infer<typeof MeasurementTask>;
+
 export class ApplyRejected extends Error {
   constructor(readonly reason: string) {
     super(reason);
@@ -127,14 +150,26 @@ export class PlanRepository {
       .sort((a, b) => a.localDate.localeCompare(b.localDate) || a.createdAt.localeCompare(b.createdAt));
   }
 
+  async listMeasurementTasks(profileId: string): Promise<MeasurementTask[]> {
+    const rows = await transact(this.db, ["measurementTasks"], "readonly", (t) =>
+      request(t.objectStore("measurementTasks").index("profileId").getAll(profileId) as IDBRequest<unknown[]>),
+    );
+    return rows
+      .flatMap((r) => {
+        const m = MeasurementTask.safeParse(r);
+        return m.success && m.data.status === "active" ? [m.data] : [];
+      })
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+
   // Shared checks for every apply, run inside the caller's transaction. Returns
   // { existing } when this exact version was already applied, so the caller
   // returns that row and writes nothing.
   private async check(
     t: IDBTransaction,
     { activeProfileId, record, transcript }: ApplyInput,
-    kind: "medication" | "follow_up",
-    target: "medicationPlans" | "followUps",
+    kind: "medication" | "follow_up" | "measurement_task",
+    target: "medicationPlans" | "followUps" | "measurementTasks",
   ): Promise<{ existing: unknown } | Checked> {
     const rec = CandidateRecord.safeParse(record);
     if (!rec.success) throw new ApplyRejected(rec.error.issues[0]?.message ?? "invalid candidate");
@@ -252,6 +287,38 @@ export class PlanRepository {
       await request(t.objectStore("candidates").put({ ...r, state: "applied" }));
       await request(t.objectStore("followUps").add(followUp));
       return { followUp, created: true };
+    });
+  }
+
+  // Same rules as applyMedication; weekly stays pending (no weekday field).
+  async applyMeasurement(input: ApplyInput): Promise<{ task: MeasurementTask; created: boolean }> {
+    const ts = this.now().toISOString();
+    const stores = ["profiles", "consultations", "transcriptRevisions", "candidates", "measurementTasks"] as const;
+    return transact(this.db, [...stores], "readwrite", async (t) => {
+      const c = await this.check(t, input, "measurement_task", "measurementTasks");
+      if ("existing" in c) return { task: MeasurementTask.parse(c.existing), created: false };
+      const { r, id, source, retained } = c;
+      if (r.proposal.kind !== "measurement_task") throw new ApplyRejected("only a verified measurement task can be applied");
+      const p = r.proposal;
+      if (p.frequency.value === "weekly") throw new ApplyRejected(WEEKLY_PENDING);
+      const task = MeasurementTask.parse({
+        id,
+        profileId: r.profileId,
+        candidateId: p.id,
+        candidateVersion: r.version,
+        consultationId: r.consultationId,
+        transcriptRevision: source.revision,
+        metric: p.metric.value,
+        frequency: p.frequency.value,
+        timing: p.timing.value,
+        status: "active",
+        verification: r.verification,
+        provenance: { transcriptRetained: retained, quotes: quotesOf(p, MS_FIELDS) },
+        createdAt: ts,
+      });
+      await request(t.objectStore("candidates").put({ ...r, state: "applied" }));
+      await request(t.objectStore("measurementTasks").add(task));
+      return { task, created: true };
     });
   }
 }
