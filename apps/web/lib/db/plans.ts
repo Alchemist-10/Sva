@@ -1,6 +1,8 @@
-import { CandidateRecord, ConsultationReview, type TranscriptRevision } from "@sva/contracts";
+import { CandidateRecord, ConsultationReview, proposalEvidence, type TranscriptRevision } from "@sva/contracts";
 import { z } from "zod";
 import { ConsultationDraft, StoredRevision } from "@/lib/consultation/model";
+import { isLocalDate, localDateIn } from "@/lib/plan/dates";
+import { FU_FIELDS, type Relative, resolveRelative } from "@/lib/plan/followup";
 import { MED_FIELDS } from "@/lib/plan/medication";
 import { Profile } from "./profiles";
 import { request, transact } from "./idb";
@@ -38,6 +40,33 @@ export const MedicationPlan = z.strictObject({
 });
 export type MedicationPlan = z.infer<typeof MedicationPlan>;
 
+const Quote = z.strictObject({ field: z.string(), quote: z.string(), segmentId: z.uuid(), startChar: z.number(), endChar: z.number() });
+
+export const FollowUp = z.strictObject({
+  id: z.string().min(1),
+  profileId: z.uuid(),
+  candidateId: z.uuid(),
+  candidateVersion: z.number().int().min(1),
+  consultationId: z.uuid(),
+  transcriptRevision: z.number().int().min(1),
+  localDate: z.string().refine(isLocalDate),
+  localTime: z.string().nullable(),
+  facility: z.string().nullable(),
+  // Only "reminder" is created here; a booking needs verified booking evidence.
+  status: z.enum(["reminder", "confirmed_booking", "completed", "cancelled"]),
+  resolvedFrom: z
+    .strictObject({ consultationDate: z.string().refine(isLocalDate), amount: z.number().int().positive(), unit: z.enum(["days", "weeks"]) })
+    .nullable(),
+  verification: z.strictObject({
+    method: z.enum(["prescription_checked", "clinician_confirmed"]),
+    verifiedAt: z.string(),
+    attestedFields: z.array(z.string()),
+  }),
+  provenance: z.strictObject({ transcriptRetained: z.boolean(), quotes: z.array(Quote) }),
+  createdAt: z.iso.datetime(),
+});
+export type FollowUp = z.infer<typeof FollowUp>;
+
 export class ApplyRejected extends Error {
   constructor(readonly reason: string) {
     super(reason);
@@ -53,6 +82,20 @@ type ApplyInput = {
   // Session-only drafts pass their in-memory transcript; retained drafts are read from storage.
   transcript: TranscriptRevision | null;
 };
+
+type FollowUpInput = ApplyInput & {
+  relative: (Relative & { consultationDate: string }) | null;
+  // Creation time of a session-only draft; retained drafts are read from storage.
+  consultationAt: string | null;
+};
+
+type Checked = { r: CandidateRecord; id: string; source: TranscriptRevision; retained: boolean; timezone: string; consultationAt: string | null };
+
+const quotesOf = (p: Record<string, unknown>, fields: readonly string[]) =>
+  fields.flatMap((k) => {
+    const e = (p[k] as { evidence: { quote: string; segmentId: string; startChar: number; endChar: number } | null }).evidence;
+    return e ? [{ field: k, quote: e.quote, segmentId: e.segmentId, startChar: e.startChar, endChar: e.endChar }] : [];
+  });
 
 export class PlanRepository {
   constructor(
@@ -72,47 +115,76 @@ export class PlanRepository {
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }
 
+  async listFollowUps(profileId: string): Promise<FollowUp[]> {
+    const rows = await transact(this.db, ["followUps"], "readonly", (t) =>
+      request(t.objectStore("followUps").index("profileId").getAll(profileId) as IDBRequest<unknown[]>),
+    );
+    return rows
+      .flatMap((r) => {
+        const f = FollowUp.safeParse(r);
+        return f.success && f.data.status !== "cancelled" ? [f.data] : [];
+      })
+      .sort((a, b) => a.localDate.localeCompare(b.localDate) || a.createdAt.localeCompare(b.createdAt));
+  }
+
+  // Shared checks for every apply, run inside the caller's transaction. Returns
+  // { existing } when this exact version was already applied, so the caller
+  // returns that row and writes nothing.
+  private async check(
+    t: IDBTransaction,
+    { activeProfileId, record, transcript }: ApplyInput,
+    kind: "medication" | "follow_up",
+    target: "medicationPlans" | "followUps",
+  ): Promise<{ existing: unknown } | Checked> {
+    const rec = CandidateRecord.safeParse(record);
+    if (!rec.success) throw new ApplyRejected(rec.error.issues[0]?.message ?? "invalid candidate");
+    const r = rec.data;
+    if (r.state !== "verified" || r.proposal.kind !== kind) throw new ApplyRejected(`only a verified ${kind.replace("_", "-")} can be applied`);
+    if (r.profileId !== activeProfileId) throw new ApplyRejected("candidate belongs to another profile");
+    const profile = Profile.safeParse(await request(t.objectStore("profiles").get(r.profileId)));
+    if (!profile.success) throw new ApplyRejected("profile does not exist");
+
+    const id = planIdFor(r.proposal.id, r.version);
+    const existing = await request(t.objectStore(target).get(id));
+    if (existing !== undefined) return { existing };
+
+    const stored = CandidateRecord.safeParse(await request(t.objectStore("candidates").get(r.proposal.id)));
+    if (stored.success && (stored.data.version > r.version || stored.data.state === "applied"))
+      throw new ApplyRejected("candidate version is stale");
+
+    const evRev = proposalEvidence(r.proposal)[0]?.revision;
+    let source: TranscriptRevision | null = null;
+    let retained = false;
+    let consultationAt: string | null = null;
+    const draft = ConsultationDraft.safeParse(await request(t.objectStore("consultations").get(r.consultationId)));
+    if (draft.success) {
+      consultationAt = draft.data.createdAt;
+      if (draft.data.profileId !== r.profileId) throw new ApplyRejected("consultation belongs to another profile");
+      if (draft.data.latestRevision !== evRev) throw new ApplyRejected("evidence is not from the current transcript revision");
+      const row = StoredRevision.safeParse(await request(t.objectStore("transcriptRevisions").get([r.consultationId, evRev])));
+      if (!row.success) throw new ApplyRejected("transcript revision not found");
+      const { consultationId, profileId, revision, source: src, locale, segments } = row.data;
+      source = { consultationId, profileId, revision, source: src, locale, segments };
+      retained = true;
+    } else {
+      source = transcript;
+    }
+    if (!source) throw new ApplyRejected("transcript not available");
+    const review = ConsultationReview.safeParse({ consultationId: r.consultationId, profileId: r.profileId, transcript: source, candidates: [r] });
+    if (!review.success) throw new ApplyRejected(review.error.issues[0]?.message ?? "evidence check failed");
+    return { r, id, source, retained, timezone: profile.data.timezone, consultationAt };
+  }
+
   // Validates everything and writes the applied candidate + plan in ONE transaction.
   // Repeating the same confirmation returns the existing plan and writes nothing.
-  async applyMedication({ activeProfileId, record, transcript }: ApplyInput): Promise<{ plan: MedicationPlan; created: boolean }> {
+  async applyMedication(input: ApplyInput): Promise<{ plan: MedicationPlan; created: boolean }> {
     const ts = this.now().toISOString();
     const stores = ["profiles", "consultations", "transcriptRevisions", "candidates", "medicationPlans"] as const;
     return transact(this.db, [...stores], "readwrite", async (t) => {
-      const rec = CandidateRecord.safeParse(record);
-      if (!rec.success) throw new ApplyRejected(rec.error.issues[0]?.message ?? "invalid candidate");
-      const r = rec.data;
-      if (r.state !== "verified" || r.proposal.kind !== "medication") throw new ApplyRejected("only a verified medication can be applied");
-      if (r.profileId !== activeProfileId) throw new ApplyRejected("candidate belongs to another profile");
-      if (!Profile.safeParse(await request(t.objectStore("profiles").get(r.profileId))).success)
-        throw new ApplyRejected("profile does not exist");
-
-      const id = planIdFor(r.proposal.id, r.version);
-      const existing = MedicationPlan.safeParse(await request(t.objectStore("medicationPlans").get(id)));
-      if (existing.success) return { plan: existing.data, created: false };
-
-      const stored = CandidateRecord.safeParse(await request(t.objectStore("candidates").get(r.proposal.id)));
-      if (stored.success && (stored.data.version > r.version || stored.data.state === "applied"))
-        throw new ApplyRejected("candidate version is stale");
-
-      const evRev = r.proposal.name.evidence?.revision;
-      let source: TranscriptRevision | null = null;
-      let retained = false;
-      const draft = ConsultationDraft.safeParse(await request(t.objectStore("consultations").get(r.consultationId)));
-      if (draft.success) {
-        if (draft.data.profileId !== r.profileId) throw new ApplyRejected("consultation belongs to another profile");
-        if (draft.data.latestRevision !== evRev) throw new ApplyRejected("evidence is not from the current transcript revision");
-        const row = StoredRevision.safeParse(await request(t.objectStore("transcriptRevisions").get([r.consultationId, evRev])));
-        if (!row.success) throw new ApplyRejected("transcript revision not found");
-        const { consultationId, profileId, revision, source: src, locale, segments } = row.data;
-        source = { consultationId, profileId, revision, source: src, locale, segments };
-        retained = true;
-      } else {
-        source = transcript;
-      }
-      if (!source) throw new ApplyRejected("transcript not available");
-      const review = ConsultationReview.safeParse({ consultationId: r.consultationId, profileId: r.profileId, transcript: source, candidates: [r] });
-      if (!review.success) throw new ApplyRejected(review.error.issues[0]?.message ?? "evidence check failed");
-
+      const c = await this.check(t, input, "medication", "medicationPlans");
+      if ("existing" in c) return { plan: MedicationPlan.parse(c.existing), created: false };
+      const { r, id, source, retained } = c;
+      if (r.proposal.kind !== "medication") throw new ApplyRejected("only a verified medication can be applied");
       const p = r.proposal;
       const plan = MedicationPlan.parse({
         id,
@@ -132,18 +204,54 @@ export class PlanRepository {
         endDate: null,
         status: "active",
         verification: r.verification,
-        provenance: {
-          transcriptRetained: retained,
-          quotes: MED_FIELDS.flatMap((k) => {
-            const e = p[k].evidence;
-            return e ? [{ field: k, quote: e.quote, segmentId: e.segmentId, startChar: e.startChar, endChar: e.endChar }] : [];
-          }),
-        },
+        provenance: { transcriptRetained: retained, quotes: quotesOf(p, MED_FIELDS) },
         createdAt: ts,
       });
       await request(t.objectStore("candidates").put({ ...r, state: "applied" }));
       await request(t.objectStore("medicationPlans").add(plan));
       return { plan, created: true };
+    });
+  }
+
+  // Same rules as applyMedication. A relative date is re-resolved here from the
+  // stated consultation date, which may not be after the day the draft was
+  // created in the profile's time zone.
+  async applyFollowUp(input: FollowUpInput): Promise<{ followUp: FollowUp; created: boolean }> {
+    const ts = this.now().toISOString();
+    const stores = ["profiles", "consultations", "transcriptRevisions", "candidates", "followUps"] as const;
+    return transact(this.db, [...stores], "readwrite", async (t) => {
+      const c = await this.check(t, input, "follow_up", "followUps");
+      if ("existing" in c) return { followUp: FollowUp.parse(c.existing), created: false };
+      const { r, id, source, retained, timezone } = c;
+      if (r.proposal.kind !== "follow_up") throw new ApplyRejected("only a verified follow-up can be applied");
+      const p = r.proposal;
+      const rel = input.relative;
+      if (rel) {
+        const createdAt = c.consultationAt ?? input.consultationAt;
+        if (!createdAt) throw new ApplyRejected("consultation date unknown");
+        if (!isLocalDate(rel.consultationDate) || rel.consultationDate > localDateIn(createdAt, timezone))
+          throw new ApplyRejected("relative date: consultation date is after the transcript was created");
+        if (resolveRelative(rel.consultationDate, rel) !== p.date.value) throw new ApplyRejected("relative date does not match");
+      }
+      const followUp = FollowUp.parse({
+        id,
+        profileId: r.profileId,
+        candidateId: p.id,
+        candidateVersion: r.version,
+        consultationId: r.consultationId,
+        transcriptRevision: source.revision,
+        localDate: p.date.value,
+        localTime: p.time.value,
+        facility: p.facility.value,
+        status: "reminder",
+        resolvedFrom: rel ? { consultationDate: rel.consultationDate, amount: rel.amount, unit: rel.unit } : null,
+        verification: r.verification,
+        provenance: { transcriptRetained: retained, quotes: quotesOf(p, FU_FIELDS) },
+        createdAt: ts,
+      });
+      await request(t.objectStore("candidates").put({ ...r, state: "applied" }));
+      await request(t.objectStore("followUps").add(followUp));
+      return { followUp, created: true };
     });
   }
 }

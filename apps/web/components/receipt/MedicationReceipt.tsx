@@ -10,7 +10,6 @@ import {
   candidateRecord,
   EMPTY_FORM,
   rebaseEvidence,
-  evidenceFromSelection,
   explain,
   FIELD_LABELS,
   type MedField,
@@ -20,24 +19,9 @@ import {
 } from "@/lib/plan/medication";
 import { speakerLabel } from "../consultation/labels";
 import { useProfiles } from "../ProfileProvider";
+import { selectionIn } from "./selection";
 
 type Props = { transcript: TranscriptRevision; retained: boolean; lang: string; hidden?: boolean };
-
-function selectionIn(transcript: TranscriptRevision): Evidence | null {
-  const sel = window.getSelection();
-  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
-  const range = sel.getRangeAt(0);
-  const el = (range.startContainer.parentElement ?? null)?.closest<HTMLElement>("[data-segment-id]");
-  const endEl = (range.endContainer.parentElement ?? null)?.closest<HTMLElement>("[data-segment-id]");
-  if (!el || el !== endEl) return null;
-  const seg = transcript.segments.find((s) => s.id === el.dataset.segmentId);
-  if (!seg) return null;
-  const pre = document.createRange();
-  pre.selectNodeContents(el);
-  pre.setEnd(range.startContainer, range.startOffset);
-  const start = pre.toString().length;
-  return evidenceFromSelection(seg.text, start, start + range.toString().length, seg.id, transcript.revision);
-}
 
 export function MedicationReceipt({ transcript, retained, lang, hidden = false }: Props) {
   const { active, plans } = useProfiles();

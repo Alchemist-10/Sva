@@ -4,6 +4,7 @@ import type { TranscriptSegment } from "@sva/contracts";
 import { useEffect, useState } from "react";
 import { type ConsultationDraft, DraftConflict, type DraftStore, type StoredRevision } from "@/lib/consultation/model";
 import { editSegment, sameSegments } from "@/lib/consultation/segments";
+import { FollowUpReceipt } from "../receipt/FollowUpReceipt";
 import { MedicationReceipt } from "../receipt/MedicationReceipt";
 import { formatTime, LANG, LOCALE_NAMES, retentionLabel, sourceLabel, speakerLabel } from "./labels";
 
@@ -17,6 +18,7 @@ export function TranscriptEditor({ store, draft, onChanged, onDiscarded }: Props
   const [edit, setEdit] = useState<TranscriptSegment[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [adding, setAdding] = useState<"medication" | "follow_up">("medication");
 
   useEffect(() => {
     let live = true;
@@ -33,6 +35,14 @@ export function TranscriptEditor({ store, draft, onChanged, onDiscarded }: Props
   const shown = revs.find((r) => r.revision === view) ?? latest;
   if (!latest || !shown) return <p className="hint">{error ?? "Loading transcript."}</p>;
   const lang = LANG[draft.locale];
+  const current = {
+    consultationId: latest.consultationId,
+    profileId: latest.profileId,
+    revision: latest.revision,
+    source: latest.source,
+    locale: latest.locale,
+    segments: latest.segments,
+  };
 
   const save = async () => {
     if (!edit) return;
@@ -160,20 +170,32 @@ export function TranscriptEditor({ store, draft, onChanged, onDiscarded }: Props
       </div>
 
       {shown.revision === latest.revision && (
-        <MedicationReceipt
-          hidden={!!edit || confirmDiscard}
-          key={draft.id}
-          transcript={{
-            consultationId: latest.consultationId,
-            profileId: latest.profileId,
-            revision: latest.revision,
-            source: latest.source,
-            locale: latest.locale,
-            segments: latest.segments,
-          }}
-          retained={draft.retained}
-          lang={lang}
-        />
+        <>
+          <fieldset className="field segmented" hidden={!!edit || confirmDiscard}>
+            <legend className="field-label">Add from this transcript</legend>
+            <label className="choice">
+              <input type="radio" name="adding" checked={adding === "medication"} onChange={() => setAdding("medication")} /> Medication
+            </label>
+            <label className="choice">
+              <input type="radio" name="adding" checked={adding === "follow_up"} onChange={() => setAdding("follow_up")} /> Follow-up
+            </label>
+          </fieldset>
+          <MedicationReceipt
+            hidden={!!edit || confirmDiscard || adding !== "medication"}
+            key={`m:${draft.id}`}
+            transcript={current}
+            retained={draft.retained}
+            lang={lang}
+          />
+          <FollowUpReceipt
+            hidden={!!edit || confirmDiscard || adding !== "follow_up"}
+            key={`f:${draft.id}`}
+            transcript={current}
+            retained={draft.retained}
+            consultationAt={draft.createdAt}
+            lang={lang}
+          />
+        </>
       )}
 
       {revs.length > 1 && !edit && (
