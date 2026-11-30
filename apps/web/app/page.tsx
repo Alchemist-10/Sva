@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AyuWelcome } from "@/components/AyuWelcome";
 import { ProfileSection, ProfileSwitcher } from "@/components/ProfileControls";
 import { ServiceStatus } from "@/components/ServiceStatus";
@@ -23,6 +24,9 @@ export default function TodayPage() {
             Your care plan
           </h2>
           <p className="empty">No care plan yet. Start a consultation or try the fictional example.</p>
+          <p className="hint">
+            <Link href="/consultation">Type a transcript or open a demo consultation</Link>
+          </p>
         </section>
         <ProfileSection />
         <AyuWelcome />

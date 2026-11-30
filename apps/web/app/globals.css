@@ -82,6 +82,11 @@ body {
   margin: 0;
 }
 
+a.wordmark {
+  color: var(--sva-ink);
+  text-decoration: none;
+}
+
 .wordmark-dot {
   color: var(--sva-primary);
 }
@@ -251,4 +256,105 @@ body {
   font-size: 18px;
   line-height: 1.6;
   max-width: 60ch;
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.field-label {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 0;
+}
+
+.choice input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  flex: none;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: 10px 12px;
+  border: 1px solid var(--sva-control-border);
+  border-radius: var(--sva-radius);
+  background: var(--sva-surface);
+  color: var(--sva-ink);
+  font: inherit;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.segments {
+  list-style: none;
+  margin: 16px 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.segment {
+  display: grid;
+  gap: 6px;
+  padding: 12px 0 12px 12px;
+  border-left: 3px solid var(--sva-rule);
+}
+
+.segment-speaker {
+  font-size: 14px;
+  color: var(--sva-muted);
+}
+
+.segment-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+
+.link-button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link-button[aria-current="true"] {
+  font-weight: 600;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
