@@ -16,6 +16,7 @@ from starlette.requests import ClientDisconnect
 from sva_contracts import Capabilities, ErrorEnvelope, Health, Limits, SpeechCapability
 
 from . import config
+from .extract import add_extract_route
 from .providers.espeak import LocalEspeak, SpeakFailure
 from .providers.registry import Provider, resolve, status
 from .providers.whisper import LocalWhisper, SpeechFailure, busy, timed_out
@@ -142,6 +143,7 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
             return error(f.code, str(f), f.status, f.retryable)
         return JSONResponse(respond(req).model_dump(), headers=NO_STORE)
 
+    add_extract_route(app, extraction, error)
     return app
 
 

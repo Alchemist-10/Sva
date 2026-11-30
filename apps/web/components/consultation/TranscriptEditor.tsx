@@ -194,6 +194,7 @@ export function TranscriptEditor({ store, draft, onChanged, onDiscarded }: Props
             key={`m:${draft.id}`}
             transcript={current}
             retained={draft.retained}
+            consultationAt={draft.createdAt}
             lang={lang}
           />
           <FollowUpReceipt
