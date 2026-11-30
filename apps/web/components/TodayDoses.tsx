@@ -47,6 +47,14 @@ export function TodayDoses() {
   // Inline report preview for one occurrence; nothing is written until "Save report".
   const [reporting, setReporting] = useState<{ id: string; status: "taken" | "skipped" | null } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // A profile switch closes any open preview or editor so it cannot reappear for another profile.
+  const [shownFor, setShownFor] = useState(active?.id);
+  if (shownFor !== active?.id) {
+    setShownFor(active?.id);
+    setReporting(null);
+    setEditing(null);
+    setNotice(null);
+  }
 
   const load = useCallback(async () => {
     if (!plans || !doses || !active) return null;

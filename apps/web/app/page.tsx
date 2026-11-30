@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AyuWelcome } from "@/components/AyuWelcome";
+import { ExportProfile } from "@/components/ExportProfile";
 import { NextFollowUp } from "@/components/FollowUps";
 import { ProfileSection, ProfileSwitcher } from "@/components/ProfileControls";
 import { ServiceStatus } from "@/components/ServiceStatus";
@@ -38,6 +39,7 @@ export default function TodayPage() {
           </p>
         </section>
         <ProfileSection />
+        <ExportProfile />
         <AyuWelcome />
         <ServiceStatus />
       </main>
