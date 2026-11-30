@@ -3,19 +3,22 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import uuid
 from concurrent.futures import Future, ThreadPoolExecutor
 from io import BytesIO
 from pathlib import Path
 from time import monotonic
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import av
 import numpy as np
-from faster_whisper import WhisperModel
 from numpy.typing import NDArray
 
 from sva_contracts import ErrorCode, Locale, SCHEMA_VERSION, SpeechWarning, TranscriptSegment, TranscribeResponse
+
+if TYPE_CHECKING:
+    from faster_whisper import WhisperModel
 
 SAMPLE_RATE = 16_000
 MEDIA_FORMATS = {
@@ -87,6 +90,10 @@ def _load_model(model_dir: str) -> WhisperModel | None:
     if not all((path / file).is_file() for file in ("config.json", "model.bin", "tokenizer.json", "vocabulary.txt")):
         return None
     try:
+        # Whisper's voice-activity detector must initialize ONNX Runtime without telemetry.
+        os.environ["ORT_DISABLE_TELEMETRY"] = "1"
+        from faster_whisper import WhisperModel
+
         return WhisperModel(str(path), device="cpu", compute_type="int8", local_files_only=True, cpu_threads=4)
     except (OSError, RuntimeError, ValueError):
         return None

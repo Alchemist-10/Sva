@@ -11,7 +11,7 @@ RUN pip install -r requirements.txt
 RUN python -c 'from huggingface_hub import snapshot_download; snapshot_download("Systran/faster-whisper-base", revision="ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66", local_dir="/models/whisper-base", allow_patterns=["config.json", "model.bin", "tokenizer.json", "vocabulary.txt"])' \
     && echo 'd01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9  /models/whisper-base/model.bin' | sha256sum -c - \
     && rm -rf /models/whisper-base/.cache
-ENV HF_HUB_OFFLINE=1
+ENV HF_HUB_OFFLINE=1 ORT_DISABLE_TELEMETRY=1
 
 COPY backend/app ./app
 
