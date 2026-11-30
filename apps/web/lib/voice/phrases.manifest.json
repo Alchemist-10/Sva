@@ -1,0 +1,42 @@
+{
+  "generator": "scripts/render_phrases.py",
+  "runtime": "torch 2.15.0+cpu, transformers 5.23.0, seed 0, 1 thread, 350 ms sentence pause",
+  "items": [
+    {
+      "id": "welcome",
+      "locale": "en-IN",
+      "text": "Hello, I am Ayu. Sva keeps your doctor's instructions as a care plan you can check. This demo uses fictional records only.",
+      "file": "/audio/ayu/welcome.en-IN.wav",
+      "sha256": "99eaca5959a58944704c49f3d7319ff97e1428110e628fa4a99963e857d0185b",
+      "bytes": 334252,
+      "durationMs": 10444,
+      "engine": "facebook/mms-tts-eng@c71de0fe7204c83f1c10820a7d696d0b450048ba",
+      "license": "CC-BY-NC-4.0",
+      "synthetic": true
+    },
+    {
+      "id": "welcome",
+      "locale": "ml-IN",
+      "text": "നമസ്കാരം, ഞാൻ ആയു. ഡോക്ടറുടെ നിർദ്ദേശങ്ങൾ നിങ്ങൾക്ക് പരിശോധിക്കാവുന്ന ഒരു കെയർ പ്ലാനായി സ്വ സൂക്ഷിക്കുന്നു. ഈ ഡെമോയിൽ സാങ്കൽപ്പിക രേഖകൾ മാത്രമാണ് ഉപയോഗിക്കുന്നത്.",
+      "file": "/audio/ayu/welcome.ml-IN.wav",
+      "sha256": "d9c1be4fbac484d5c5d6582a2cd7d7eab53a65c525d3898ce8fef7bf2427c86b",
+      "bytes": 388524,
+      "durationMs": 12140,
+      "engine": "facebook/mms-tts-mal@893b8c6442d6a630896d1d3ac0f429094ddfae82",
+      "license": "CC-BY-NC-4.0",
+      "synthetic": true
+    },
+    {
+      "id": "welcome",
+      "locale": "hi-IN",
+      "text": "नमस्ते, मैं आयु हूँ। स्व आपके डॉक्टर के निर्देशों को एक केयर प्लान के रूप में रखता है, जिसे आप जाँच सकते हैं। यह डेमो केवल काल्पनिक रिकॉर्ड इस्तेमाल करता है।",
+      "file": "/audio/ayu/welcome.hi-IN.wav",
+      "sha256": "bbeb08944ce4854076c21545e437a0e03a8080c3ce5fcc6a5a8c879fce5808b3",
+      "bytes": 410540,
+      "durationMs": 12828,
+      "engine": "facebook/mms-tts-hin@1d83b223ec78e30b944f7d96bd117eb3d7023303",
+      "license": "CC-BY-NC-4.0",
+      "synthetic": true
+    }
+  ]
+}

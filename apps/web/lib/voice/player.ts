@@ -5,6 +5,7 @@
 import { ErrorEnvelope } from "@sva/contracts";
 
 export type PlayerState = "idle" | "loading" | "playing" | "blocked" | "error";
+export type Voice = "prerendered" | "espeak";
 
 export type AudioLike = {
   src: string;
@@ -20,6 +21,9 @@ export type PlayerDeps = {
   createUrl: (b: Blob) => string;
   revokeUrl: (u: string) => void;
   onState: (s: PlayerState, message?: string) => void;
+  // Static pre-rendered audio for this exact text, if any; otherwise /api/speak.
+  lookup?: (text: string, locale: string) => string | null;
+  onVoice?: (v: Voice) => void;
 };
 
 const FAILED = "Ayu could not speak just now. The text is shown above.";
@@ -30,7 +34,7 @@ export class SpeechPlayer {
   private ctl: AbortController | null = null;
   private audio: AudioLike | null = null;
   private url: string | null = null;
-  private cache: { key: string; blob: Blob } | null = null;
+  private cache: { key: string; blob: Blob; voice: Voice } | null = null;
 
   constructor(private readonly d: PlayerDeps) {}
 
@@ -38,40 +42,58 @@ export class SpeechPlayer {
     this.stop();
     const token = ++this.token;
     const key = `${locale}\n${text}`;
-    let blob = this.cache?.key === key ? this.cache.blob : null;
-    if (!blob) {
+    let hit = this.cache?.key === key ? this.cache : null;
+    if (!hit) {
       this.ctl = new AbortController();
       const signal = sessionSignal ? AbortSignal.any([this.ctl.signal, sessionSignal]) : this.ctl.signal;
+      const live = () => token === this.token && !signal.aborted;
       this.d.onState("loading");
-      try {
-        const r = await this.d.fetch("/api/speak", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ text, locale }),
-          signal,
-        });
-        if (token !== this.token || signal.aborted) return;
-        if (!r.ok || (r.headers.get("content-type") ?? "").split(";")[0] !== "audio/wav") {
-          const env = ErrorEnvelope.safeParse(await r.json().catch(() => null));
-          if (token !== this.token) return;
-          this.d.onState("error", env.success ? env.data.error.message : FAILED);
+      const url = this.d.lookup?.(text, locale) ?? null;
+      const pre = url ? await this.fetchPrerendered(url, signal).catch(() => null) : null;
+      if (!live()) return;
+      if (pre) {
+        hit = { key, blob: pre, voice: "prerendered" };
+      } else {
+        const res = await this.fetchSpeech(text, locale, signal);
+        if (!live()) return;
+        if (!(res instanceof Blob)) {
+          this.d.onState("error", res.error);
           return;
         }
-        blob = await r.blob();
-        if (token !== this.token || signal.aborted) return;
-        this.cache = { key, blob };
-      } catch {
-        if (token === this.token && !signal.aborted) this.d.onState("error", FAILED);
-        return;
+        hit = { key, blob: res, voice: "espeak" };
       }
+      this.cache = hit;
     }
-    this.url = this.d.createUrl(blob);
+    this.d.onVoice?.(hit.voice);
+    this.url = this.d.createUrl(hit.blob);
     const audio = this.d.createAudio();
     this.audio = audio;
     audio.onended = () => token === this.token && this.finish("idle");
     audio.onerror = () => token === this.token && this.finish("error", FAILED);
     audio.src = this.url;
     await this.start(token);
+  }
+
+  private async fetchPrerendered(url: string, signal: AbortSignal): Promise<Blob | null> {
+    const r = await this.d.fetch(url, { signal });
+    if (!r.ok || !(r.headers.get("content-type") ?? "").startsWith("audio/")) return null;
+    return r.blob();
+  }
+
+  private async fetchSpeech(text: string, locale: string, signal: AbortSignal): Promise<Blob | { error: string }> {
+    try {
+      const r = await this.d.fetch("/api/speak", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text, locale }),
+        signal,
+      });
+      if (r.ok && (r.headers.get("content-type") ?? "").split(";")[0] === "audio/wav") return await r.blob();
+      const env = ErrorEnvelope.safeParse(await r.json().catch(() => null));
+      return { error: env.success ? env.data.error.message : FAILED };
+    } catch {
+      return { error: FAILED };
+    }
   }
 
   // Retry after the browser blocked playback; must run inside a user gesture.

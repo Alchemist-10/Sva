@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { type PlayerState, SpeechPlayer } from "@/lib/voice/player";
-import { WELCOME } from "@/lib/voice/welcome";
+import { type PlayerState, SpeechPlayer, type Voice } from "@/lib/voice/player";
+import { MMS_ATTRIBUTION, prerendered, WELCOME } from "@/lib/voice/welcome";
 import { useProfiles, useSession } from "./ProfileProvider";
 
 const STATUS: Record<PlayerState, string> = {
@@ -20,6 +20,7 @@ export function AyuWelcome() {
   const welcome = WELCOME[locale];
   const [state, setState] = useState<PlayerState>("idle");
   const [message, setMessage] = useState("");
+  const [voice, setVoice] = useState<Voice | null>(null);
   const [player] = useState(
     () =>
       new SpeechPlayer({
@@ -27,6 +28,8 @@ export function AyuWelcome() {
         createAudio: () => new Audio(),
         createUrl: (b) => URL.createObjectURL(b),
         revokeUrl: (u) => URL.revokeObjectURL(u),
+        lookup: prerendered,
+        onVoice: setVoice,
         onState: (s, m) => {
           setState(s);
           setMessage(m ?? "");
@@ -35,9 +38,16 @@ export function AyuWelcome() {
   );
 
   // Profile switch, language change or leaving the page stops speech and drops late audio.
-  useEffect(() => () => player.stop(), [player, session.id, locale]);
+  useEffect(
+    () => () => {
+      player.stop();
+      setVoice(null);
+    },
+    [player, session.id, locale],
+  );
 
   const busy = state === "loading" || state === "playing";
+  const natural = voice ? voice === "prerendered" : prerendered(welcome.text, locale) !== null;
   return (
     <section className="section" aria-labelledby="ayu-heading">
       <h2 id="ayu-heading" className="section-heading">
@@ -46,6 +56,7 @@ export function AyuWelcome() {
       <p className="ayu-caption" lang={welcome.lang}>
         {welcome.text}
       </p>
+      <p className="hint">{natural ? MMS_ATTRIBUTION : "Voice: eSpeak NG on this device (robotic)."}</p>
       <div className="actions">
         {busy ? (
           <button type="button" className="button" onClick={() => player.stop()}>

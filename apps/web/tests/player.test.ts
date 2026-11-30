@@ -19,14 +19,17 @@ class FakeAudio implements AudioLike {
 
 const wavResponse = () => new Response(new Uint8Array([82, 73, 70, 70]), { headers: { "content-type": "audio/wav" } });
 
-function setup(play: () => Promise<void> = () => Promise.resolve()) {
+function setup(play: () => Promise<void> = () => Promise.resolve(), lookup?: (t: string, l: string) => string | null) {
   const states: [PlayerState, string | undefined][] = [];
   const audios: FakeAudio[] = [];
   const revoked: string[] = [];
   let n = 0;
   const fetchMock = vi.fn<typeof fetch>();
+  const voices: string[] = [];
   const p = new SpeechPlayer({
     fetch: fetchMock,
+    lookup,
+    onVoice: (v) => voices.push(v),
     createAudio: () => {
       const a = new FakeAudio(play);
       audios.push(a);
@@ -36,7 +39,7 @@ function setup(play: () => Promise<void> = () => Promise.resolve()) {
     revokeUrl: (u) => revoked.push(u),
     onState: (s, m) => states.push([s, m]),
   });
-  return { p, states, audios, revoked, fetchMock, last: () => states.at(-1)?.[0] };
+  return { p, states, audios, revoked, fetchMock, voices, last: () => states.at(-1)?.[0] };
 }
 
 describe("SpeechPlayer", () => {
@@ -147,5 +150,42 @@ describe("SpeechPlayer", () => {
     t.audios[0].onerror!(new Event("error"));
     expect(t.last()).toBe("error");
     expect(t.revoked).toEqual(["blob:1"]);
+  });
+
+  it("plays pre-rendered audio for a known phrase without calling the speech API", async () => {
+    const t = setup(undefined, (text, l) => (text === "Hello" && l === "ml-IN" ? "/audio/ayu/welcome.ml-IN.wav" : null));
+    t.fetchMock.mockResolvedValue(wavResponse());
+    await t.p.speak("Hello", "ml-IN");
+    expect(t.fetchMock).toHaveBeenCalledTimes(1);
+    expect(t.fetchMock.mock.calls[0][0]).toBe("/audio/ayu/welcome.ml-IN.wav");
+    expect(t.voices).toEqual(["prerendered"]);
+    expect(t.last()).toBe("playing");
+    t.audios[0].onended!(new Event("ended"));
+    await t.p.speak("Hello", "ml-IN");
+    expect(t.fetchMock).toHaveBeenCalledTimes(1);
+    expect(t.voices).toEqual(["prerendered", "prerendered"]);
+  });
+
+  it("falls back to eSpeak when the pre-rendered file is missing", async () => {
+    const t = setup(undefined, () => "/audio/ayu/missing.wav");
+    t.fetchMock.mockResolvedValueOnce(new Response("not found", { status: 404, headers: { "content-type": "text/html" } }));
+    t.fetchMock.mockResolvedValueOnce(wavResponse());
+    await t.p.speak("Hello", "en-IN");
+    expect(t.fetchMock.mock.calls.map((c) => c[0])).toEqual(["/audio/ayu/missing.wav", "/api/speak"]);
+    expect(t.voices).toEqual(["espeak"]);
+    expect(t.last()).toBe("playing");
+  });
+
+  it("drops a late pre-rendered response after a profile switch", async () => {
+    const t = setup(undefined, () => "/audio/ayu/welcome.ml-IN.wav");
+    const session = new AbortController();
+    let resolve!: (r: Response) => void;
+    t.fetchMock.mockImplementation(() => new Promise((r) => (resolve = r)));
+    const pending = t.p.speak("Hello", "ml-IN", session.signal);
+    session.abort("profile_switch");
+    resolve(wavResponse());
+    await pending;
+    expect(t.audios).toHaveLength(0);
+    expect(t.fetchMock).toHaveBeenCalledTimes(1);
   });
 });
