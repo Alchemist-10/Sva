@@ -66,8 +66,9 @@ Any word starting with: നിർദ്ദേശ, അവഗണിക്ക, സ�
 
 ## Known limits
 
-- "कल" means both yesterday and tomorrow. "कल से" is read as "from tomorrow" because it is an instruction; please confirm this reading.
-- "Next Monday" is read as the first Monday after the consultation. Some speakers mean the Monday of next week; the receipt shows the weekday and date for checking.
+- "कल" means both yesterday and tomorrow. "कल से" is read as "from tomorrow" because it is an instruction (approved by @nidheerakesh on 2026-11-30).
+- "Next Monday" is read as the first Monday after the consultation. Some speakers mean the Monday of next week; the receipt shows the weekday and date for checking Approved by @nidheerakesh on 2026-11-30.
+- A Malayalam place keeps its case ending as said ("ജനറൽ ആശുപത്രിയിൽ"), and an English clock time without am or pm ("at 10:30") leaves the follow-up time empty. Both approved by @nidheerakesh on 2026-11-30.
 - A follow-up date is filled as a calendar date. The relative "N weeks after" form is still available for typing it by hand.
 - A form word must appear for a count to become a dose. "ഒന്ന് കഴിക്കണം" alone leaves the dose empty.
 - The medicine name must directly precede the strength. "रोज़ 500 मिलीग्राम मेटफॉर्मिन" leaves the name empty.
