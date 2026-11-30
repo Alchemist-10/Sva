@@ -9,15 +9,17 @@ from time import monotonic
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException
 from starlette.requests import ClientDisconnect
 
 from sva_contracts import Capabilities, ErrorEnvelope, Health, Limits, SpeechCapability
 
 from . import config
+from .providers.espeak import LocalEspeak, SpeakFailure
 from .providers.registry import Provider, resolve, status
 from .providers.whisper import LocalWhisper, SpeechFailure, busy, timed_out
+from .speak import read_speak_request
 from .transcribe import MAX_COMMAND_SECONDS, MAX_CONSULTATION_SECONDS, MAX_UPLOAD_BYTES, REQUEST_TIMEOUT_SECONDS, read_upload
 
 LOCALES = ["en-IN", "ml-IN", "hi-IN"]
@@ -119,6 +121,17 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
             # Native providers can include input details in exception text.
             return error("INTERNAL_ERROR", "Voice processing failed. Try another clip.", 500, True)
         return JSONResponse(result.model_dump(), headers=NO_STORE)
+
+    @app.post("/v1/speak")
+    async def speak(request: Request) -> Response:
+        try:
+            req = await read_speak_request(request)
+            if not isinstance(tts, LocalEspeak):
+                raise SpeakFailure("PROVIDER_UNAVAILABLE", "Local speech is unavailable.", 503, True)
+            wav = await tts.synthesize(req.text, req.locale)
+        except SpeakFailure as f:
+            return error(f.code, str(f), f.status, f.retryable)
+        return Response(wav, media_type="audio/wav", headers=NO_STORE)
 
     return app
 

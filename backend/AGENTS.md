@@ -5,8 +5,9 @@ Stateless FastAPI service for speech, extraction and intent parsing. Root `AGENT
 ## Boundaries
 
 - No patient database, no persistence, no request-body or transcript logging (`--no-access-log` is set; keep it).
-- Every response body is a `sva_contracts` model or an `ErrorEnvelope` from `app.main.error`. Never return exception text.
-- Providers live behind `app/providers/registry.py`. A provider reports its own `state()`; do not mark a capability ready from outside it. The local Whisper provider starts in the API lifespan. TTS and rules extraction retain their honest placeholders until their implementations land.
+- JSON responses use `sva_contracts` models or an `ErrorEnvelope` from `app.main.error`. Successful speech synthesis returns WAV. Never return exception text.
+- Providers live behind `app/providers/registry.py` and report their own `state()`. The local Whisper provider starts in the API lifespan. Keep the rules extraction placeholder unavailable until its implementation and tests land.
+- `tts/local` is `providers/espeak.py` (eSpeak NG from Debian, version pinned in the Dockerfile). Text goes on stdin with the fixed argv `-v <voice> -s 140 --stdin --stdout`; never add `-m` (SSML) or put text in argv. Locale to voice map is `VOICES` (`en-IN` uses `en-gb`); `state()` is `ready` only if `espeak-ng --voices` lists every mapped voice. One synthesis at a time (second request gets `BUSY`), 15 s timeout, output must be a RIFF/WAVE.
 - Cloud adapters stay `disabled` unless `ALLOW_EXTERNAL_PROVIDERS=true`, and are never a fallback for a failing local provider.
 - `/livez` is process liveness (Compose healthcheck). `/health` is readiness and returns 503 until every mandatory provider is ready.
 - Docs/OpenAPI routes are off. Do not expose the API port on the host.
@@ -16,7 +17,8 @@ Stateless FastAPI service for speech, extraction and intent parsing. Root `AGENT
 ```sh
 cd backend
 python -m venv .venv && .venv/bin/pip install -r requirements.txt   # installs ../contracts/python
-.venv/bin/python -m pytest -q
+.venv/bin/python -m pytest -q   # real-eSpeak tests skip unless espeak-ng is installed
+docker compose run --rm --no-deps -v "$PWD/tests:/src/backend/tests:ro" api python -m pytest -q -p no:cacheprovider tests/test_speak.py -k real   # from repo root, use backend/tests
 .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 

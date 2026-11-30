@@ -2,6 +2,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
+from app.providers.espeak import LocalEspeak
 from app.providers.registry import register
 from sva_contracts import Capabilities, ErrorEnvelope, Health
 
@@ -21,7 +22,8 @@ def test_livez():
     assert r.status_code == 200 and r.json() == {"alive": True}
 
 
-def test_health_reports_unimplemented_providers_truthfully():
+def test_health_reports_unavailable_local_providers(monkeypatch):
+    monkeypatch.setattr(LocalEspeak, "_path", lambda self: None)
     r = client().get("/health")
     assert r.status_code == 503
     h = Health.model_validate(r.json())

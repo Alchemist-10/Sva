@@ -1,0 +1,123 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState } from "react";
+import { ConsultationRepository } from "@/lib/db/consultations";
+import { openDb } from "@/lib/db/idb";
+import { type LocaleCode, type Profile, ProfileRepository } from "@/lib/db/profiles";
+import { type Session, SessionManager } from "@/lib/session/session";
+
+type Status = "loading" | "ready" | "unavailable";
+
+type ProfileState = {
+  status: Status;
+  profiles: Profile[];
+  active: Profile | null;
+  error: string | null;
+  session: SessionManager;
+  consultations: ConsultationRepository | null;
+  openDemo: () => Promise<void>;
+  switchProfile: (id: string) => Promise<void>;
+  setLocale: (locale: LocaleCode) => Promise<void>;
+};
+
+const Ctx = createContext<ProfileState | null>(null);
+
+const SAVE_FAILED = "Couldn't save this change. Nothing else was changed.";
+
+async function load() {
+  const db = await openDb();
+  const repo = new ProfileRepository(db);
+  const [profiles, active] = await Promise.all([repo.list(), repo.getActive()]);
+  return { repo, consultations: new ConsultationRepository(db), profiles, active };
+}
+
+export function ProfileProvider({ children }: { children: React.ReactNode }) {
+  const [session] = useState(() => new SessionManager(null));
+  const [repo, setRepo] = useState<ProfileRepository | null>(null);
+  const [consultations, setConsultations] = useState<ConsultationRepository | null>(null);
+  const [status, setStatus] = useState<Status>("loading");
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [active, setActive] = useState<Profile | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    load().then(
+      (r) => {
+        if (!live) return;
+        setRepo(r.repo);
+        setConsultations(r.consultations);
+        setProfiles(r.profiles);
+        setActive(r.active);
+        session.switchTo(r.active?.id ?? null);
+        setStatus("ready");
+      },
+      () => live && setStatus("unavailable"),
+    );
+    return () => {
+      live = false;
+    };
+  }, [session]);
+
+  useEffect(() => {
+    document.documentElement.lang = active?.locale ?? "en-IN";
+  }, [active?.locale]);
+
+  const run = async (fn: (r: ProfileRepository) => Promise<void>) => {
+    if (!repo) return;
+    setError(null);
+    try {
+      await fn(repo);
+    } catch {
+      setError(SAVE_FAILED);
+    }
+  };
+
+  const value: ProfileState = {
+    status,
+    profiles,
+    active,
+    error,
+    session,
+    consultations,
+    openDemo: () =>
+      run(async (r) => {
+        const list = await r.seedDemo();
+        setProfiles(list);
+        if (!active && list[0]) {
+          const p = await r.setActive(list[0].id);
+          session.switchTo(p?.id ?? null);
+          setActive(p);
+        }
+      }),
+    switchProfile: (id) =>
+      run(async (r) => {
+        const p = await r.setActive(id);
+        session.switchTo(p?.id ?? null);
+        setActive(p);
+      }),
+    setLocale: (locale) =>
+      run(async (r) => {
+        if (!active) return;
+        const p = await r.setLocale(active.id, locale);
+        setActive(p);
+        setProfiles((ps) => ps.map((x) => (x.id === p.id ? p : x)));
+      }),
+  };
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useProfiles(): ProfileState {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useProfiles must be used inside ProfileProvider");
+  return v;
+}
+
+// Current session for voice/review features; re-renders on every invalidation.
+export function useSession(): Session {
+  const { session } = useProfiles();
+  const [s, setS] = useState(() => session.current());
+  useEffect(() => session.subscribe((next) => setS(next)), [session]);
+  return s;
+}

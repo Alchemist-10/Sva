@@ -2,9 +2,8 @@
 
 Each capability (stt, tts, extraction) maps a configured name to a factory.
 A provider reports its own state; nothing here claims readiness on its
-behalf. Local TTS and rules extraction are registered as
-placeholders that report `unavailable` until their issues (#9, #13)
-replace the factory with a working implementation. Cloud adapters are
+behalf. Local speech uses Whisper for transcription and eSpeak NG for
+synthesis. Rules extraction still reports `unavailable`. Cloud adapters are
 `disabled` unless ALLOW_EXTERNAL_PROVIDERS=true, and are never a silent
 fallback for a local provider.
 """
@@ -17,6 +16,7 @@ from typing import Callable, Literal, Protocol
 from sva_contracts import ProviderStatus
 
 from ..config import Settings
+from .espeak import LocalEspeak
 from .whisper import LocalWhisper
 
 Capability = Literal["stt", "tts", "extraction"]
@@ -59,7 +59,7 @@ REGISTRY: dict[Capability, dict[str, Factory]] = {
         "sarvam": lambda s: Placeholder("sarvam", "cloud") if s.allow_external else Disabled("sarvam", "cloud"),
     },
     "tts": {
-        "local": lambda s: Placeholder("espeak-ng", "local"),
+        "local": lambda s: LocalEspeak(),
         "sarvam": lambda s: Placeholder("sarvam", "cloud") if s.allow_external else Disabled("sarvam", "cloud"),
     },
     "extraction": {

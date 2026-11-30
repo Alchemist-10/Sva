@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { AyuWelcome } from "@/components/AyuWelcome";
+import { ProfileSection, ProfileSwitcher } from "@/components/ProfileControls";
 import { ServiceStatus } from "@/components/ServiceStatus";
 import { TodayDate } from "@/components/TodayDate";
 
@@ -8,7 +11,7 @@ export default function TodayPage() {
         <p className="wordmark" aria-label="Sva">
           sva<span className="wordmark-dot" aria-hidden="true">.</span>
         </p>
-        <span className="profile-chip">No profile selected</span>
+        <ProfileSwitcher />
       </header>
       <main>
         <TodayDate />
@@ -21,7 +24,12 @@ export default function TodayPage() {
             Your care plan
           </h2>
           <p className="empty">No care plan yet. Start a consultation or try the fictional example.</p>
+          <p className="hint">
+            <Link href="/consultation">Type a transcript or open a demo consultation</Link>
+          </p>
         </section>
+        <ProfileSection />
+        <AyuWelcome />
         <ServiceStatus />
       </main>
     </div>
