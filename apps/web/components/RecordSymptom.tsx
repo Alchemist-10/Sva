@@ -5,12 +5,13 @@ import { type StoredSymptom, SymptomRejected } from "@/lib/db/symptoms";
 import { fmtDate, fmtDateLong, localDateIn } from "@/lib/plan/dates";
 import { draftSymptom, MAX_DAYS_AGO, MAX_SYMPTOM_CHARS, type Onset, type OnsetKind, type SymptomDraft } from "@/lib/plan/symptom";
 import { URGENT_DISCLAIMER, URGENT_MESSAGE } from "@/lib/plan/urgent";
+import { type Session, StaleSessionError } from "@/lib/session/session";
 import { useProfiles } from "./ProfileProvider";
 
 type Step =
   | { kind: "closed" }
   | { kind: "editing" }
-  | { kind: "preview"; id: string; profileId: string; draft: SymptomDraft }
+  | { kind: "preview"; id: string; session: Session; draft: SymptomDraft }
   | { kind: "urgent" };
 
 const ONSETS: { kind: OnsetKind; label: string }[] = [
@@ -25,7 +26,7 @@ const fmtOnset = (o: Onset) => (o.localDate ? `Since ${fmtDateLong(o.localDate)}
 
 // Records the user's own words and stated onset. No interpretation, no advice.
 export function RecordSymptom() {
-  const { active, symptoms } = useProfiles();
+  const { active, symptoms, session: manager } = useProfiles();
   const [step, setStep] = useState<Step>({ kind: "closed" });
   const [text, setText] = useState("");
   const [onset, setOnset] = useState<OnsetKind | null>(null);
@@ -79,16 +80,17 @@ export function RecordSymptom() {
     if (r.kind === "urgent") return setStep({ kind: "urgent" });
     if (r.kind === "clarify") return setQuestions(r.questions);
     setQuestions([]);
-    setStep({ kind: "preview", id: crypto.randomUUID(), profileId: active.id, draft: r.draft });
+    setStep({ kind: "preview", id: crypto.randomUUID(), session: manager.current(), draft: r.draft });
   };
 
   const save = async (s: Extract<Step, { kind: "preview" }>) => {
     try {
-      const r = await symptoms.record({ activeProfileId: s.profileId, draft: s.draft, id: s.id, now: new Date() });
+      const r = await manager.commit(s.session, (pid) => symptoms.record({ activeProfileId: pid, draft: s.draft, id: s.id, now: new Date() }));
       setNotice(r.created ? "Saved as a self-reported symptom." : "Already saved. Nothing was changed.");
       setStep({ kind: "closed" });
       reset();
     } catch (e) {
+      if (e instanceof StaleSessionError) return;
       if (e instanceof SymptomRejected && e.reason === "urgent") return setStep({ kind: "urgent" });
       setError(
         e instanceof SymptomRejected && e.reason === "profile"
@@ -97,7 +99,7 @@ export function RecordSymptom() {
       );
       setStep({ kind: "editing" });
     }
-    const d = await load().catch(() => null);
+    const d = await manager.guard(s.session, load()).catch(() => null);
     if (d) setList(d);
   };
 

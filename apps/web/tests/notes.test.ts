@@ -24,6 +24,7 @@ async function world(retain: boolean) {
   const f = new IDBFactory();
   const db = await openDb(f);
   await new ProfileRepository(db).seedDemo();
+  await new ProfileRepository(db).setActive(MEERA);
   const store: DraftStore = retain ? new ConsultationRepository(db) : new MemoryDraftStore();
   const { draft, revision } = await store.create({
     profileId: MEERA,
@@ -100,7 +101,10 @@ describe("notes kept for review", () => {
     const w = await world(true);
     const r = note(w.t, 2, UNCLEAR, "uncertain");
     await reject(w, r, /another profile/, ARJUN);
+    await reject(w, { ...r, profileId: ARJUN }, /profile is not the active profile/, ARJUN);
+    await new ProfileRepository(w.db).setActive(ARJUN);
     await reject(w, { ...r, profileId: ARJUN }, /consultation belongs to another profile/, ARJUN);
+    await new ProfileRepository(w.db).setActive(MEERA);
     await reject(w, { ...r, profileId: "00000000-0000-4000-8000-000000000000" }, /profile does not exist/, "00000000-0000-4000-8000-000000000000");
     await reject(w, { ...r, proposal: { ...r.proposal, noteKind: "patient_statement" } }, /patient-labeled/);
     await reject(w, { ...r, attribution: "patient", attributionSource: "user_labeled" }, /speaker does not match/);

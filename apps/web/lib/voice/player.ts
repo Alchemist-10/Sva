@@ -1,7 +1,9 @@
 // Client-side speech playback for Ayu. Never auto-plays: `speak` is called
 // from a user action. Each call supersedes the previous one; stop(), a new
 // speak(), or the session signal (profile switch) aborts the request and
-// drops a late response instead of playing it.
+// drops a late response instead of playing it. The session signal also stops
+// audio that is already playing, so a profile switch silences it even if the
+// owning component has not cleaned up yet (#26).
 import { ErrorEnvelope } from "@sva/contracts";
 
 export type PlayerState = "idle" | "loading" | "playing" | "blocked" | "error";
@@ -35,12 +37,19 @@ export class SpeechPlayer {
   private audio: AudioLike | null = null;
   private url: string | null = null;
   private cache: { key: string; blob: Blob; voice: Voice } | null = null;
+  private unlisten: (() => void) | null = null;
 
   constructor(private readonly d: PlayerDeps) {}
 
   async speak(text: string, locale: string, sessionSignal?: AbortSignal): Promise<void> {
     this.stop();
+    if (sessionSignal?.aborted) return;
     const token = ++this.token;
+    if (sessionSignal) {
+      const off = () => token === this.token && this.stop();
+      sessionSignal.addEventListener("abort", off, { once: true });
+      this.unlisten = () => sessionSignal.removeEventListener("abort", off);
+    }
     const key = `${locale}\n${text}`;
     let hit = this.cache?.key === key ? this.cache : null;
     if (!hit) {
@@ -120,6 +129,8 @@ export class SpeechPlayer {
   }
 
   private release(): void {
+    this.unlisten?.();
+    this.unlisten = null;
     this.ctl?.abort();
     this.ctl = null;
     if (this.audio) {

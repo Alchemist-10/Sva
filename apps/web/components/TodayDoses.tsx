@@ -8,6 +8,7 @@ import { fmtDateLong } from "@/lib/plan/dates";
 import { fmtMeal, fmtQty } from "@/lib/plan/format";
 import { DUE_WINDOW_MIN, type DoseSnooze, type DoseState, earlierVersionReport, localTimeIn, type Occurrence, todaysOccurrences } from "@/lib/plan/occurrences";
 import { snoozeChoices, snoozeEnd } from "@/lib/plan/snooze";
+import { type Session, StaleSessionError } from "@/lib/session/session";
 import { useProfiles } from "./ProfileProvider";
 
 const STATE: Record<DoseState, { label: string; cls: string }> = {
@@ -43,16 +44,17 @@ function useForegroundClock() {
 type Data = { profileId: string; plans: MedicationPlan[]; reports: Awaited<ReturnType<NonNullable<ReturnType<typeof useProfiles>["doses"]>["reports"]>>; prefs: Record<string, string>; snoozes: DoseSnooze[] };
 
 export function TodayDoses() {
-  const { active, plans, doses } = useProfiles();
+  const { active, plans, doses, session: manager } = useProfiles();
   const now = useForegroundClock();
   const [data, setData] = useState<Data | null>(null);
   const [editing, setEditing] = useState<{ key: string; time: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Inline report preview for one occurrence; nothing is written until "Save report".
-  const [reporting, setReporting] = useState<{ id: string; status: "taken" | "skipped" | null } | null>(null);
+  // Each preview keeps the session it was opened in and saves only for that session's profile.
+  const [reporting, setReporting] = useState<{ id: string; status: "taken" | "skipped" | null; s: Session } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // Inline snooze preview for one occurrence; the choice fixes `previewedAt`, nothing is written until "Save snooze".
-  const [snoozing, setSnoozing] = useState<{ id: string; minutes: SnoozeMinutes | null; previewedAt: Date | null } | null>(null);
+  const [snoozing, setSnoozing] = useState<{ id: string; minutes: SnoozeMinutes | null; previewedAt: Date | null; s: Session } | null>(null);
   // A profile switch closes any open preview or editor so it cannot reappear for another profile.
   const [shownFor, setShownFor] = useState(active?.id);
   if (shownFor !== active?.id) {
@@ -85,41 +87,44 @@ export function TodayDoses() {
 
   const save = async (o: Occurrence, time: string) => {
     if (!doses) return;
+    const s = manager.current();
     try {
-      await doses.setReminder(active.id, o.planId, o.slot, time);
+      await manager.commit(s, (pid) => doses.setReminder(pid, o.planId, o.slot, time));
       setEditing(null);
       setError(null);
-      const d = await load();
+      const d = await manager.guard(s, load());
       if (d) setData(d);
-    } catch {
-      setError("Choose a time like 09:30.");
+    } catch (e) {
+      if (!(e instanceof StaleSessionError)) setError("Choose a time like 09:30.");
     }
   };
 
-  const submit = async (o: Occurrence, status: "taken" | "skipped") => {
+  const submit = async (o: Occurrence, status: "taken" | "skipped", s: Session) => {
     if (!doses) return;
     setNotice(null);
     try {
-      const r = await doses.report({ activeProfileId: active.id, occurrenceId: o.id, status, now: new Date() });
+      const r = await manager.commit(s, (pid) => doses.report({ activeProfileId: pid, occurrenceId: o.id, status, now: new Date() }));
       setError(null);
       setNotice(r.created ? `Saved as self-reported ${status}.` : `Already reported as ${r.report.status}. Nothing was changed.`);
     } catch (e) {
+      if (e instanceof StaleSessionError) return;
       setError(e instanceof ReportRejected ? "This dose is no longer in today's schedule for this profile. Nothing was saved." : "Couldn't save the report. Nothing was saved.");
     }
     setReporting(null);
-    const d = await load().catch(() => null);
+    const d = await manager.guard(s, load()).catch(() => null);
     if (d) setData(d);
   };
 
-  const saveSnooze = async (o: Occurrence, minutes: SnoozeMinutes, previewedAt: Date) => {
+  const saveSnooze = async (o: Occurrence, minutes: SnoozeMinutes, previewedAt: Date, s: Session) => {
     if (!doses) return;
     setNotice(null);
     const until = snoozeEnd(previewedAt, minutes);
     try {
-      const r = await doses.snooze({ activeProfileId: active.id, occurrenceId: o.id, minutes, until, previewedAt, now: new Date() });
+      const r = await manager.commit(s, (pid) => doses.snooze({ activeProfileId: pid, occurrenceId: o.id, minutes, until, previewedAt, now: new Date() }));
       setError(null);
       setNotice(r.created ? `Snoozed until ${clock(r.snooze.until)} today. The doctor's timing is unchanged.` : `Already snoozed until ${clock(r.snooze.until)}. Nothing was changed.`);
     } catch (e) {
+      if (e instanceof StaleSessionError) return;
       const reason = e instanceof SnoozeRejected ? e.reason : null;
       setError(
         reason === "preview expired" || reason === "snooze time does not match the preview"
@@ -134,7 +139,7 @@ export function TodayDoses() {
       );
     }
     setSnoozing(null);
-    const d = await load().catch(() => null);
+    const d = await manager.guard(s, load()).catch(() => null);
     if (d) setData(d);
   };
 
@@ -224,7 +229,7 @@ export function TodayDoses() {
                                 type="radio"
                                 name={`snooze-${o.id}`}
                                 checked={snoozing.minutes === m}
-                                onChange={() => setSnoozing({ id: o.id, minutes: m, previewedAt: new Date() })}
+                                onChange={() => setSnoozing({ ...snoozing, minutes: m, previewedAt: new Date() })}
                               />{" "}
                               {SNOOZE_LABEL[m]}
                             </label>
@@ -241,7 +246,7 @@ export function TodayDoses() {
                           type="button"
                           className="button button-primary"
                           disabled={!snoozing.minutes || !snoozing.previewedAt}
-                          onClick={() => snoozing.minutes && snoozing.previewedAt && void saveSnooze(o, snoozing.minutes, snoozing.previewedAt)}
+                          onClick={() => snoozing.minutes && snoozing.previewedAt && void saveSnooze(o, snoozing.minutes, snoozing.previewedAt, snoozing.s)}
                         >
                           Save snooze
                         </button>
@@ -258,7 +263,7 @@ export function TodayDoses() {
                         onClick={() => {
                           setNotice(null);
                           setReporting(null);
-                          setSnoozing({ id: o.id, minutes: null, previewedAt: null });
+                          setSnoozing({ id: o.id, minutes: null, previewedAt: null, s: manager.current() });
                         }}
                         aria-label={`Snooze the reminder for ${p.nameRaw}, ${when(o)}`}
                       >
@@ -295,14 +300,14 @@ export function TodayDoses() {
                       <fieldset className="field">
                         <legend className="field-label">What do you want to report?</legend>
                         <label className="choice">
-                          <input type="radio" name={`report-${o.id}`} checked={reporting.status === "taken"} onChange={() => setReporting({ id: o.id, status: "taken" })} /> I took it
+                          <input type="radio" name={`report-${o.id}`} checked={reporting.status === "taken"} onChange={() => setReporting({ ...reporting, status: "taken" })} /> I took it
                         </label>
                         <label className="choice">
-                          <input type="radio" name={`report-${o.id}`} checked={reporting.status === "skipped"} onChange={() => setReporting({ id: o.id, status: "skipped" })} /> I skipped it
+                          <input type="radio" name={`report-${o.id}`} checked={reporting.status === "skipped"} onChange={() => setReporting({ ...reporting, status: "skipped" })} /> I skipped it
                         </label>
                       </fieldset>
                       <span className="inline">
-                        <button type="button" className="button button-primary" disabled={!reporting.status} onClick={() => reporting.status && void submit(o, reporting.status)}>
+                        <button type="button" className="button button-primary" disabled={!reporting.status} onClick={() => reporting.status && void submit(o, reporting.status, reporting.s)}>
                           Save report
                         </button>
                         <button type="button" className="link-button" onClick={() => setReporting(null)}>
@@ -318,7 +323,7 @@ export function TodayDoses() {
                         onClick={() => {
                           setNotice(null);
                           setSnoozing(null);
-                          setReporting({ id: o.id, status: null });
+                          setReporting({ id: o.id, status: null, s: manager.current() });
                         }}
                         aria-label={`Report this dose of ${p.nameRaw}, ${when(o)}`}
                       >

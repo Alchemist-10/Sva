@@ -47,6 +47,13 @@ export class ProfileNotFound extends Error {
 
 type Meta = { key: string; value: string | null };
 
+// Inside a write transaction that includes "meta": is `id` the active profile right now?
+// A confirmation prepared before a profile switch then fails instead of writing (#26).
+export async function isActive(t: IDBTransaction, id: string): Promise<boolean> {
+  const m = (await request(t.objectStore("meta").get(ACTIVE_KEY))) as Meta | undefined;
+  return m?.value === id;
+}
+
 export class ProfileRepository {
   constructor(
     private readonly db: IDBDatabase,

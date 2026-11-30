@@ -35,6 +35,7 @@ async function world(retain: boolean) {
   const f = new IDBFactory();
   const db = await openDb(f);
   await new ProfileRepository(db).seedDemo();
+  await new ProfileRepository(db).setActive(MEERA);
   const store: DraftStore = retain ? new ConsultationRepository(db) : new MemoryDraftStore();
   const { draft, revision } = await store.create({
     profileId: MEERA,

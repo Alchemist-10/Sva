@@ -3,7 +3,7 @@ import { localDateIn } from "@/lib/plan/dates";
 import { type DoseReport, type DoseSnooze, todaysOccurrences } from "@/lib/plan/occurrences";
 import { request, transact } from "./idb";
 import { MedicationPlan } from "./plans";
-import { Profile } from "./profiles";
+import { isActive, Profile } from "./profiles";
 import { SNOOZE_MINUTES, SNOOZE_PREVIEW_MAX_MS, type SnoozeInput, SnoozeRejected, StoredSnooze } from "./snoozes";
 
 // Read loosely so every stored report shows its state; written only by `report` below.
@@ -79,7 +79,7 @@ export class DoseRepository {
   // preview left open past midnight, across a plan change or a profile switch is
   // rejected. A repeated report writes nothing and returns the stored one unchanged.
   async report({ activeProfileId, occurrenceId, status, now }: ReportInput): Promise<{ report: DoseReport; created: boolean }> {
-    return transact(this.db, ["profiles", "medicationPlans", "doseReports"], "readwrite", async (t) => {
+    return transact(this.db, ["profiles", "meta", "medicationPlans", "doseReports"], "readwrite", async (t) => {
       const o = parseOccurrence(occurrenceId);
       if (!o) throw new ReportRejected("unknown dose");
       const plan = MedicationPlan.safeParse(await request(t.objectStore("medicationPlans").get(o.planId)));
@@ -88,6 +88,7 @@ export class DoseRepository {
       if (plan.data.status !== "active") throw new ReportRejected("plan is no longer active");
       const profile = Profile.safeParse(await request(t.objectStore("profiles").get(activeProfileId)));
       if (!profile.success) throw new ReportRejected("profile does not exist");
+      if (!(await isActive(t, activeProfileId))) throw new ReportRejected("profile is not the active profile");
       if (!todaysOccurrences([plan.data], [], {}, now, profile.data.timezone).some((x) => x.id === occurrenceId))
         throw new ReportRejected("dose is not in today's schedule");
       const store = t.objectStore("doseReports");
@@ -115,7 +116,7 @@ export class DoseRepository {
   // snooze writes nothing; a different choice replaces the old snooze. The plan,
   // its medical timing and the reminder preference are never touched.
   async snooze({ activeProfileId, occurrenceId, minutes, until, previewedAt, now }: SnoozeInput): Promise<{ snooze: StoredSnooze; created: boolean }> {
-    return transact(this.db, ["profiles", "medicationPlans", "doseReports", "snoozes"], "readwrite", async (t) => {
+    return transact(this.db, ["profiles", "meta", "medicationPlans", "doseReports", "snoozes"], "readwrite", async (t) => {
       const o = parseOccurrence(occurrenceId);
       if (!o) throw new SnoozeRejected("unknown dose");
       const plan = MedicationPlan.safeParse(await request(t.objectStore("medicationPlans").get(o.planId)));
@@ -124,6 +125,7 @@ export class DoseRepository {
       if (plan.data.status !== "active") throw new SnoozeRejected("plan is no longer active");
       const profile = Profile.safeParse(await request(t.objectStore("profiles").get(activeProfileId)));
       if (!profile.success) throw new SnoozeRejected("profile does not exist");
+      if (!(await isActive(t, activeProfileId))) throw new SnoozeRejected("profile is not the active profile");
       const tz = profile.data.timezone;
       if (!todaysOccurrences([plan.data], [], {}, now, tz).some((x) => x.id === occurrenceId)) throw new SnoozeRejected("dose is not in today's schedule");
       if ((await request(t.objectStore("doseReports").get(occurrenceId))) !== undefined) throw new SnoozeRejected("dose is already reported");

@@ -53,6 +53,7 @@ async function world(retain: boolean, createdAt = "2026-11-30T05:00:00Z") {
   const f = new IDBFactory();
   const db = await openDb(f);
   await new ProfileRepository(db).seedDemo();
+  await new ProfileRepository(db).setActive(MEERA);
   const clock = () => new Date(createdAt);
   const store: DraftStore = retain ? new ConsultationRepository(db, clock) : new MemoryDraftStore(clock);
   const { draft, revision } = await store.create({

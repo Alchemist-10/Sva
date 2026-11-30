@@ -5,6 +5,7 @@ import { useState } from "react";
 import { type Checked, ExtractUnavailable, type Suggestion, suggestMedications } from "@/lib/consultation/extract";
 import { ApplyRejected } from "@/lib/db/plans";
 import { fieldValue } from "@/lib/plan/format";
+import { StaleSessionError } from "@/lib/session/session";
 import { useCapability } from "@/lib/status/useCapability";
 import {
   blockers,
@@ -82,13 +83,15 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
     setSuggesting(true);
     setSuggestError(null);
     try {
-      const r = await suggestMedications(transcript, {
-        sessionId: crypto.randomUUID(),
-        consultationAt,
-        timezone: active?.timezone ?? "Asia/Kolkata",
-        signal: s.signal,
-      });
-      if (!manager.isCurrent(s)) return;
+      const r = await manager.guard(
+        s,
+        suggestMedications(transcript, {
+          sessionId: crypto.randomUUID(),
+          consultationAt,
+          timezone: active?.timezone ?? "Asia/Kolkata",
+          signal: s.signal,
+        }),
+      );
       setFound(r);
       if (r.suggestions[0]) fill(r.suggestions[0]);
     } catch (e) {
@@ -122,18 +125,21 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
     try {
       const prev = correcting ? applied : null;
       const version = prev ? prev + 1 : 1;
-      const input = {
-        activeProfileId: active.id,
-        record: candidateRecord(transcript, proposal, version, verification),
-        transcript: retained ? null : transcript,
-      };
-      const r = prev ? await plans.correctMedication(input) : await plans.applyMedication(input);
+      const r = await manager.commit(session, (pid) => {
+        const input = {
+          activeProfileId: pid,
+          record: candidateRecord(transcript, proposal, version, verification),
+          transcript: retained ? null : transcript,
+        };
+        return prev ? plans.correctMedication(input) : plans.applyMedication(input);
+      });
       if (!r.created) setResult("Already in the care plan. Nothing was added twice.");
       else if (prev) setResult(`Version ${version} is now active. Version ${prev} is kept in history.`);
       else setResult(`1 medication added to ${active.displayName}'s care plan.`);
       setApplied(version);
       setCorrecting(false);
     } catch (e) {
+      if (e instanceof StaleSessionError) return;
       setResult(e instanceof ApplyRejected ? explain(e.reason) : "Couldn't save. Nothing was added.");
     } finally {
       setBusy(false);

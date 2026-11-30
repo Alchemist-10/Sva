@@ -6,6 +6,7 @@ import type { MeasurementTask } from "@/lib/db/plans";
 import { addDays, fmtDate, localDateIn } from "@/lib/plan/dates";
 import { draftObservation, fmtValue, type ObservationDraft, OTHER, UNITS } from "@/lib/plan/observation";
 import { localTimeIn } from "@/lib/plan/occurrences";
+import { type Session, StaleSessionError } from "@/lib/session/session";
 import { useProfiles } from "./ProfileProvider";
 
 const RECENT_DAYS = 7;
@@ -27,12 +28,13 @@ const blank = (tasks: MeasurementTask[], tz: string, now: Date): Form => ({
 const fmtWhen = (o: { measuredAt: string; measuredLocalDate: string }, tz: string) => `${fmtDate(o.measuredLocalDate)}, ${localTimeIn(new Date(o.measuredAt), tz)}`;
 
 export function RecordMeasurement() {
-  const { active, plans, observations } = useProfiles();
+  const { active, plans, observations, session: manager } = useProfiles();
   const [data, setData] = useState<Data | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [issues, setIssues] = useState<string[]>([]);
   // Preview of the exact entry; the id is fixed here so a repeated Save writes nothing.
-  const [preview, setPreview] = useState<{ draft: ObservationDraft; id: string } | null>(null);
+  // It keeps the session it was built in and saves only for that session's profile.
+  const [preview, setPreview] = useState<{ draft: ObservationDraft; id: string; s: Session } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A profile switch closes the form and preview so they cannot be saved for another profile.
@@ -85,23 +87,25 @@ export function RecordMeasurement() {
     );
     if (r.ok) {
       setIssues([]);
-      setPreview({ draft: r.draft, id: crypto.randomUUID() });
+      setPreview({ draft: r.draft, id: crypto.randomUUID(), s: manager.current() });
     } else setIssues(r.issues);
   };
 
   const save = async () => {
     if (!preview) return;
+    const s = preview.s;
     try {
-      const r = await observations.record({ activeProfileId: active.id, draft: preview.draft, id: preview.id, now: new Date() });
+      const r = await manager.commit(s, (pid) => observations.record({ activeProfileId: pid, draft: preview.draft, id: preview.id, now: new Date() }));
       setError(null);
       setNotice(r.created ? "Saved as a self-reported measurement." : "Already saved. Nothing was changed.");
       setPreview(null);
       setForm(null);
     } catch (e) {
+      if (e instanceof StaleSessionError) return;
       setError(e instanceof ObservationRejected ? `Not saved: ${e.reason}. Nothing was changed.` : "Couldn't save the measurement. Nothing was saved.");
       setPreview(null);
     }
-    const d = await load().catch(() => null);
+    const d = await manager.guard(s, load()).catch(() => null);
     if (d) setData(d);
   };
 
