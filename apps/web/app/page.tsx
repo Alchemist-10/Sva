@@ -1,3 +1,4 @@
+import { ProfileSection, ProfileSwitcher } from "@/components/ProfileControls";
 import { ServiceStatus } from "@/components/ServiceStatus";
 import { TodayDate } from "@/components/TodayDate";
 
@@ -8,7 +9,7 @@ export default function TodayPage() {
         <p className="wordmark" aria-label="Sva">
           sva<span className="wordmark-dot" aria-hidden="true">.</span>
         </p>
-        <span className="profile-chip">No profile selected</span>
+        <ProfileSwitcher />
       </header>
       <main>
         <TodayDate />
@@ -22,6 +23,7 @@ export default function TodayPage() {
           </h2>
           <p className="empty">No care plan yet. Start a consultation or try the fictional example.</p>
         </section>
+        <ProfileSection />
         <ServiceStatus />
       </main>
     </div>

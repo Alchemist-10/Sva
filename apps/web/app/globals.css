@@ -222,3 +222,26 @@ body {
 .state-off {
   color: var(--sva-danger);
 }
+
+.profile-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.profile-label {
+  font-size: 14px;
+  color: var(--sva-muted);
+}
+
+.select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 12px;
+  border: 1px solid var(--sva-control-border);
+  border-radius: var(--sva-radius);
+  background: var(--sva-surface);
+  color: var(--sva-ink);
+  font: inherit;
+}

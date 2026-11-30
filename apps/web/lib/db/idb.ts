@@ -1,0 +1,54 @@
+// Minimal promise wrapper over native IndexedDB. Local records are canonical
+// (SPEC ADR-005); there is no server copy. Bump DB_VERSION and extend
+// `upgrade` for new stores; never drop user data in an upgrade.
+export const DB_NAME = "sva";
+export const DB_VERSION = 1;
+
+export type StoreName = "profiles" | "meta";
+
+function upgrade(db: IDBDatabase): void {
+  if (!db.objectStoreNames.contains("profiles")) db.createObjectStore("profiles", { keyPath: "id" });
+  if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta", { keyPath: "key" });
+}
+
+export function openDb(factory: IDBFactory = indexedDB, name: string = DB_NAME): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const r = factory.open(name, DB_VERSION);
+    r.onupgradeneeded = () => upgrade(r.result);
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error ?? new Error("IndexedDB open failed"));
+    r.onblocked = () => reject(new Error("IndexedDB upgrade blocked by another tab"));
+  });
+}
+
+export function request<T>(r: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error ?? new Error("IndexedDB request failed"));
+  });
+}
+
+// Runs `fn` inside one transaction and resolves only after it commits, so a
+// caller never reports success for a write that was rolled back.
+export function transact<T>(
+  db: IDBDatabase,
+  stores: StoreName[],
+  mode: IDBTransactionMode,
+  fn: (t: IDBTransaction) => Promise<T>,
+): Promise<T> {
+  const t = db.transaction(stores, mode);
+  const committed = new Promise<void>((resolve, reject) => {
+    t.oncomplete = () => resolve();
+    t.onabort = () => reject(t.error ?? new Error("IndexedDB transaction aborted"));
+    t.onerror = () => reject(t.error ?? new Error("IndexedDB transaction failed"));
+  });
+  const result = fn(t).catch((e: unknown) => {
+    try {
+      t.abort();
+    } catch {
+      // already finished
+    }
+    throw e;
+  });
+  return Promise.all([result, committed]).then(([v]) => v);
+}
