@@ -15,6 +15,12 @@ RUN pip install -r requirements.txt
 RUN python -c 'from huggingface_hub import snapshot_download; snapshot_download("Systran/faster-whisper-base", revision="ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66", local_dir="/models/whisper-base", allow_patterns=["config.json", "model.bin", "tokenizer.json", "vocabulary.txt"])' \
     && echo 'd01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9  /models/whisper-base/model.bin' | sha256sum -c - \
     && rm -rf /models/whisper-base/.cache
+RUN python -c 'from huggingface_hub import snapshot_download; snapshot_download("OpenVoiceOS/ai4bharat-indicconformer-ml-onnx", revision="e3c79c0a33835432119fd27bf7d53a40138a6401", local_dir="/models/indicconformer-ml", allow_patterns=["config.json", "model.int8.onnx", "vocab.txt"])' \
+    && echo 'e1d1bfd48ecc92d3731b40f14e4ed68741b7365d42835ae0fab87ea2fdb9a415  /models/indicconformer-ml/model.int8.onnx' | sha256sum -c - \
+    && rm -rf /models/indicconformer-ml/.cache
+RUN python -c 'from huggingface_hub import snapshot_download; snapshot_download("OpenVoiceOS/ai4bharat-indicconformer-hi-onnx", revision="8960b8611af5b8c375d442d52907360176410c8b", local_dir="/models/indicconformer-hi", allow_patterns=["config.json", "model.int8.onnx", "vocab.txt"])' \
+    && echo 'c2044177b6d44494fe40be755466845a4c7bd1b5a5d1f6a15b33b2b4ba6011cd  /models/indicconformer-hi/model.int8.onnx' | sha256sum -c - \
+    && rm -rf /models/indicconformer-hi/.cache
 ENV HF_HUB_OFFLINE=1 ORT_DISABLE_TELEMETRY=1
 
 COPY backend/app ./app

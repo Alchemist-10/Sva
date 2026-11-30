@@ -18,6 +18,7 @@ from sva_contracts import Capabilities, ErrorEnvelope, Health, Limits, SpeechCap
 from . import config
 from .extract import add_extract_route
 from .providers.espeak import LocalEspeak, SpeakFailure
+from .providers.indic import LocalIndic
 from .providers.registry import Provider, resolve, status
 from .providers.sarvam import SarvamSTT
 from .providers.whisper import LocalWhisper, SpeechFailure, busy, timed_out
@@ -26,6 +27,7 @@ from .speak import read_speak_request
 from .transcribe import MAX_COMMAND_SECONDS, MAX_CONSULTATION_SECONDS, MAX_UPLOAD_BYTES, REQUEST_TIMEOUT_SECONDS, read_upload
 
 LOCALES = ["en-IN", "ml-IN", "hi-IN"]
+INDIC_LOCALES = ("ml-IN", "hi-IN")
 LIMITS = Limits(maxUploadBytes=MAX_UPLOAD_BYTES, maxConsultationSeconds=MAX_CONSULTATION_SECONDS,
                 maxCommandSeconds=MAX_COMMAND_SECONDS, maxSpeakChars=500)
 NO_STORE = {"Cache-Control": "no-store"}
@@ -64,14 +66,17 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
     extraction = resolve("extraction", s)
     upload_slot = asyncio.Lock()
     cloud_stt = SarvamSTT(s.sarvam_api_key) if s.cloud_stt_available else None
+    indic = LocalIndic(s.indic_model_dir)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         if isinstance(stt, LocalWhisper):
             stt.start()
+        indic.start()
         try:
             yield
         finally:
+            indic.close()
             if isinstance(stt, LocalWhisper):
                 stt.close()
 
@@ -106,7 +111,7 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
     async def transcribe(request: Request) -> JSONResponse:
         deadline = monotonic() + REQUEST_TIMEOUT_SECONDS
         try:
-            if upload_slot.locked() or (isinstance(stt, LocalWhisper) and stt.is_busy()):
+            if upload_slot.locked() or indic.is_busy() or (isinstance(stt, LocalWhisper) and stt.is_busy()):
                 raise busy()
             async with upload_slot, asyncio.timeout(REQUEST_TIMEOUT_SECONDS):
                 metadata, media_type, audio = await read_upload(request, cloud_stt is not None)
@@ -114,9 +119,12 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
                 if cloud_stt is not None and metadata.processing == "cloud":
                     result = await cloud_stt.transcribe(audio, media_type, max_seconds, metadata.localeHint, deadline)
                 else:
-                    if not isinstance(stt, LocalWhisper):
+                    if metadata.localeHint in INDIC_LOCALES and indic.state() == "ready":
+                        result = await indic.transcribe(audio, media_type, max_seconds, metadata.localeHint, deadline)
+                    elif isinstance(stt, LocalWhisper):
+                        result = await stt.transcribe(audio, media_type, max_seconds, metadata.localeHint, deadline)
+                    else:
                         raise SpeechFailure("MODEL_UNAVAILABLE", "The local speech model is unavailable.", 503, True)
-                    result = await stt.transcribe(audio, media_type, max_seconds, metadata.localeHint, deadline)
         except TimeoutError:
             failure = timed_out()
             return error(failure.code, str(failure), failure.status, failure.retryable)
