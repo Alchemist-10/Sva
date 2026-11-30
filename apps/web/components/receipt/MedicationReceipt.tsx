@@ -199,6 +199,12 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
               ))}
             </div>
           )}
+          {found.skipped.length > 0 && (
+            <p className="notice">
+              Some words in paragraph{found.skipped.length > 1 ? "s" : ""} {found.skipped.join(", ")} were not used for suggestions (not a supported
+              instruction, or text addressed to the app). Read {found.skipped.length > 1 ? "them" : "it"} yourself.
+            </p>
+          )}
           {filled && filled.ambiguous.length > 0 && (
             <ul className="problems">
               {filled.ambiguous.map((a) => (
@@ -222,7 +228,7 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
           <span className="field-label" id="med-strength">Strength</span>
           <div className="inline">
             <input aria-labelledby="med-strength" aria-label="Strength amount" className="input input-num" inputMode="decimal" value={form.strengthValue} onChange={(e) => change({ strengthValue: e.target.value })} />
-            <input aria-label="Strength unit" className="input input-unit" value={form.strengthUnit} onChange={(e) => change({ strengthUnit: e.target.value })} />
+            <input aria-label="Strength unit" className="input input-unit" placeholder="unit" value={form.strengthUnit} onChange={(e) => change({ strengthUnit: e.target.value })} />
           </div>
           {evidenceRow("strength")}
         </div>
@@ -230,7 +236,7 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
           <span className="field-label" id="med-dose">Dose</span>
           <div className="inline">
             <input aria-label="Dose amount" className="input input-num" inputMode="decimal" value={form.doseValue} onChange={(e) => change({ doseValue: e.target.value })} />
-            <input aria-label="Dose unit" className="input input-unit" value={form.doseUnit} onChange={(e) => change({ doseUnit: e.target.value })} />
+            <input aria-label="Dose unit" className="input input-unit" placeholder="unit" value={form.doseUnit} onChange={(e) => change({ doseUnit: e.target.value })} />
           </div>
           {evidenceRow("dose")}
         </div>

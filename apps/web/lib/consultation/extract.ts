@@ -13,7 +13,8 @@ export type Suggestion = {
   evidence: Partial<Record<MedField, Evidence>>;
   ambiguous: { field: MedField; quote: string }[];
 };
-export type Checked = { suggestions: Suggestion[]; dropped: number };
+// skipped: 1-based paragraph numbers with words the rules did not use (UNSUPPORTED_PHRASE), e.g. text addressed to the app.
+export type Checked = { suggestions: Suggestion[]; dropped: number; skipped: number[] };
 
 export class ExtractUnavailable extends Error {
   constructor(message: string) {
@@ -43,6 +44,9 @@ export function prefill(p: MedicationProposal): Suggestion {
     if (f.status === "ambiguous" && f.evidence) ambiguous.push({ field: k, quote: f.evidence.quote });
     if (f.status === "present" && f.evidence) evidence[k] = f.evidence;
   }
+  // A suggestion shows only what the transcript said: no default unit next to an empty amount.
+  if (!p.strength.value) form.strengthUnit = "";
+  if (!p.dose.value) form.doseUnit = "";
   if (p.name.value) form.name = p.name.value;
   if (p.strength.value) Object.assign(form, { strengthValue: String(p.strength.value.value), strengthUnit: p.strength.value.unit });
   if (p.dose.value) Object.assign(form, { doseValue: String(p.dose.value.value), doseUnit: p.dose.value.unit });
@@ -61,7 +65,9 @@ export function checkResponse(t: TranscriptRevision, json: unknown): Checked {
   const texts = new Map(t.segments.map((s) => [s.id, s.text]));
   const meds = r.data.candidates.filter((c): c is MedicationProposal => c.kind === "medication");
   const ok = meds.filter((c) => r.data.revision === t.revision && proposalEvidence(c).every((e) => evidenceProblem(e, t.revision, texts) === null));
-  return { suggestions: ok.map(prefill), dropped: meds.length - ok.length };
+  const order = new Map(t.segments.map((s, i) => [s.id, i + 1]));
+  const skipped = [...new Set(r.data.warnings.flatMap((w) => (w.code === "UNSUPPORTED_PHRASE" && w.segmentId && order.has(w.segmentId) ? [order.get(w.segmentId)!] : [])))].sort((a, b) => a - b);
+  return { suggestions: ok.map(prefill), dropped: meds.length - ok.length, skipped };
 }
 
 export async function suggestMedications(
