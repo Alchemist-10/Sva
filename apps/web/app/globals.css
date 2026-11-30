@@ -624,3 +624,55 @@ a.wordmark {
     break-after: avoid;
   }
 }
+
+/* Ask Ayu (#19): listening strip and one question with its answer. */
+.ayu-panel {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--sva-rule);
+  border-radius: var(--sva-radius);
+  background: var(--sva-surface);
+}
+
+.ayu-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ayu-panel-head .section-heading {
+  margin: 0;
+}
+
+.listening-strip {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--sva-primary);
+  background: var(--sva-primary-soft);
+}
+
+.listening-strip p {
+  margin: 0;
+}
+
+.ayu-ask {
+  display: grid;
+  gap: 6px;
+}
+
+.ayu-ask .input {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.ayu-turn {
+  display: grid;
+  gap: 4px;
+}
+
+.ayu-turn p {
+  margin: 0;
+}

@@ -4,7 +4,9 @@ import { Health } from "@sva/contracts";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { z } from "zod";
+import { AskAyu } from "./ayu/AskAyu";
 import { OfflineShellStatus } from "./OfflineShellStatus";
+import { useProfiles, useSession } from "./ProfileProvider";
 
 type HealthT = z.infer<typeof Health>;
 type Provider = HealthT["stt"];
@@ -71,6 +73,10 @@ export function ServiceStatus() {
   const { view, retry } = useHealth();
   const ready = view.kind === "health" && view.health.status === "ready";
   const sttReady = view.kind === "health" && view.health.stt.state === "ready" && view.health.stt.mode === "local";
+  const ttsReady = view.kind === "health" && view.health.tts.state === "ready" && view.health.tts.mode === "local";
+  const { active } = useProfiles();
+  const session = useSession();
+  const [ayuOpen, setAyuOpen] = useState(false);
   return (
     <>
       <OfflineShellStatus />
@@ -79,7 +85,7 @@ export function ServiceStatus() {
           Start
         </h2>
         <div className="actions">
-          {/* Ayu (#19) is wired separately; consultation recording needs only local speech recognition. */}
+          {/* Consultation recording needs local speech recognition. Ask Ayu (#19) always offers typing, with an on-device fallback. */}
           {sttReady ? (
             <Link href="/consultation" className="button button-primary button-link">
               Start a consultation
@@ -89,13 +95,23 @@ export function ServiceStatus() {
               Start a consultation
             </button>
           )}
-          <button type="button" className="button" disabled aria-describedby="start-hint">
+          <button
+            type="button"
+            className="button"
+            disabled={!active}
+            aria-expanded={ayuOpen}
+            aria-controls="ask-ayu"
+            aria-describedby="start-hint"
+            onClick={() => setAyuOpen((o) => !o)}
+          >
             Talk to Ayu
           </button>
         </div>
         <p id="start-hint" className="hint">
-          {sttReady ? "Talk to Ayu is not connected in this build yet." : summary(view)}
+          {sttReady ? "Ask Ayu what is due today or when your next follow-up is, by voice or by typing." : summary(view)}
         </p>
+        {/* Keyed by session and language: a profile switch remounts the panel, which stops capture, requests and speech. */}
+        {ayuOpen && active && <AskAyu key={`${session.id}:${active.locale}`} sttReady={sttReady} ttsReady={ttsReady} onClose={() => setAyuOpen(false)} />}
       </section>
 
       <section className="section" aria-labelledby="status-heading">
