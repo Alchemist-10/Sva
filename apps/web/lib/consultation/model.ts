@@ -6,12 +6,12 @@ export const MAX_SEGMENTS = 50;
 export const MAX_SEGMENT_CHARS = 5000;
 export const RETENTION_POLICY_VERSION = "draft-retention-1";
 
-export type DraftSource = "manual" | "fixture";
+export type DraftSource = "manual" | "fixture" | "local";
 
 export const ConsultationDraft = z.strictObject({
   id: z.uuid(),
   profileId: z.uuid(),
-  source: z.enum(["manual", "fixture"]),
+  source: z.enum(["manual", "fixture", "local"]),
   fixtureId: z.string().nullable(),
   locale: z.enum(["en-IN", "ml-IN", "hi-IN"]),
   retained: z.boolean(),

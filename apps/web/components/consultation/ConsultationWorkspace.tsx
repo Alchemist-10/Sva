@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { MemoryDraftStore } from "@/lib/consultation/memoryStore";
 import type { ConsultationDraft, DraftStore, NewDraft } from "@/lib/consultation/model";
+import type { Session } from "@/lib/session/session";
 import { useProfiles, useSession } from "../ProfileProvider";
 import { formatTime, LOCALE_NAMES, retentionLabel, sourceLabel } from "./labels";
 import { NewTranscriptForm } from "./NewTranscriptForm";
+import { RecordConsultation } from "./RecordConsultation";
 import { TranscriptEditor } from "./TranscriptEditor";
 
 export function ConsultationWorkspace() {
-  const { status, active, consultations } = useProfiles();
+  const { status, active, consultations, session: manager } = useProfiles();
   const session = useSession();
   if (status === "loading") return <p className="hint">Loading.</p>;
   if (status === "unavailable" || !consultations)
@@ -26,12 +28,29 @@ export function ConsultationWorkspace() {
       </p>
     );
   // A new session (profile switch) remounts everything and drops session-only drafts.
-  return <Workspace key={session.id} profileId={active.id} locale={active.locale} repo={consultations} />;
+  return (
+    <Workspace
+      key={session.id}
+      profileId={active.id}
+      profileName={active.displayName}
+      locale={active.locale}
+      repo={consultations}
+      session={session}
+      isCurrent={(s) => manager.isCurrent(s)}
+    />
+  );
 }
 
-type WorkspaceProps = { profileId: string; locale: ConsultationDraft["locale"]; repo: DraftStore };
+type WorkspaceProps = {
+  profileId: string;
+  profileName: string;
+  locale: ConsultationDraft["locale"];
+  repo: DraftStore;
+  session: Session;
+  isCurrent: (s: Session) => boolean;
+};
 
-function Workspace({ profileId, locale, repo }: WorkspaceProps) {
+function Workspace({ profileId, profileName, locale, repo, session, isCurrent }: WorkspaceProps) {
   const memory = useMemo(() => new MemoryDraftStore(), []);
   const [drafts, setDrafts] = useState<ConsultationDraft[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -107,6 +126,15 @@ function Workspace({ profileId, locale, repo }: WorkspaceProps) {
               </ul>
             </section>
           )}
+          <RecordConsultation
+            key={locale}
+            profileId={profileId}
+            profileName={profileName}
+            locale={locale}
+            session={session}
+            isCurrent={isCurrent}
+            onCreate={create}
+          />
           <section className="section">
             <NewTranscriptForm profileId={profileId} defaultLocale={locale} onCreate={create} />
           </section>

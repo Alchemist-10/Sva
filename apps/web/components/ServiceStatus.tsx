@@ -1,6 +1,7 @@
 "use client";
 
 import { Health } from "@sva/contracts";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { z } from "zod";
 import { OfflineShellStatus } from "./OfflineShellStatus";
@@ -69,6 +70,7 @@ function summary(view: View): string {
 export function ServiceStatus() {
   const { view, retry } = useHealth();
   const ready = view.kind === "health" && view.health.status === "ready";
+  const sttReady = view.kind === "health" && view.health.stt.state === "ready" && view.health.stt.mode === "local";
   return (
     <>
       <OfflineShellStatus />
@@ -77,16 +79,22 @@ export function ServiceStatus() {
           Start
         </h2>
         <div className="actions">
-          {/* Wired by the consultation (#11) and Ayu (#19) issues; disabled until then and until voice is ready. */}
-          <button type="button" className="button button-primary" disabled aria-describedby="start-hint">
-            Start a consultation
-          </button>
+          {/* Ayu (#19) is wired separately; consultation recording needs only local speech recognition. */}
+          {sttReady ? (
+            <Link href="/consultation" className="button button-primary button-link">
+              Start a consultation
+            </Link>
+          ) : (
+            <button type="button" className="button button-primary" disabled aria-describedby="start-hint">
+              Start a consultation
+            </button>
+          )}
           <button type="button" className="button" disabled aria-describedby="start-hint">
             Talk to Ayu
           </button>
         </div>
         <p id="start-hint" className="hint">
-          {ready ? "Voice actions are not connected in this build yet." : summary(view)}
+          {sttReady ? "Talk to Ayu is not connected in this build yet." : summary(view)}
         </p>
       </section>
 
