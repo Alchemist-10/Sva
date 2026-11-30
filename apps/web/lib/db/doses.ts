@@ -1,8 +1,10 @@
 import { z } from "zod";
-import { type DoseReport, todaysOccurrences } from "@/lib/plan/occurrences";
+import { localDateIn } from "@/lib/plan/dates";
+import { type DoseReport, type DoseSnooze, todaysOccurrences } from "@/lib/plan/occurrences";
 import { request, transact } from "./idb";
 import { MedicationPlan } from "./plans";
 import { Profile } from "./profiles";
+import { SNOOZE_MINUTES, SNOOZE_PREVIEW_MAX_MS, type SnoozeInput, SnoozeRejected, StoredSnooze } from "./snoozes";
 
 // Read loosely so every stored report shows its state; written only by `report` below.
 const Report = z.object({ id: z.string(), profileId: z.uuid(), status: z.enum(["taken", "skipped"]) });
@@ -92,6 +94,58 @@ export class DoseRepository {
       const row = StoredReport.parse({ id: occurrenceId, profileId: activeProfileId, planId: o.planId, date: o.date, slot: o.slot, status, loggedAt: now.toISOString(), selfReported: true, source: "manual" });
       await request(store.add(row));
       return { report: { id: row.id, profileId: row.profileId, status: row.status }, created: true };
+    });
+  }
+
+  async snoozes(profileId: string): Promise<DoseSnooze[]> {
+    const rows = await transact(this.db, ["snoozes"], "readonly", (t) =>
+      request(t.objectStore("snoozes").index("profileId").getAll(profileId) as IDBRequest<unknown[]>),
+    );
+    return rows.flatMap((r) => {
+      const p = StoredSnooze.safeParse(r);
+      return p.success && p.data.profileId === profileId ? [{ id: p.data.id, until: p.data.until }] : [];
+    });
+  }
+
+  // The only writer of snoozes (#23). Same re-derivation as `report`, plus: not
+  // reported yet, `until` is exactly the previewed choice, still ahead, before
+  // local midnight, and the preview is at most 5 minutes old. Replaying the same
+  // snooze writes nothing; a different choice replaces the old snooze. The plan,
+  // its medical timing and the reminder preference are never touched.
+  async snooze({ activeProfileId, occurrenceId, minutes, until, previewedAt, now }: SnoozeInput): Promise<{ snooze: StoredSnooze; created: boolean }> {
+    return transact(this.db, ["profiles", "medicationPlans", "doseReports", "snoozes"], "readwrite", async (t) => {
+      const o = parseOccurrence(occurrenceId);
+      if (!o) throw new SnoozeRejected("unknown dose");
+      const plan = MedicationPlan.safeParse(await request(t.objectStore("medicationPlans").get(o.planId)));
+      if (!plan.success) throw new SnoozeRejected("unknown dose");
+      if (plan.data.profileId !== activeProfileId) throw new SnoozeRejected("dose belongs to another profile");
+      if (plan.data.status !== "active") throw new SnoozeRejected("plan is no longer active");
+      const profile = Profile.safeParse(await request(t.objectStore("profiles").get(activeProfileId)));
+      if (!profile.success) throw new SnoozeRejected("profile does not exist");
+      const tz = profile.data.timezone;
+      if (!todaysOccurrences([plan.data], [], {}, now, tz).some((x) => x.id === occurrenceId)) throw new SnoozeRejected("dose is not in today's schedule");
+      if ((await request(t.objectStore("doseReports").get(occurrenceId))) !== undefined) throw new SnoozeRejected("dose is already reported");
+      if (!(SNOOZE_MINUTES as readonly number[]).includes(minutes)) throw new SnoozeRejected("not a snooze choice");
+      const age = now.getTime() - previewedAt.getTime();
+      if (Number.isNaN(age) || age < 0 || age > SNOOZE_PREVIEW_MAX_MS) throw new SnoozeRejected("preview expired");
+      const end = Date.parse(until);
+      if (end !== previewedAt.getTime() + minutes * 60_000 || end <= now.getTime()) throw new SnoozeRejected("snooze time does not match the preview");
+      if (localDateIn(new Date(end), tz) !== o.date) throw new SnoozeRejected("snooze ends after midnight");
+      const store = t.objectStore("snoozes");
+      const prev = StoredSnooze.safeParse(await request(store.get(occurrenceId)));
+      if (prev.success && prev.data.profileId === activeProfileId && Date.parse(prev.data.until) === end) return { snooze: prev.data, created: false };
+      const row = StoredSnooze.parse({
+        id: occurrenceId,
+        profileId: activeProfileId,
+        planId: o.planId,
+        date: o.date,
+        slot: o.slot,
+        minutes,
+        until: new Date(end).toISOString(),
+        createdAt: now.toISOString(),
+      });
+      await request(store.put(row));
+      return { snooze: row, created: true };
     });
   }
 }

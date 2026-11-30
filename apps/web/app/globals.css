@@ -497,3 +497,31 @@ a.wordmark {
   gap: 12px;
   padding-top: 8px;
 }
+
+.urgent {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-left: 3px solid var(--sva-danger);
+  background: var(--sva-danger-soft);
+}
+
+.urgent p {
+  margin: 0;
+}
+
+.urgent-message {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  color: var(--sva-danger);
+}
+
+.button-danger {
+  display: inline-flex;
+  align-items: center;
+  background: var(--sva-danger);
+  border-color: var(--sva-danger);
+  color: var(--sva-on-primary);
+  text-decoration: none;
+}
