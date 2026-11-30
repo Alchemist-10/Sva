@@ -16,6 +16,7 @@ import {
   resolveChoice,
   SUPPORTED,
 } from "@/lib/ayu/answer";
+import { cloudAvailable, readCloudSpeech } from "@/lib/voice/cloudSpeech";
 import { askAyu, checkQuestion, commandText, MAX_QUESTION_CHARS } from "@/lib/ayu/ask";
 import { isUrgent } from "@/lib/plan/urgent";
 import { type PlayerState, SpeechPlayer } from "@/lib/voice/player";
@@ -73,10 +74,19 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
   const [, setTick] = useState(0);
   const ctl = useRef<AbortController | null>(null);
   const locale = active?.locale ?? "en-IN";
+  // Same opt-in as consultations: cloud only when this tab opted in and the server has a key.
+  const [cloudBox] = useState(() => ({ on: false }));
   const [rec] = useState(() => {
     const deps = browserDeps();
-    return deps ? new ConsultationRecorder(session, (s) => manager.isCurrent(s), locale, deps, COMMAND) : null;
+    return deps ? new ConsultationRecorder(session, (s) => manager.isCurrent(s), locale, deps, COMMAND, () => cloudBox.on) : null;
   });
+  useEffect(() => {
+    const ac = new AbortController();
+    void cloudAvailable(fetch, ac.signal).then((ok) => {
+      if (!ac.signal.aborted) cloudBox.on = ok && readCloudSpeech();
+    });
+    return () => ac.abort();
+  }, [cloudBox]);
   const [player] = useState(
     () =>
       new SpeechPlayer({
