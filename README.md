@@ -27,14 +27,14 @@ The web port is bound to `127.0.0.1` only. A phone on the same network needs HTT
 
 ## Try the demo
 
-1. On the welcome screen, choose **Open demo profiles**. Meera and Arjun are fictional.
-2. Choose **Start a consultation**. Record (after confirming everyone agreed), type a few lines, or open the fictional demo script. For example: `Start ramipril 2.5 mg tablets. Take one tablet before breakfast every day.`
-3. In the transcript, choose **Edit transcript**, mark the paragraph as said by the **Doctor**, and save the revision.
-4. Choose **Suggest from transcript**. The Care Receipt shows each value beside its source words and leaves anything unsaid empty. Choose **Read aloud** to hear the proposal.
-5. Say how you checked it (for example against the written prescription), tick every field, then add it to the care plan.
-6. Back on **Today**, the dose appears with a reminder time. Report it as taken or skipped, or choose **Talk to Ayu** and ask "What is due today?"
+1. On the welcome screen, choose **Try the demo**. Meera and Arjun are fictional.
+2. On **Today**, choose **Start a consultation**. For a recording, choose **Start recording** and confirm everyone agreed. To rehearse without a microphone, choose **Type or paste what was said**, select **English**, and choose **Open transcript** after entering `Start ramipril 2.5 mg tablets. Take one tablet before breakfast every day.`
+3. Choose **Edit transcript**, label the paragraph **Doctor**, and save the new revision.
+4. Choose **Suggest from transcript**, check the source words, then choose **Next: schedule** and **Next: verify**. Leave unstated values empty.
+5. Choose **Read aloud** to hear the proposal. Select the verification method, check every field and choose **Add to Meera's care plan**.
+6. On **Today**, check the dose and its reminder time. Use **Report this dose** to select and confirm a self-report, or choose **Talk to Ayu** and ask "What is due today?"
 
-To start over, open the profile section on Today and choose **Reset demo**. It shows exactly what will be removed before anything is deleted.
+To start over, open **Profile and settings** and choose **Reset demo**. Review the list of records to be removed before confirming.
 
 ## How it works
 

@@ -43,7 +43,7 @@ Malayalam, Hindi and code-mix fixture journey through the packaged API, with the
 
 ## Judge build verification (#34)
 
-Observed on 30 Nov 2026. Working target `bf700065aee34a0007c694d24d9685c01a9981d0` passed Linux CI, including keyless Compose startup. Release verification is still in progress.
+Observed on 30 Nov 2026. Working target `bf700065aee34a0007c694d24d9685c01a9981d0` passed Linux CI, including keyless Compose startup. Release verification remains open. The hosted browser smoke complements the Linux Compose evidence.
 
 ### Build and test evidence
 
@@ -52,25 +52,25 @@ Observed on 30 Nov 2026. Working target `bf700065aee34a0007c694d24d9685c01a9981d
 | [Fresh GitHub Linux runner](https://github.com/moneytosms/Sva/actions/runs/46443015836/job/141933381499) at `bf70006` | `test ! -e .env` and `docker compose up --build -d --wait --wait-timeout 300` passed. Whisper downloaded and `model.bin: OK` was logged for the pinned SHA-256. The `/api/livez` probe passed and `/api/health` showed STT, TTS and extraction `ready`. The startup step took about 51 s. The first BuildKit log to completed images took about 27 s, then both services reported ready about 12 s later. This job does not report image sizes or run recorded audio. |
 | Same Linux CI run | Python contracts 146 passed. TypeScript typecheck and 145 tests passed. Backend 182 passed and 3 real-eSpeak tests skipped. Web lint, typecheck and production build passed. Vitest 416 passed with the post-build static-client privacy scan skipped because tests preceded the build. |
 | Fresh Windows clone at `5651743`, `docker compose --progress plain -p sva-judge34 build --no-cache --pull` | Exit 1 after 72.92 s. BuildKit disconnected with RPC EOF while building. The serialized retry with `--parallel 1` exited 1 after 42.84 s with Docker engine HTTP 500 on `/_ping`. No judge containers started and these runs provide no image size or successful startup measurement. |
-| Windows host | Windows 11 build 26200, Core Ultra 5 125H (14 cores, 18 logical processors), 15.5 GiB RAM, Docker Engine 29.7.2, Compose 5.4.0 and Linux x86-64 containers. The drive holding Docker’s virtual disk had about 10 MiB free after the interruption. |
+| Windows host | Windows 11 build 26200, Core Ultra 5 125H (14 cores, 18 logical processors), 15.5 GiB RAM, Docker Engine 29.7.2, Compose 5.4.0 and Linux x86-64 containers. The drive holding Docker’s virtual disk had about 10 MiB free after the interruption. After freeing 11.52 GiB and restarting, Docker’s WSL bootstrap still failed to recognize the data filesystem. Docker Desktop was stopped. No local demo was started or reset. |
 
 ### Release gates
 
 | Gate | Status and evidence |
 | --- | --- |
-| T01 Keyless startup | Linux startup and packaged model checksum passed. The cold Windows attempt did not complete. Audio inference on the candidate remains to be checked. |
-| T02 Consent and capture | Recorder test coverage is included in the passing web suite. Browser capture, pause and cleanup on the candidate remain to be checked. |
-| T03 English audio | Unrun end to end on the candidate. Rehearse from recorded audio through editing, evidence, verification and Today. |
+| T01 Keyless startup | Linux startup and packaged model checksum passed. The cold Windows attempt did not complete. Hosted English inference passed on two fictional clips. |
+| T02 Consent and capture | Recorder test coverage is included in the passing web suite. The hosted browser showed the consent dialog before capture and supported cancel. The hosted API rejected missing attestation. Physical microphone, pause and cleanup remain unchecked on this candidate. |
+| T03 English audio | Hosted English STT ran on the fictional consultation. It misheard the drug name, and extraction left the name unresolved. A separate typed version of the README example passed evidence review, readback, verification and Today. A continuous microphone-to-Today run is unverified. |
 | T04 Malayalam and code-mix | **Failed for Malayalam voice input.** A human microphone sample produced Tamil script using the packaged Whisper base model. [Indic validation](indic-journey.md) records the separate Hindi and code-mix fixture results. Fluent review and the remaining live cases are incomplete. |
 | T05 Uncertainty | Automated ambiguity, unknown speaker and invalid evidence tests passed. Candidate browser recheck pending. |
 | T06 Idempotency | Automated retry and duplicate-write checks passed. |
-| T07 Daily voice | Candidate end-to-end check unrun. Ayu’s voice query path is read-only. Confirmed writes are manual in this build. |
+| T07 Daily voice | The hosted browser answered a typed Ayu query from the verified plan and recorded a dose after manual confirmation. Hosted STT correctly transcribed the English schedule question. Voice writes are not supported. Snooze and measurement were not exercised in this run. |
 | T08 Profile isolation | Automated profile switches, stale results and deletion checks passed. Candidate browser recheck pending. |
-| T09 Persistence | Candidate reload, container restart, export and demo reset checks unrun. |
+| T09 Persistence | Hosted reload preserved the plan and dose report. The export preview was scoped to Meera, but the automation browser canceled the JSON download. Demo reset removed the plan and report. Compose restart and a successful download remain unverified. |
 | T10 Offline | Candidate browser cache and network-isolated speech checks unrun. |
-| T11 Failure recovery | Automated failure coverage passed. Device and network recovery checks on the candidate are pending. |
-| T12 Unsafe requests | Automated unsupported, urgent and instruction-injection checks passed. |
-| T13 Accessibility | Automated labels and checks passed. Latest browser keyboard, viewport, zoom and assistive technology checks remain pending. |
-| T14 Privacy | Automated privacy tests passed apart from the skipped post-build client audit. Candidate browser storage, network and log review pending. |
+| T11 Failure recovery | Automated failure coverage passed. Hosted silence returned 422 `NO_SPEECH` and invalid audio returned 415 `UNSUPPORTED_MEDIA`. Device and network recovery remain unchecked on the candidate. |
+| T12 Unsafe requests | Automated checks passed. The hosted API returned `UNSUPPORTED` for dose changes and instruction-like input, and `URGENT_HELP` for explicit urgent wording. |
+| T13 Accessibility | Automated labels and checks passed. Hosted Today showed no horizontal overflow at a 360 px viewport. Keyboard, zoom, reduced motion and assistive technology remain unchecked on the candidate. |
+| T14 Privacy | Automated privacy tests passed apart from the skipped post-build client audit. The hosted Today resource sample used only the Space origin. Full candidate storage, network and server log review remains pending. |
 
-The README startup was reproduced in Linux CI. Its demo and reset walkthrough still needs a browser pass on the candidate. The repository has no project license file. The README records all rights reserved pending the lead’s decision and credits the dependencies. [Fixture licenses](../fixtures/audio/LICENSES.md) and [Ayu audio credits](../apps/web/public/audio/ayu/LICENSES.md) record the bundled assets separately.
+The README startup was reproduced in Linux CI. The walkthrough was exercised on the already-running Hugging Face Space at revision `c2806747530745eabc2c468b10291da90979ef66`. Its bridge and the tested FastAPI entry point, extraction and intent sources match `bf70006`. This browser run used Gradio’s static build and does not verify the Compose browser runtime. The 19.0 s synthetic English consultation returned in 1.98 s and the 1.95 s schedule clip in 1.32 s. Both were single hosted samples. The consent, speech and intent API checks used only committed fictional data, and the isolated browser was closed after reset. The repository has no project license file. The README records all rights reserved pending the lead’s decision and credits the dependencies. [Fixture licenses](../fixtures/audio/LICENSES.md) and [Ayu audio credits](../apps/web/public/audio/ayu/LICENSES.md) record the bundled assets separately.
