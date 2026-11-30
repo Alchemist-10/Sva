@@ -32,6 +32,14 @@ export function checkQuestion(raw: string): { ok: true; text: string } | { ok: f
 // A spoken command becomes one line of text; it then runs the same steps as typing.
 export const commandText = (t: { segments: { text: string }[] }) => t.segments.map((s) => s.text).join(" ");
 
+// A typed question is what the box shows when Ask is pressed. The element's own value wins over
+// React state, which can lag after a paste into a box the voice result had filled (#32).
+export const typedQuestion = (field: { value: string } | null, state: string) => (field ? field.value : state).trim();
+
+// A voice result fills and asks only if the box was not edited after Speak; a typed or pasted
+// question replaces the spoken one, so a late transcript never overwrites it (#32).
+export const voiceQuestion = (heard: string, editedSinceSpeak: boolean): string | null => (editedSinceSpeak ? null : heard);
+
 export async function askAyu(raw: string, locale: LocaleCode, sessionId: string, signal: AbortSignal, deps: AskDeps): Promise<Asked> {
   const checked = checkQuestion(raw);
   if (!checked.ok) return { kind: "invalid", reason: checked.reason };

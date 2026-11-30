@@ -46,8 +46,10 @@ const TODAY = [
   /\btoday('s)?\b.*\b(medicines?|medications?|tablets?|pills?|doses?|schedule|plan)\b/,
   /\b(medicines?|medications?|tablets?|pills?|doses?|schedule|plan)\b.*\btoday\b/,
 ];
+// The older spellings with ു (ഇന്നു, മരുന്നു, also with a trailing ്) are approved by @nidheerakesh on 2026-11-30 (#32).
 const TODAY_NATIVE: [string, string[]][] = [
-  ["ഇന്ന്", ["മരുന്ന്", "ഗുളിക", "കഴിക്കേണ്ട"]],
+  ["ഇന്ന്", ["മരുന്ന്", "മരുന്നു", "ഗുളിക", "കഴിക്കേണ്ട"]],
+  ["ഇന്നു", ["മരുന്ന്", "മരുന്നു", "ഗുളിക", "കഴിക്കേണ്ട"]],
   ["innu", ["marunnu", "gulika", "kazhikkenda"]],
   ["आज", ["दवा", "दवाई", "गोली", "खुराक", "लेनी"]],
   ["aaj", ["dawa", "dava", "dawai", "goli", "leni"]],

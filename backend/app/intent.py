@@ -95,7 +95,9 @@ TODAY = [
     r"\btoday('s)?\b.*\b(medicines?|medications?|tablets?|pills?|doses?|schedule|plan)\b",
     r"\b(medicines?|medications?|tablets?|pills?|doses?|schedule|plan)\b.*\btoday\b",
 ]
-TODAY_NATIVE = [("ഇന്ന്", ("മരുന്ന്", "ഗുളിക", "കഴിക്കേണ്ട")), ("innu", ("marunnu", "gulika", "kazhikkenda")),
+# The older spellings with ു (ഇന്നു, മരുന്നു, also with a trailing ്) are approved by @nidheerakesh on 2026-11-30 (#32).
+TODAY_NATIVE = [("ഇന്ന്", ("മരുന്ന്", "മരുന്നു", "ഗുളിക", "കഴിക്കേണ്ട")), ("innu", ("marunnu", "gulika", "kazhikkenda")),
+                ("ഇന്നു", ("മരുന്ന്", "മരുന്നു", "ഗുളിക", "കഴിക്കേണ്ട")),
                 ("आज", ("दवा", "दवाई", "गोली", "खुराक", "लेनी")), ("aaj", ("dawa", "dava", "dawai", "goli", "leni"))]
 
 # "What did the doctor say?" (#20). Malayalam and Hindi phrasings are approved by @nidheerakesh on 2026-11-30.
