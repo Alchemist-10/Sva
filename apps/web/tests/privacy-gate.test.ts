@@ -169,7 +169,6 @@ const HOST_ALLOWLIST: Record<string, string> = {
   "json-schema.org": "zod JSON Schema $schema identifiers",
   a: "core-js URL feature-detection with a dummy base",
   x: "URL parsing with a dummy base",
-  f: "Next.js router dummy base (webpack build) for new URL()",
   n: "Next.js server-side dummy base for new URL()",
 };
 const STATIC = join(WEB, ".next/static");
