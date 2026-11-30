@@ -86,7 +86,6 @@ def test_transcript_contract_and_hint_not_reported_as_detection(service):
 @pytest.mark.parametrize(("overrides", "status", "code"), [
     ({"participantAttestation": False}, 403, "CONSENT_REQUIRED"),
     ({"processing": "cloud"}, 403, "CONSENT_REQUIRED"),
-    ({"processing": "cloud", "externalProcessingConsent": True}, 503, "PROVIDER_UNAVAILABLE"),
     ({"unexpected": "not-a-wire-field"}, 400, "INVALID_INPUT"),
 ])
 def test_metadata_failures(service, overrides, status, code):

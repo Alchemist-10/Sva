@@ -20,10 +20,6 @@ class Settings:
     # Base directory holding indicconformer-ml/ and indicconformer-hi/.
     indic_model_dir: str = "/models"
 
-    @property
-    def cloud_stt_available(self) -> bool:
-        return self.allow_external and bool(self.sarvam_api_key)
-
 
 def load() -> Settings:
     return Settings(

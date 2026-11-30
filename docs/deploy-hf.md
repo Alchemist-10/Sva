@@ -48,6 +48,13 @@ hf spaces wait <user>/sva --timeout 20m
 
 ## Opt-in cloud speech (Sarvam)
 
-Off by default. To enable, add `SARVAM_API_KEY` as a Space secret (Settings, Variables and secrets). The app turns on external providers only when that secret is set; it never ships a key.
+Off by default. External providers are allowed on the Space, but no key is required:
 
-Audio then leaves the Space for Sarvam only when the user turns on the separate external-processing toggle for that recording. Without the toggle, or without the secret, speech stays on the Space CPU (Whisper). Model: `saaras:v4`, mode `transcribe`. Clips are sent in 29 s chunks.
+- Server key (optional): add `SARVAM_API_KEY` as a Space secret (Settings, Variables and secrets). The Space never ships a key.
+- Own key: users can paste their own Sarvam key in Settings. It is sent per request in the `X-Sarvam-Key` header, kept in browser memory only, and never logged or echoed. It replaces the server key when present.
+
+Audio leaves the Space for Sarvam only when the user turns on the separate external-processing toggle for that recording, and a key (own or server) is available. Otherwise speech stays on the Space CPU (Whisper). Model: `saaras:v4`, mode `transcribe`. Clips are sent in 29 s chunks.
+
+If Sarvam returns 401, 402 (no credits), 403 or 429, or is unreachable, the request falls back to local Whisper and the response reports `source: "local"`. Timeouts are not retried locally.
+
+Sarvam voice (`/v1/speak`) runs only when the request carries `X-Sva-External-Consent: true` and a key. Successful Sarvam audio is marked `X-Sva-Voice: sarvam`; any Sarvam failure falls back to eSpeak, marked `X-Sva-Voice: espeak`. Model `bulbul:v4-flash`, WAV, 15 s timeout, 5 MB cap.
