@@ -39,7 +39,8 @@ export default function TodayPage() {
           <TodayNotes />
           <RecordSymptom />
           <p className="hint">
-            <Link href="/consultation">Type a transcript or open a demo consultation</Link> · <Link href="/appointments">Appointments</Link>
+            <Link href="/consultation">Type a transcript or open a demo consultation</Link> · <Link href="/appointments">Appointments</Link> ·{" "}
+            <Link href="/summary">Pre-visit summary</Link>
           </p>
         </section>
         <ProfileSection />
