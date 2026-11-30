@@ -1,0 +1,141 @@
+import { IDBFactory } from "fake-indexeddb";
+import { describe, expect, it } from "vitest";
+import { ConsultationRepository } from "../lib/db/consultations";
+import { openDb } from "../lib/db/idb";
+import { ProfileRepository } from "../lib/db/profiles";
+import { MemoryDraftStore } from "../lib/consultation/memoryStore";
+import { DraftConflict, DraftNotFound, type DraftStore } from "../lib/consultation/model";
+import { editSegment, segmentsFromText } from "../lib/consultation/segments";
+
+const A = "5f0c1c55-6a1e-4c1b-9e1a-0d3e5a7b9c01";
+const B = "5f0c1c55-6a1e-4c1b-9e1a-0d3e5a7b9c02";
+const segs = (t: string) => {
+  const r = segmentsFromText(t);
+  if (!r.ok) throw new Error(r.error);
+  return r.segments;
+};
+const input = (profileId = A) => ({
+  profileId,
+  source: "manual" as const,
+  fixtureId: null,
+  locale: "en-IN" as const,
+  segments: segs("Take one tablet after breakfast.\n\nOkay."),
+});
+
+const stores: [string, () => Promise<DraftStore>][] = [
+  ["IndexedDB (retained)", async () => new ConsultationRepository(await openDb(new IDBFactory()))],
+  ["memory (not retained)", async () => new MemoryDraftStore()],
+];
+
+describe.each(stores)("%s draft store", (_, make) => {
+  it("creates revision 1 as the original source and labels the source", async () => {
+    const s = await make();
+    const { draft, revision } = await s.create(input());
+    expect(draft.retained).toBe(s.retained);
+    expect(revision).toMatchObject({ revision: 1, source: "manual", profileId: A, locale: "en-IN" });
+    expect(revision.segments.map((x) => [x.speaker, x.attributionSource, x.startMs])).toEqual([
+      ["unknown", "none", null],
+      ["unknown", "none", null],
+    ]);
+  });
+
+  it("edits append a new revision and leave earlier ones unchanged", async () => {
+    const s = await make();
+    const { draft, revision } = await s.create(input());
+    const edited = [editSegment(revision.segments[0], "Take one tablet after breakfast daily.", "doctor"), revision.segments[1]];
+    const r2 = await s.addRevision(A, draft.id, 1, edited);
+    expect(r2.revision).toBe(2);
+    expect(r2.segments[0]).toMatchObject({ speaker: "doctor", attributionSource: "user_labeled", id: revision.segments[0].id });
+    const all = await s.revisions(A, draft.id);
+    expect(all.map((r) => r.revision)).toEqual([1, 2]);
+    expect(all[0]).toEqual(revision);
+    expect((await s.list(A))[0].latestRevision).toBe(2);
+  });
+
+  it("rejects a stale edit instead of overwriting", async () => {
+    const s = await make();
+    const { draft, revision } = await s.create(input());
+    await s.addRevision(A, draft.id, 1, revision.segments);
+    await expect(s.addRevision(A, draft.id, 1, revision.segments)).rejects.toBeInstanceOf(DraftConflict);
+    expect((await s.revisions(A, draft.id)).length).toBe(2);
+  });
+
+  it("is profile-scoped", async () => {
+    const s = await make();
+    const { draft, revision } = await s.create(input(A));
+    expect(await s.list(B)).toEqual([]);
+    await expect(s.revisions(B, draft.id)).rejects.toBeInstanceOf(DraftNotFound);
+    await expect(s.addRevision(B, draft.id, 1, revision.segments)).rejects.toBeInstanceOf(DraftNotFound);
+    await expect(s.discard(B, draft.id)).rejects.toBeInstanceOf(DraftNotFound);
+  });
+
+  it("cancel discards the draft and all its revisions", async () => {
+    const s = await make();
+    const { draft, revision } = await s.create(input());
+    await s.addRevision(A, draft.id, 1, revision.segments);
+    await s.discard(A, draft.id);
+    expect(await s.list(A)).toEqual([]);
+    await expect(s.revisions(A, draft.id)).rejects.toBeInstanceOf(DraftNotFound);
+  });
+
+  it("rejects empty segments via the contract", async () => {
+    const s = await make();
+    const { draft, revision } = await s.create(input());
+    await expect(s.addRevision(A, draft.id, 1, [{ ...revision.segments[0], text: "" }])).rejects.toThrow();
+  });
+});
+
+describe("retention scope", () => {
+  it("retained drafts survive a reload; session-only drafts do not", async () => {
+    const f = new IDBFactory();
+    const db1 = await openDb(f);
+    const kept = new ConsultationRepository(db1);
+    const { draft } = await kept.create(input());
+    const memory = new MemoryDraftStore();
+    await memory.create(input());
+    db1.close();
+
+    const reloaded = new ConsultationRepository(await openDb(f));
+    expect((await reloaded.list(A)).map((d) => d.id)).toEqual([draft.id]);
+    expect(await new MemoryDraftStore().list(A)).toEqual([]);
+  });
+
+  it("a retained draft records its retain consent and discard removes it", async () => {
+    const db = await openDb(new IDBFactory());
+    const repo = new ConsultationRepository(db);
+    const { draft } = await repo.create(input());
+    const count = (store: string) =>
+      new Promise<number>((res) => {
+        const r = db.transaction(store).objectStore(store).count();
+        r.onsuccess = () => res(r.result);
+      });
+    const consent = await new Promise<Record<string, unknown>>((res) => {
+      const r = db.transaction("consents").objectStore("consents").get(draft.consentId!);
+      r.onsuccess = () => res(r.result);
+    });
+    expect(consent).toMatchObject({ scope: "retain", consultationId: draft.id, revokedAt: null });
+    await repo.discard(A, draft.id);
+    expect([await count("consultations"), await count("transcriptRevisions"), await count("consents")]).toEqual([0, 0, 0]);
+  });
+
+  it("upgrading a v1 database keeps existing profiles", async () => {
+    const f = new IDBFactory();
+    await new Promise<void>((resolve) => {
+      const r = f.open("sva", 1);
+      r.onupgradeneeded = () => {
+        r.result.createObjectStore("profiles", { keyPath: "id" });
+        r.result.createObjectStore("meta", { keyPath: "key" });
+      };
+      r.onsuccess = () => {
+        r.result.close();
+        resolve();
+      };
+    });
+    const db1 = await openDb(f);
+    await new ProfileRepository(db1).seedDemo();
+    db1.close();
+    const db2 = await openDb(f);
+    expect((await new ProfileRepository(db2).list()).length).toBe(2);
+    expect([...db2.objectStoreNames].sort()).toEqual(["consents", "consultations", "meta", "profiles", "transcriptRevisions"]);
+  });
+});

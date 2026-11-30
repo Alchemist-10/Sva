@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
+import { ConsultationRepository } from "@/lib/db/consultations";
 import { openDb } from "@/lib/db/idb";
 import { type LocaleCode, type Profile, ProfileRepository } from "@/lib/db/profiles";
 import { type Session, SessionManager } from "@/lib/session/session";
@@ -13,6 +14,7 @@ type ProfileState = {
   active: Profile | null;
   error: string | null;
   session: SessionManager;
+  consultations: ConsultationRepository | null;
   openDemo: () => Promise<void>;
   switchProfile: (id: string) => Promise<void>;
   setLocale: (locale: LocaleCode) => Promise<void>;
@@ -22,15 +24,17 @@ const Ctx = createContext<ProfileState | null>(null);
 
 const SAVE_FAILED = "Couldn't save this change. Nothing else was changed.";
 
-async function load(): Promise<{ repo: ProfileRepository; profiles: Profile[]; active: Profile | null }> {
-  const repo = new ProfileRepository(await openDb());
+async function load() {
+  const db = await openDb();
+  const repo = new ProfileRepository(db);
   const [profiles, active] = await Promise.all([repo.list(), repo.getActive()]);
-  return { repo, profiles, active };
+  return { repo, consultations: new ConsultationRepository(db), profiles, active };
 }
 
 export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const [session] = useState(() => new SessionManager(null));
   const [repo, setRepo] = useState<ProfileRepository | null>(null);
+  const [consultations, setConsultations] = useState<ConsultationRepository | null>(null);
   const [status, setStatus] = useState<Status>("loading");
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [active, setActive] = useState<Profile | null>(null);
@@ -42,6 +46,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       (r) => {
         if (!live) return;
         setRepo(r.repo);
+        setConsultations(r.consultations);
         setProfiles(r.profiles);
         setActive(r.active);
         session.switchTo(r.active?.id ?? null);
@@ -74,6 +79,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     active,
     error,
     session,
+    consultations,
     openDemo: () =>
       run(async (r) => {
         const list = await r.seedDemo();
