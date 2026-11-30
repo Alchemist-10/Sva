@@ -8,7 +8,9 @@ Next.js App Router client for Sva. Root `AGENTS.md` (sections 3, 4, 6.2), `SPEC.
 - POST routes added later (#8, #9) must use `readBoundedBody` (same-origin, byte cap, binary-safe) before forwarding.
 - Status shown to the user comes from the real `/api/health` result. Do not show "ready", "local processing" or voice actions as available unless the contract says so.
 - Styling: tokens in `app/globals.css` from `DESIGN.md` §4. No remote fonts, CDNs, gradients or template dashboards. System font stack only.
-- No health data in `localStorage`, URLs, titles or logs. Domain persistence (IndexedDB) belongs to `lib/db` and `lib/domain` when those issues land.
+- No health data in `localStorage`, URLs, titles or logs. Domain persistence (IndexedDB) belongs to `lib/db` (see `lib/db/AGENTS.md`) and `lib/domain` when that lands.
+- Profiles: `components/ProfileProvider.tsx` owns the repository and the `SessionManager`. Read them with `useProfiles()`; do not open the database again in components.
+- Session invalidation (`lib/session/session.ts`): any voice, transcription, review or Ayu work takes `useSession()` (or `session.current()`), passes `session.signal` to `fetch`/`MediaRecorder` teardown, and wraps async results in `session.guard(s, work)` or checks `isCurrent(s)` before applying them. Switching or clearing the profile aborts the old signal, so results from another profile are dropped, never shown or saved.
 - Keep `eslint-config-next` rules passing; `react-hooks/set-state-in-effect` is enforced, so set state in promise callbacks or event handlers, not synchronously in effects.
 
 ## Commands

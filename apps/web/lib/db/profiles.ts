@@ -1,0 +1,133 @@
+import { Locale } from "@sva/contracts";
+import { z } from "zod";
+import { request, transact } from "./idb";
+
+export const PROFILE_SCHEMA_VERSION = 1;
+export const DEFAULT_TIMEZONE = "Asia/Kolkata";
+const ACTIVE_KEY = "activeProfileId";
+
+const isTimezone = (tz: string): boolean => {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: tz });
+    return /^(UTC|[A-Za-z]+(\/[A-Za-z0-9_+-]+)+)$/.test(tz);
+  } catch {
+    return false;
+  }
+};
+
+export const Profile = z.strictObject({
+  id: z.string().uuid(),
+  displayName: z.string().trim().min(1).max(60),
+  relation: z.string().trim().min(1).max(40),
+  locale: Locale,
+  timezone: z.string().refine(isTimezone, "unknown IANA timezone"),
+  synthetic: z.literal(true),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  schemaVersion: z.literal(PROFILE_SCHEMA_VERSION),
+});
+export type Profile = z.infer<typeof Profile>;
+export type LocaleCode = z.infer<typeof Locale>;
+
+export const NewProfile = Profile.pick({ displayName: true, relation: true, locale: true, timezone: true });
+export type NewProfile = z.infer<typeof NewProfile>;
+
+// Fixed ids keep the explicit demo seed idempotent across double clicks and reloads.
+export const DEMO_PROFILES: readonly (NewProfile & { id: string })[] = [
+  { id: "5f0c1c55-6a1e-4c1b-9e1a-0d3e5a7b9c01", displayName: "Meera", relation: "Mother (fictional)", locale: "ml-IN", timezone: DEFAULT_TIMEZONE },
+  { id: "5f0c1c55-6a1e-4c1b-9e1a-0d3e5a7b9c02", displayName: "Arjun", relation: "Self (fictional)", locale: "en-IN", timezone: DEFAULT_TIMEZONE },
+];
+
+export class ProfileNotFound extends Error {
+  constructor() {
+    super("Profile not found");
+    this.name = "ProfileNotFound";
+  }
+}
+
+type Meta = { key: string; value: string | null };
+
+export class ProfileRepository {
+  constructor(
+    private readonly db: IDBDatabase,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
+
+  async list(): Promise<Profile[]> {
+    const rows = await transact(this.db, ["profiles"], "readonly", (t) =>
+      request(t.objectStore("profiles").getAll() as IDBRequest<unknown[]>),
+    );
+    return rows
+      .map((r) => Profile.safeParse(r))
+      .flatMap((r) => (r.success ? [r.data] : []))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  }
+
+  async get(id: string): Promise<Profile | null> {
+    const row = await transact(this.db, ["profiles"], "readonly", (t) => request(t.objectStore("profiles").get(id)));
+    const p = Profile.safeParse(row);
+    return p.success ? p.data : null;
+  }
+
+  async create(input: NewProfile, id: string = crypto.randomUUID()): Promise<Profile> {
+    const ts = this.now().toISOString();
+    const p = Profile.parse({ ...NewProfile.parse(input), id, synthetic: true, createdAt: ts, updatedAt: ts, schemaVersion: PROFILE_SCHEMA_VERSION });
+    await transact(this.db, ["profiles"], "readwrite", (t) => request(t.objectStore("profiles").add(p)));
+    return p;
+  }
+
+  async seedDemo(): Promise<Profile[]> {
+    const base = this.now().getTime();
+    await transact(this.db, ["profiles"], "readwrite", async (t) => {
+      const store = t.objectStore("profiles");
+      for (const [i, d] of DEMO_PROFILES.entries()) {
+        if (await request(store.get(d.id))) continue;
+        const ts = new Date(base + i).toISOString();
+        await request(store.add(Profile.parse({ ...d, synthetic: true, createdAt: ts, updatedAt: ts, schemaVersion: PROFILE_SCHEMA_VERSION })));
+      }
+    });
+    return this.list();
+  }
+
+  private async patch(id: string, change: Partial<Pick<Profile, "locale" | "timezone">>): Promise<Profile> {
+    return transact(this.db, ["profiles"], "readwrite", async (t) => {
+      const store = t.objectStore("profiles");
+      const cur = Profile.safeParse(await request(store.get(id)));
+      if (!cur.success) throw new ProfileNotFound();
+      const next = Profile.parse({ ...cur.data, ...change, updatedAt: this.now().toISOString() });
+      await request(store.put(next));
+      return next;
+    });
+  }
+
+  async setLocale(id: string, locale: LocaleCode): Promise<Profile> {
+    return this.patch(id, { locale: Locale.parse(locale) });
+  }
+
+  async setTimezone(id: string, timezone: string): Promise<Profile> {
+    return this.patch(id, { timezone });
+  }
+
+  // Active id and existence check share one transaction so a deleted profile cannot become active.
+  async setActive(id: string | null): Promise<Profile | null> {
+    return transact(this.db, ["profiles", "meta"], "readwrite", async (t) => {
+      let p: Profile | null = null;
+      if (id !== null) {
+        const r = Profile.safeParse(await request(t.objectStore("profiles").get(id)));
+        if (!r.success) throw new ProfileNotFound();
+        p = r.data;
+      }
+      await request(t.objectStore("meta").put({ key: ACTIVE_KEY, value: id } satisfies Meta));
+      return p;
+    });
+  }
+
+  async getActive(): Promise<Profile | null> {
+    return transact(this.db, ["profiles", "meta"], "readonly", async (t) => {
+      const m = (await request(t.objectStore("meta").get(ACTIVE_KEY))) as Meta | undefined;
+      if (!m?.value) return null;
+      const r = Profile.safeParse(await request(t.objectStore("profiles").get(m.value)));
+      return r.success ? r.data : null;
+    });
+  }
+}
