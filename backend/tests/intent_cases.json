@@ -1,5 +1,5 @@
 {
-  "why": "Shared phrase cases for the bounded intent rules. backend/tests/test_intent.py and apps/web/tests/ayu.test.ts both run every case, so the API rules and the offline client subset agree. Malayalam and Hindi phrasings (#19 queries, #20 consultation) are approved by @nidheerakesh on 2026-11-30. Symptom, reading and dose-taken statements (#73) are pending review by @nidheerakesh.",
+  "why": "Shared phrase cases for the bounded intent rules. backend/tests/test_intent.py and apps/web/tests/ayu.test.ts both run every case, so the API rules and the offline client subset agree. Malayalam and Hindi phrasings (#19 queries, #20 consultation) are approved by @nidheerakesh on 2026-11-30. Symptom, reading and dose-taken statements (#73) are pending review by @nidheerakesh. Short urgent phrasings and their near-miss negatives (#75, docs/urgent-phrases-review.md) are approved by @nidheerakesh on 2026-11-30.",
   "cases": [
     { "text": "What is due today?", "intent": "QUERY_TODAY" },
     { "text": "ഇന്ന് എന്റെ മരുന്നുകൾ എന്തൊക്കെയാണ്?", "intent": "QUERY_TODAY" },
@@ -119,6 +119,24 @@
     { "text": "I have a question about today's medicines", "intent": "QUERY_TODAY" },
     { "text": "I have a painting class", "intent": "UNSUPPORTED", "reason": "unrecognized", "clarification": "REPHRASE" },
     { "text": "I am sick of this", "intent": "UNSUPPORTED", "reason": "unrecognized", "clarification": "REPHRASE" },
-    { "text": "My BP tablet is due at 8", "intent": "UNSUPPORTED", "reason": "unrecognized", "clarification": "REPHRASE" }
+    { "text": "My BP tablet is due at 8", "intent": "UNSUPPORTED", "reason": "unrecognized", "clarification": "REPHRASE" },
+    { "text": "सांस नहीं", "intent": "URGENT_HELP" },
+    { "text": "पापा की सांस फूल रही है", "intent": "URGENT_HELP" },
+    { "text": "saans nahi aa raha", "intent": "URGENT_HELP" },
+    { "text": "seene me dard ho raha hai", "intent": "URGENT_HELP" },
+    { "text": "chest mein dard hai", "intent": "URGENT_HELP" },
+    { "text": "पापा होश में नहीं हैं", "intent": "URGENT_HELP" },
+    { "text": "ശ്വാസം മുട്ടുന്നു", "intent": "URGENT_HELP" },
+    { "text": "അമ്മയ്ക്ക് ശ്വാസതടസം", "intent": "URGENT_HELP" },
+    { "text": "അച്ഛൻ ബോധം കെട്ടു വീണു", "intent": "URGENT_HELP" },
+    { "text": "നെഞ്ചിന് വേദന", "intent": "URGENT_HELP" },
+    { "text": "I am short of breath", "intent": "URGENT_HELP" },
+    { "text": "My chest hurts", "intent": "URGENT_HELP" },
+    { "text": "सास नहीं आई आज", "intent": "UNSUPPORTED", "reason": "unrecognized", "clarification": "REPHRASE" },
+    { "text": "saas nahi aayi", "intent": "UNSUPPORTED", "reason": "unrecognized", "clarification": "REPHRASE" },
+    { "text": "सांस की दवा कब लेनी है?", "intent": "UNSUPPORTED", "reason": "unrecognized", "clarification": "REPHRASE" },
+    { "text": "ശ്വാസംമുട്ടലിന്റെ മരുന്ന് എപ്പോഴാണ്?", "intent": "UNSUPPORTED", "reason": "unrecognized", "clarification": "REPHRASE" },
+    { "text": "When is my chest X-ray?", "intent": "UNSUPPORTED", "reason": "unrecognized", "clarification": "REPHRASE" },
+    { "text": "breathing exercises today", "intent": "UNSUPPORTED", "reason": "unrecognized", "clarification": "REPHRASE" }
   ]
 }
