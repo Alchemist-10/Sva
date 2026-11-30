@@ -3,20 +3,24 @@
 import { useCallback, useEffect, useState } from "react";
 import { ReportRejected } from "@/lib/db/doses";
 import type { MedicationPlan } from "@/lib/db/plans";
+import { SnoozeRejected, type SnoozeMinutes } from "@/lib/db/snoozes";
 import { fmtDateLong } from "@/lib/plan/dates";
 import { fmtMeal, fmtQty } from "@/lib/plan/format";
-import { DUE_WINDOW_MIN, type DoseState, type Occurrence, todaysOccurrences } from "@/lib/plan/occurrences";
+import { DUE_WINDOW_MIN, type DoseSnooze, type DoseState, localTimeIn, type Occurrence, todaysOccurrences } from "@/lib/plan/occurrences";
+import { snoozeChoices, snoozeEnd } from "@/lib/plan/snooze";
 import { useProfiles } from "./ProfileProvider";
 
 const STATE: Record<DoseState, { label: string; cls: string }> = {
   upcoming: { label: "Upcoming", cls: "state-off" },
   due: { label: "Due now", cls: "state-pending" },
+  snoozed: { label: "Snoozed", cls: "state-off" },
   not_reported: { label: "Not reported", cls: "state-off" },
   taken: { label: "Reported taken", cls: "state-ready" },
   skipped: { label: "Reported skipped", cls: "state-off" },
 };
 
 const TICK_MS = 30_000;
+const SNOOZE_LABEL: Record<SnoozeMinutes, string> = { 15: "15 min", 30: "30 min", 60: "1 hour" };
 
 // Recomputes on open, when the page returns to the foreground, and every 30 s
 // while visible. Nothing runs while the app is closed (SPEC ADR-007).
@@ -36,7 +40,7 @@ function useForegroundClock() {
   return now;
 }
 
-type Data = { profileId: string; plans: MedicationPlan[]; reports: Awaited<ReturnType<NonNullable<ReturnType<typeof useProfiles>["doses"]>["reports"]>>; prefs: Record<string, string> };
+type Data = { profileId: string; plans: MedicationPlan[]; reports: Awaited<ReturnType<NonNullable<ReturnType<typeof useProfiles>["doses"]>["reports"]>>; prefs: Record<string, string>; snoozes: DoseSnooze[] };
 
 export function TodayDoses() {
   const { active, plans, doses } = useProfiles();
@@ -47,19 +51,22 @@ export function TodayDoses() {
   // Inline report preview for one occurrence; nothing is written until "Save report".
   const [reporting, setReporting] = useState<{ id: string; status: "taken" | "skipped" | null } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Inline snooze preview for one occurrence; the choice fixes `previewedAt`, nothing is written until "Save snooze".
+  const [snoozing, setSnoozing] = useState<{ id: string; minutes: SnoozeMinutes | null; previewedAt: Date | null } | null>(null);
   // A profile switch closes any open preview or editor so it cannot reappear for another profile.
   const [shownFor, setShownFor] = useState(active?.id);
   if (shownFor !== active?.id) {
     setShownFor(active?.id);
     setReporting(null);
+    setSnoozing(null);
     setEditing(null);
     setNotice(null);
   }
 
   const load = useCallback(async () => {
     if (!plans || !doses || !active) return null;
-    const [p, r, prefs] = await Promise.all([plans.listActive(active.id), doses.reports(active.id), doses.reminderPrefs(active.id)]);
-    return { profileId: active.id, plans: p, reports: r, prefs };
+    const [p, r, prefs, snoozes] = await Promise.all([plans.listActive(active.id), doses.reports(active.id), doses.reminderPrefs(active.id), doses.snoozes(active.id)]);
+    return { profileId: active.id, plans: p, reports: r, prefs, snoozes };
   }, [plans, doses, active]);
 
   // Reload stored data whenever the clock ticks (open, foreground, timer).
@@ -73,7 +80,8 @@ export function TodayDoses() {
 
   if (!active || !data || data.profileId !== active.id || data.plans.length === 0) return null;
   const byId = new Map(data.plans.map((p) => [p.id, p]));
-  const occ = todaysOccurrences(data.plans, data.reports, data.prefs, now, active.timezone);
+  const occ = todaysOccurrences(data.plans, data.reports, data.prefs, now, active.timezone, data.snoozes);
+  const clock = (iso: string) => localTimeIn(new Date(iso), active.timezone);
 
   const save = async (o: Occurrence, time: string) => {
     if (!doses) return;
@@ -103,6 +111,33 @@ export function TodayDoses() {
     if (d) setData(d);
   };
 
+  const saveSnooze = async (o: Occurrence, minutes: SnoozeMinutes, previewedAt: Date) => {
+    if (!doses) return;
+    setNotice(null);
+    const until = snoozeEnd(previewedAt, minutes);
+    try {
+      const r = await doses.snooze({ activeProfileId: active.id, occurrenceId: o.id, minutes, until, previewedAt, now: new Date() });
+      setError(null);
+      setNotice(r.created ? `Snoozed until ${clock(r.snooze.until)} today. The doctor's timing is unchanged.` : `Already snoozed until ${clock(r.snooze.until)}. Nothing was changed.`);
+    } catch (e) {
+      const reason = e instanceof SnoozeRejected ? e.reason : null;
+      setError(
+        reason === "preview expired" || reason === "snooze time does not match the preview"
+          ? "That preview is out of date. Open Snooze again to see the new time. Nothing was saved."
+          : reason === "snooze ends after midnight"
+            ? "A snooze must end before midnight. Nothing was saved."
+            : reason === "dose is already reported"
+              ? "This dose is already reported. Nothing was saved."
+              : reason
+                ? "This dose is no longer in today's schedule for this profile. Nothing was saved."
+                : "Couldn't save the snooze. Nothing was saved.",
+      );
+    }
+    setSnoozing(null);
+    const d = await load().catch(() => null);
+    if (d) setData(d);
+  };
+
   const when = (o: Occurrence) => (o.medicalTime ? `At ${o.medicalTime} (from the prescription)` : fmtMeal(o.mealTiming));
 
   return (
@@ -121,7 +156,9 @@ export function TodayDoses() {
                   {p.nameRaw}
                   {p.strength ? ` ${fmtQty(p.strength)}` : ""} · {fmtQty(p.dose)}
                 </span>
-                <span className={`state ${STATE[o.state].cls}`}>{STATE[o.state].label}</span>
+                <span className={`state ${STATE[o.state].cls}`}>
+                  {o.state === "snoozed" && o.snoozedUntil ? `Snoozed until ${clock(o.snoozedUntil)}` : STATE[o.state].label}
+                </span>
                 <span className="row-meta">
                   {o.medicalTime ? `At ${o.medicalTime} (from the prescription)` : `${fmtMeal(o.mealTiming)} · reminder ${o.reminderTime} (${o.reminderChosen ? "your choice" : "default, change it"})`}
                 </span>
@@ -146,6 +183,76 @@ export function TodayDoses() {
                     <span className="row-meta">
                       <button type="button" className="link-button" onClick={() => setEditing({ key, time: o.reminderTime })} aria-label={`Change reminder time for ${p.nameRaw}`}>
                         Change reminder time
+                      </button>
+                    </span>
+                  ))}
+                {(o.state === "due" || o.state === "upcoming" || o.state === "snoozed") &&
+                  (snoozing?.id === o.id ? (
+                    <div className="report-preview" role="group" aria-label={`Snooze the reminder for ${p.nameRaw}`}>
+                      <p className="row-meta">Snooze moves only this reminder. The doctor&apos;s timing stays the same.</p>
+                      <dl className="receipt-fields">
+                        <div className="receipt-field">
+                          <dt>Medicine</dt>
+                          <dd>
+                            {p.nameRaw}
+                            {p.strength ? ` ${fmtQty(p.strength)}` : ""} · {fmtQty(p.dose)}
+                          </dd>
+                        </div>
+                        <div className="receipt-field">
+                          <dt>Medical timing</dt>
+                          <dd>{when(o)}</dd>
+                        </div>
+                      </dl>
+                      {snoozeChoices(now, active.timezone).length === 0 ? (
+                        <p className="row-meta">No snooze fits before midnight.</p>
+                      ) : (
+                        <fieldset className="field">
+                          <legend className="field-label">Remind me again in</legend>
+                          {snoozeChoices(now, active.timezone).map((m) => (
+                            <label key={m} className="choice">
+                              <input
+                                type="radio"
+                                name={`snooze-${o.id}`}
+                                checked={snoozing.minutes === m}
+                                onChange={() => setSnoozing({ id: o.id, minutes: m, previewedAt: new Date() })}
+                              />{" "}
+                              {SNOOZE_LABEL[m]}
+                            </label>
+                          ))}
+                        </fieldset>
+                      )}
+                      {snoozing.minutes && snoozing.previewedAt && (
+                        <p className="row-meta" role="status">
+                          New reminder time: {clock(snoozeEnd(snoozing.previewedAt, snoozing.minutes))} today
+                        </p>
+                      )}
+                      <span className="inline">
+                        <button
+                          type="button"
+                          className="button button-primary"
+                          disabled={!snoozing.minutes || !snoozing.previewedAt}
+                          onClick={() => snoozing.minutes && snoozing.previewedAt && void saveSnooze(o, snoozing.minutes, snoozing.previewedAt)}
+                        >
+                          Save snooze
+                        </button>
+                        <button type="button" className="link-button" onClick={() => setSnoozing(null)}>
+                          Cancel
+                        </button>
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="row-meta">
+                      <button
+                        type="button"
+                        className="link-button"
+                        onClick={() => {
+                          setNotice(null);
+                          setReporting(null);
+                          setSnoozing({ id: o.id, minutes: null, previewedAt: null });
+                        }}
+                        aria-label={`Snooze the reminder for ${p.nameRaw}, ${when(o)}`}
+                      >
+                        Snooze
                       </button>
                     </span>
                   ))}
@@ -200,6 +307,7 @@ export function TodayDoses() {
                         className="link-button"
                         onClick={() => {
                           setNotice(null);
+                          setSnoozing(null);
                           setReporting({ id: o.id, status: null });
                         }}
                         aria-label={`Report this dose of ${p.nameRaw}, ${when(o)}`}
@@ -225,7 +333,7 @@ export function TodayDoses() {
       )}
       <p className="hint">
         A dose shows as due for {DUE_WINDOW_MIN / 60} hours after its time. Reminders only appear while Sva is open; they are not alarms. A reminder time
-        never changes the doctor&apos;s instruction. Reports are self-reported and kept only on this device.
+        or snooze never changes the doctor&apos;s instruction. Reports are self-reported and kept only on this device.
       </p>
     </>
   );
