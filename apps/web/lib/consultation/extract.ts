@@ -5,6 +5,7 @@
 import { type Evidence, evidenceProblem, ExtractRequest, ExtractResponse, proposalEvidence, type TranscriptRevision } from "@sva/contracts";
 import type { z } from "zod";
 import { localDateIn } from "@/lib/plan/dates";
+import { emptyFuForm, type FollowUpProposal, type FuField, type FuForm } from "@/lib/plan/followup";
 import { EMPTY_FORM, type MedField, type MedForm, type MedicationProposal } from "@/lib/plan/medication";
 
 export type Suggestion = {
@@ -15,6 +16,9 @@ export type Suggestion = {
 };
 // skipped: 1-based paragraph numbers with words the rules did not use (UNSUPPORTED_PHRASE), e.g. text addressed to the app.
 export type Checked = { suggestions: Suggestion[]; dropped: number; skipped: number[] };
+// Follow-up suggestions (#72) fill the calendar-date form: the extractor already counted from the consultation date.
+export type FuSuggestion = { id: string; form: FuForm; evidence: Partial<Record<FuField, Evidence>>; ambiguous: { field: FuField; quote: string }[] };
+export type FuChecked = { suggestions: FuSuggestion[]; dropped: number; skipped: number[] };
 
 export class ExtractUnavailable extends Error {
   constructor(message: string) {
@@ -58,22 +62,54 @@ export function prefill(p: MedicationProposal): Suggestion {
   return { id: p.id, form, evidence, ambiguous };
 }
 
-// Throws if the reply breaks the contract; drops candidates with stale or mismatched evidence.
-export function checkResponse(t: TranscriptRevision, json: unknown): Checked {
+export function prefillFollowUp(p: FollowUpProposal, consultationDate: string): FuSuggestion {
+  const form: FuForm = { ...emptyFuForm(consultationDate), mode: "exact" };
+  const evidence: Partial<Record<FuField, Evidence>> = {};
+  const ambiguous: FuSuggestion["ambiguous"] = [];
+  for (const k of ["date", "time", "facility"] as const) {
+    const f = p[k];
+    if (f.status === "ambiguous" && f.evidence) ambiguous.push({ field: k, quote: f.evidence.quote });
+    if (f.status === "present" && f.evidence) evidence[k] = f.evidence;
+  }
+  if (p.date.value) form.exactDate = p.date.value;
+  if (p.time.value) form.time = p.time.value;
+  if (p.facility.value) form.facility = p.facility.value;
+  return { id: p.id, form, evidence, ambiguous };
+}
+
+// Throws if the reply breaks the contract; keeps one kind and drops candidates with stale or mismatched evidence.
+function checked<K extends "medication" | "follow_up">(t: TranscriptRevision, json: unknown, kind: K) {
   const r = ExtractResponse.safeParse(json);
   if (!r.success) throw new ExtractUnavailable("The suggestion service sent an unexpected reply.");
   const texts = new Map(t.segments.map((s) => [s.id, s.text]));
-  const meds = r.data.candidates.filter((c): c is MedicationProposal => c.kind === "medication");
-  const ok = meds.filter((c) => r.data.revision === t.revision && proposalEvidence(c).every((e) => evidenceProblem(e, t.revision, texts) === null));
+  const all = r.data.candidates.filter((c): c is Extract<(typeof r.data.candidates)[number], { kind: K }> => c.kind === kind);
+  const ok = all.filter((c) => r.data.revision === t.revision && proposalEvidence(c).every((e) => evidenceProblem(e, t.revision, texts) === null));
   const order = new Map(t.segments.map((s, i) => [s.id, i + 1]));
   const skipped = [...new Set(r.data.warnings.flatMap((w) => (w.code === "UNSUPPORTED_PHRASE" && w.segmentId && order.has(w.segmentId) ? [order.get(w.segmentId)!] : [])))].sort((a, b) => a - b);
-  return { suggestions: ok.map(prefill), dropped: meds.length - ok.length, skipped };
+  return { ok, dropped: all.length - ok.length, skipped };
 }
 
-export async function suggestMedications(
-  t: TranscriptRevision,
-  opts: { sessionId: string; consultationAt: string; timezone: string; signal: AbortSignal },
-): Promise<Checked> {
+export function checkResponse(t: TranscriptRevision, json: unknown): Checked {
+  const { ok, dropped, skipped } = checked(t, json, "medication");
+  return { suggestions: ok.map(prefill), dropped, skipped };
+}
+
+export function checkFollowUps(t: TranscriptRevision, json: unknown, consultationDate: string): FuChecked {
+  const { ok, dropped, skipped } = checked(t, json, "follow_up");
+  return { suggestions: ok.map((p) => prefillFollowUp(p, consultationDate)), dropped, skipped };
+}
+
+type Opts = { sessionId: string; consultationAt: string; timezone: string; signal: AbortSignal };
+
+export async function suggestMedications(t: TranscriptRevision, opts: Opts): Promise<Checked> {
+  return checkResponse(t, await requestExtract(t, opts));
+}
+
+export async function suggestFollowUps(t: TranscriptRevision, opts: Opts): Promise<FuChecked> {
+  return checkFollowUps(t, await requestExtract(t, opts), localDateIn(opts.consultationAt, opts.timezone));
+}
+
+async function requestExtract(t: TranscriptRevision, opts: Opts): Promise<unknown> {
   let res: Response;
   try {
     res = await fetch("/api/extract", {
@@ -87,5 +123,5 @@ export async function suggestMedications(
     throw new ExtractUnavailable("Suggestions are unavailable right now.");
   }
   if (!res.ok) throw new ExtractUnavailable("Suggestions are unavailable right now.");
-  return checkResponse(t, await res.json().catch(() => null));
+  return res.json().catch(() => null);
 }
