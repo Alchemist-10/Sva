@@ -452,3 +452,41 @@ a.wordmark {
     grid-template-columns: 1fr;
   }
 }
+
+.segmented {
+  margin-top: 24px;
+}
+
+.date-block {
+  display: grid;
+  place-items: center;
+  min-width: 3.5rem;
+  padding: 6px 8px;
+  border: 1px solid var(--sva-rule);
+  border-radius: var(--sva-radius);
+  background: var(--sva-surface);
+  line-height: 1.1;
+}
+
+.date-block-day {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.date-block-month {
+  font-size: 14px;
+  color: var(--sva-muted);
+}
+
+.appt {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.appt > span:last-child {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}

@@ -4,6 +4,8 @@ import {
   CRITICAL_FIELDS,
   type Evidence,
   MedicationProposal,
+  type Proposal,
+  proposalEvidence,
   type TranscriptRevision,
 } from "@sva/contracts";
 import type { z } from "zod";
@@ -105,12 +107,12 @@ export function evidenceFromSelection(text: string, start: number, end: number, 
 
 // Carries evidence to a newer revision only when its paragraph text is unchanged
 // (for example after labeling speakers); otherwise the user must select it again.
-export function rebaseEvidence(
-  ev: Partial<Record<MedField, Evidence>>,
+export function rebaseEvidence<K extends string>(
+  ev: Partial<Record<K, Evidence>>,
   t: TranscriptRevision,
-): Partial<Record<MedField, Evidence>> {
-  const out: Partial<Record<MedField, Evidence>> = {};
-  for (const [k, e] of Object.entries(ev) as [MedField, Evidence][]) {
+): Partial<Record<K, Evidence>> {
+  const out: Partial<Record<K, Evidence>> = {};
+  for (const [k, e] of Object.entries(ev) as [K, Evidence][]) {
     if (e.revision === t.revision) out[k] = e;
     else {
       const seg = t.segments.find((s) => s.id === e.segmentId);
@@ -122,14 +124,14 @@ export function rebaseEvidence(
 
 export type Verification = { method: Method; verifiedAt: string; attestedFields: string[] };
 
-export function candidateRecord(
+export function candidateRecord<P extends Proposal>(
   t: TranscriptRevision,
-  p: MedicationProposal,
+  p: P,
   version: number,
   verification: Verification | null,
 ) {
   const segs = new Map(t.segments.map((s) => [s.id, s]));
-  const evSegs = MED_FIELDS.flatMap((k) => (p[k].evidence ? [segs.get(p[k].evidence!.segmentId)] : []));
+  const evSegs = proposalEvidence(p).map((e) => segs.get(e.segmentId));
   const doctor = evSegs.length > 0 && evSegs.every((s) => s?.speaker === "doctor" && s.attributionSource === "user_labeled");
   return {
     profileId: t.profileId,

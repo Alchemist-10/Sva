@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AyuWelcome } from "@/components/AyuWelcome";
+import { NextFollowUp } from "@/components/FollowUps";
 import { ProfileSection, ProfileSwitcher } from "@/components/ProfileControls";
 import { ServiceStatus } from "@/components/ServiceStatus";
 import { TodayDate } from "@/components/TodayDate";
@@ -25,8 +26,9 @@ export default function TodayPage() {
             Your care plan
           </h2>
           <TodayMedications />
+          <NextFollowUp />
           <p className="hint">
-            <Link href="/consultation">Type a transcript or open a demo consultation</Link>
+            <Link href="/consultation">Type a transcript or open a demo consultation</Link> · <Link href="/appointments">Appointments</Link>
           </p>
         </section>
         <ProfileSection />
