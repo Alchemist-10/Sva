@@ -5,7 +5,7 @@ export const LOCALE_NAMES = { "en-IN": "English", "ml-IN": "മലയാളം",
 export const LANG = { "en-IN": "en", "ml-IN": "ml", "hi-IN": "hi" } as const;
 
 export const sourceLabel = (d: Pick<ConsultationDraft, "source">) =>
-  d.source === "fixture" ? "Demo fixture (fictional script)" : d.source === "local" ? "Recording, transcribed on the local host" : "Manual entry";
+  d.source === "fixture" ? "Demo fixture (fictional script)" : d.source === "local" ? "Recording, transcribed by Sva" : "Manual entry";
 
 export const retentionLabel = (d: Pick<ConsultationDraft, "retained">) =>
   d.retained ? "Kept on this device, not encrypted" : "Not kept: discarded when you reload or leave this page";

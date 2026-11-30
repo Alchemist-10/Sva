@@ -1,6 +1,7 @@
 "use client";
 
 import type { Evidence, TranscriptRevision } from "@sva/contracts";
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock, PencilLine, Pill, Wand } from "lucide-react";
 import { useState } from "react";
 import { type Checked, ExtractUnavailable, type Suggestion, suggestMedications } from "@/lib/consultation/extract";
 import { ApplyRejected } from "@/lib/db/plans";
@@ -22,6 +23,8 @@ import {
 } from "@/lib/plan/medication";
 import { speakerLabel } from "../consultation/labels";
 import { useProfiles, useSession } from "../ProfileProvider";
+import { AyuAvatar } from "../ayu/AyuAvatar";
+import { IconInput } from "../ui/Sheet";
 import { ReadAloudButton } from "./ReadAloud";
 import { selectionIn } from "./selection";
 
@@ -41,6 +44,12 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
   const [hint, setHint] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [step, setStepRaw] = useState<1 | 2 | 3>(1);
+  // Each step starts at its own top, so the next question is in view on a phone.
+  const setStep = (n: 1 | 2 | 3) => {
+    setStepRaw(n);
+    requestAnimationFrame(() => document.getElementById("med-heading")?.scrollIntoView({ block: "start", behavior: "smooth" }));
+  };
   // Version stored for this candidate once applied; a correction saves the next version.
   const [applied, setApplied] = useState<number | null>(null);
   const [correcting, setCorrecting] = useState(false);
@@ -167,229 +176,331 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
     );
   };
 
+  const choice = <V extends string>(label: string, current: V, set: (v: V) => void, options: [V, string][]) => (
+    <div className="chip-row" role="radiogroup" aria-label={label}>
+      {options.map(([v, text]) => (
+        <button key={v || "none"} type="button" role="radio" aria-checked={current === v} className="chip" onClick={() => set(v)}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+  const STEP_NAMES = ["Medicine", "Schedule", "Verify"];
+
   return (
     <section className="section receipt" aria-labelledby="med-heading" hidden={hidden}>
       <h3 id="med-heading" className="section-heading">
         Add a medication from this transcript
       </h3>
-      <p className="hint">
-        Type what the doctor said. For each value, select the exact words in the transcript above and press Use selected words.
-        Nothing is added to the care plan until you verify it.
-      </p>
-      <div className="actions">
-        <button type="button" className="button" disabled={suggesting || !canSuggest || (applied !== null && !correcting)} onClick={() => void suggest()}>
-          {suggesting ? "Reading the transcript" : "Suggest from transcript"}
-        </button>
-        <span className="hint">{canSuggest ? "Suggestions understand English phrases only." : "Suggestions need the local voice service, which is not available right now."} You can always select the words yourself.</span>
-      </div>
-      {suggestError && (
-        <p className="notice" role="alert">
-          {suggestError} Select the words in the transcript yourself.
-        </p>
-      )}
-      {found && (
-        <div role="status">
-          {found.dropped > 0 && (
-            <p className="notice">
-              {found.dropped === 1 ? "1 suggestion was" : `${found.dropped} suggestions were`} left out because the quoted words do not match this revision of the transcript.
+      <ol className="step-tabs" aria-label="Steps">
+        {STEP_NAMES.map((name, i) => (
+          <li key={name} aria-current={step === i + 1 ? "step" : undefined} className={step > i + 1 ? "step-done" : undefined}>
+            <span className="step-num">{step > i + 1 ? <Check size={14} strokeWidth={2.5} aria-hidden="true" /> : i + 1}</span>
+            {name}
+          </li>
+        ))}
+      </ol>
+
+      {step === 1 && (
+        <>
+          <p className="hint">Type what the doctor said, then select the exact words in the transcript and press the source button under each value.</p>
+          <div className="actions">
+            <button type="button" className="button button-glass" disabled={suggesting || !canSuggest || (applied !== null && !correcting)} onClick={() => void suggest()}>
+              <Wand size={16} strokeWidth={1.75} aria-hidden="true" />
+              {suggesting ? "Reading the transcript" : "Suggest from transcript"}
+            </button>
+            <span className="hint">{canSuggest ? "English phrases only." : "Suggestions are not available right now."} You can always select the words yourself.</span>
+          </div>
+          {suggestError && (
+            <p className="notice" role="alert">
+              {suggestError} Select the words in the transcript yourself.
             </p>
           )}
-          {found.suggestions.length === 0 ? (
-            <p className="hint">No medication instruction was found. Select the words in the transcript yourself.</p>
-          ) : (
-            <p className="notice">Suggested from the transcript. Check every field.</p>
-          )}
-          {found.suggestions.length > 1 && (
-            <div className="actions">
-              {found.suggestions.map((sug, i) => (
-                <button key={sug.id} type="button" className="button" aria-pressed={filled?.id === sug.id} onClick={() => fill(sug)}>
-                  Use suggestion {i + 1}: {sug.form.name || "name not heard"}
-                </button>
-              ))}
+          {found && (
+            <div role="status">
+              {found.dropped > 0 && (
+                <p className="notice">
+                  {found.dropped === 1 ? "1 suggestion was" : `${found.dropped} suggestions were`} left out because the quoted words do not match this revision of the transcript.
+                </p>
+              )}
+              {found.suggestions.length === 0 ? (
+                <p className="hint">No medication instruction was found. Select the words in the transcript yourself.</p>
+              ) : (
+                <p className="notice">Suggested from the transcript. Check every field.</p>
+              )}
+              {found.suggestions.length > 1 && (
+                <div className="actions">
+                  {found.suggestions.map((sug, i) => (
+                    <button key={sug.id} type="button" className="button" aria-pressed={filled?.id === sug.id} onClick={() => fill(sug)}>
+                      Use suggestion {i + 1}: {sug.form.name || "name not heard"}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {found.skipped.length > 0 && (
+                <p className="notice">
+                  Some words in paragraph{found.skipped.length > 1 ? "s" : ""} {found.skipped.join(", ")} were not used for suggestions (not a supported
+                  instruction, or text addressed to the app). Read {found.skipped.length > 1 ? "them" : "it"} yourself.
+                </p>
+              )}
+              {filled && filled.ambiguous.length > 0 && (
+                <ul className="problems">
+                  {filled.ambiguous.map((a) => (
+                    <li key={a.field}>
+                      {FIELD_LABELS[a.field]} is unclear in the transcript (<q lang={lang}>{a.quote}</q>). It was left empty. Check the prescription.
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
-          {found.skipped.length > 0 && (
-            <p className="notice">
-              Some words in paragraph{found.skipped.length > 1 ? "s" : ""} {found.skipped.join(", ")} were not used for suggestions (not a supported
-              instruction, or text addressed to the app). Read {found.skipped.length > 1 ? "them" : "it"} yourself.
+          <div className="form">
+            <div className="field">
+              <label className="field-label" htmlFor="med-name">
+                Medicine name, exactly as said
+              </label>
+              <IconInput icon={<Pill size={18} strokeWidth={1.75} />}>
+                <input id="med-name" className="input" placeholder="Metformin" value={form.name} onChange={(e) => change({ name: e.target.value })} />
+              </IconInput>
+              {evidenceRow("name")}
+            </div>
+            <div className="field-pair">
+              <div className="field">
+                <span className="field-label" id="med-strength">
+                  Strength
+                </span>
+                <div className="unit-input">
+                  <input aria-label="Strength amount" className="input" inputMode="decimal" placeholder="500" value={form.strengthValue} onChange={(e) => change({ strengthValue: e.target.value })} />
+                  <input aria-label="Strength unit" className="input" placeholder="mg" value={form.strengthUnit} onChange={(e) => change({ strengthUnit: e.target.value })} />
+                </div>
+                {evidenceRow("strength")}
+              </div>
+              <div className="field">
+                <span className="field-label" id="med-dose">
+                  Dose each time
+                </span>
+                <div className="unit-input">
+                  <input aria-label="Dose amount" className="input" inputMode="decimal" placeholder="1" value={form.doseValue} onChange={(e) => change({ doseValue: e.target.value })} />
+                  <input aria-label="Dose unit" className="input" placeholder="tablet" value={form.doseUnit} onChange={(e) => change({ doseUnit: e.target.value })} />
+                </div>
+                {evidenceRow("dose")}
+              </div>
+            </div>
+          </div>
+          {hint && (
+            <p className="hint" role="alert">
+              {hint}
             </p>
           )}
-          {filled && filled.ambiguous.length > 0 && (
-            <ul className="problems">
-              {filled.ambiguous.map((a) => (
-                <li key={a.field}>
-                  {FIELD_LABELS[a.field]} is unclear in the transcript (
-                  <q lang={lang}>{a.quote}</q>). It was left empty. Check the prescription.
-                </li>
+          <div className="actions step-nav">
+            <button type="button" className="button button-primary button-large" disabled={!form.name.trim()} onClick={() => setStep(2)}>
+              Next: schedule
+              <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        </>
+      )}
+
+      {step === 2 && (
+        <>
+          <p className="hint">Leave anything the doctor did not say as Not said. Sva never fills in a schedule.</p>
+          <div className="form">
+            <div className="field">
+              <span className="field-label">How often</span>
+              {choice<MedForm["frequency"]>("How often", form.frequency, (v) => change({ frequency: v }), [
+                ["", "Not said"],
+                ["daily", "Daily"],
+                ["twice_daily", "Twice daily"],
+                ["weekly", "Weekly"],
+              ])}
+              {evidenceRow("frequency")}
+            </div>
+            {form.frequency === "weekly" && (
+              <div className="field">
+                <span className="field-label">Day of the week</span>
+                {choice<MedForm["weekday"]>("Day of the week", form.weekday, (v) => change({ weekday: v }), [
+                  ["", "Not said"],
+                  ...(["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const).map((d) => [d, d[0].toUpperCase() + d.slice(1)] as [MedForm["weekday"], string]),
+                ])}
+                {evidenceRow("weekday")}
+              </div>
+            )}
+            <div className="field">
+              <span className="field-label">With meals</span>
+              {choice<MedForm["mealRelation"]>("Before, after or with", form.mealRelation, (v) => change({ mealRelation: v }), [
+                ["", "Not said"],
+                ["before", "Before"],
+                ["after", "After"],
+                ["with", "With"],
+              ])}
+              {form.mealRelation &&
+                choice<MedForm["meal"]>("Meal", form.meal, (v) => change({ meal: v }), [
+                  ["breakfast", "Breakfast"],
+                  ["lunch", "Lunch"],
+                  ["dinner", "Dinner"],
+                  ["food", "Food"],
+                ])}
+              {evidenceRow("mealTiming")}
+            </div>
+            <div className="field-pair">
+              <div className="field">
+                <label className="field-label" htmlFor="med-times">
+                  Clock times, if given
+                </label>
+                <IconInput icon={<Clock size={18} strokeWidth={1.75} />}>
+                  <input id="med-times" className="input" placeholder="08:00, 20:00" value={form.times} onChange={(e) => change({ times: e.target.value })} />
+                </IconInput>
+                {evidenceRow("explicitTimes")}
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="med-start">
+                  Start date, if given
+                </label>
+                <IconInput icon={<CalendarDays size={18} strokeWidth={1.75} />}>
+                  <input id="med-start" type="date" className="input" value={form.startDate} onChange={(e) => change({ startDate: e.target.value })} />
+                </IconInput>
+                {evidenceRow("startDate")}
+              </div>
+            </div>
+          </div>
+          {hint && (
+            <p className="hint" role="alert">
+              {hint}
+            </p>
+          )}
+          {!proposal && <p className="problems">Check the values: numbers must be positive, times like 08:00.</p>}
+          <div className="actions step-nav">
+            <button type="button" className="button button-ghost" onClick={() => setStep(1)}>
+              <ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+              Back
+            </button>
+            <button type="button" className="button button-primary button-large" disabled={!proposal} onClick={() => setStep(3)}>
+              Next: verify
+              <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        </>
+      )}
+
+      {step === 3 && proposal && (
+        <>
+          {applied !== null && !correcting && (
+            <div className="applied-banner" role="status">
+              <AyuAvatar state="happy" size={64} />
+              <span>
+                <span className="row-title">In {active?.displayName ?? "this profile"}&apos;s care plan</span>
+                <span className="row-meta">It now appears on Today and in Medicines.</span>
+              </span>
+            </div>
+          )}
+          <div className="receipt-card" aria-labelledby="receipt-heading">
+            <div className="card-head">
+              <h3 id="receipt-heading" className="section-heading">
+                Care Receipt
+              </h3>
+              <span className={applied !== null && !correcting ? "state state-ready" : "state state-pending"}>
+                {applied !== null && !correcting ? `In the care plan · version ${applied}` : "Needs verification"}
+              </span>
+            </div>
+            <p className="hint">Tick each value only after you match it to the prescription or the clinician confirms it.</p>
+            <ul className="verify-list" aria-label="Check each field">
+              {MED_FIELDS.map((k) => {
+                const v = fieldValue(proposal, k);
+                const e = proposal[k].evidence;
+                const on = attested.has(k);
+                return (
+                  <li key={k}>
+                    <label className={on ? "verify-item verify-on" : "verify-item"}>
+                      <input
+                        type="checkbox"
+                        className="check"
+                        checked={on}
+                        onChange={(ev) => {
+                          const next = new Set(attested);
+                          if (ev.target.checked) next.add(k);
+                          else next.delete(k);
+                          setAttested(next);
+                          setResult(null);
+                        }}
+                      />
+                      <span className="verify-text">
+                        <span className="row-meta">{FIELD_LABELS[k]}</span>
+                        <span className="row-title">{v ?? <span className="muted">Not specified</span>}</span>
+                        {e && (
+                          <span className="evidence" lang={lang}>
+                            “{e.quote}”
+                            <span className="row-meta">
+                              {" "}
+                              Revision {e.revision} · {speakerLabel(segs.get(e.segmentId)!)}
+                            </span>
+                          </span>
+                        )}
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+            <ReadAloudButton proposal={proposal} revision={transcript.revision} locale={transcript.locale} guard={(s, w) => manager.guard(s, w)} />
+            <div className="field">
+              <span className="field-label">How did you verify it?</span>
+              {choice<Method | "">("How did you verify it?", method, (v) => {
+                setMethod(v);
+                setResult(null);
+              }, [
+                ["prescription_checked", "Checked against the written prescription"],
+                ["clinician_confirmed", "The clinician confirmed it with me"],
+              ])}
+            </div>
+          </div>
+
+          {problems.length > 0 && (
+            <ul className="problems" aria-live="polite">
+              {problems.map((p) => (
+                <li key={p}>{p}</li>
               ))}
             </ul>
           )}
-        </div>
-      )}
-
-      <div className="form">
-        <div className="field">
-          <label className="field-label" htmlFor="med-name">Medicine name</label>
-          <input id="med-name" className="input" value={form.name} onChange={(e) => change({ name: e.target.value })} />
-          {evidenceRow("name")}
-        </div>
-        <div className="field">
-          <span className="field-label" id="med-strength">Strength</span>
-          <div className="inline">
-            <input aria-labelledby="med-strength" aria-label="Strength amount" className="input input-num" inputMode="decimal" value={form.strengthValue} onChange={(e) => change({ strengthValue: e.target.value })} />
-            <input aria-label="Strength unit" className="input input-unit" placeholder="unit" value={form.strengthUnit} onChange={(e) => change({ strengthUnit: e.target.value })} />
+          {correcting && applied && (
+            <p className="notice">
+              This corrects an applied medication. Saving creates version {applied + 1} and retires version {applied}. Check every field again.
+            </p>
+          )}
+          <div className="actions step-nav">
+            {(applied === null || correcting) && (
+              <button type="button" className="button button-ghost" onClick={() => setStep(2)}>
+                <ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+                Back
+              </button>
+            )}
+            {(applied === null || correcting) && (
+              <button type="button" className="button button-primary button-large" disabled={!ready || busy} onClick={() => void apply()}>
+                <Check size={18} strokeWidth={2} aria-hidden="true" />
+                {correcting && applied ? `Save correction as version ${applied + 1}` : <>Add to {active?.displayName ?? "this profile"}&apos;s care plan</>}
+              </button>
+            )}
+            {applied !== null && !correcting && (
+              <button
+                type="button"
+                className="button"
+                disabled={busy}
+                onClick={() => {
+                  startCorrection();
+                  setStep(1);
+                }}
+              >
+                <PencilLine size={18} strokeWidth={1.75} aria-hidden="true" />
+                Correct this medication
+              </button>
+            )}
           </div>
-          {evidenceRow("strength")}
-        </div>
-        <div className="field">
-          <span className="field-label" id="med-dose">Dose</span>
-          <div className="inline">
-            <input aria-label="Dose amount" className="input input-num" inputMode="decimal" value={form.doseValue} onChange={(e) => change({ doseValue: e.target.value })} />
-            <input aria-label="Dose unit" className="input input-unit" placeholder="unit" value={form.doseUnit} onChange={(e) => change({ doseUnit: e.target.value })} />
-          </div>
-          {evidenceRow("dose")}
-        </div>
-        <div className="field">
-          <label className="field-label" htmlFor="med-freq">Frequency</label>
-          <select id="med-freq" className="select" value={form.frequency} onChange={(e) => change({ frequency: e.target.value as MedForm["frequency"] })}>
-            <option value="">Not specified</option>
-            <option value="daily">Daily</option>
-            <option value="twice_daily">Twice daily</option>
-            <option value="weekly">Weekly</option>
-          </select>
-          {evidenceRow("frequency")}
-        </div>
-        {form.frequency === "weekly" && (
-          <div className="field">
-            <label className="field-label" htmlFor="med-day">Day of the week</label>
-            <select id="med-day" className="select" value={form.weekday} onChange={(e) => change({ weekday: e.target.value as MedForm["weekday"] })}>
-              <option value="">Not specified</option>
-              {(["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const).map((d) => (
-                <option key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</option>
-              ))}
-            </select>
-            {evidenceRow("weekday")}
-          </div>
-        )}
-        <div className="field">
-          <span className="field-label">Timing with meals</span>
-          <div className="inline">
-            <select aria-label="Before, after or with" className="select" value={form.mealRelation} onChange={(e) => change({ mealRelation: e.target.value as MedForm["mealRelation"] })}>
-              <option value="">Not specified</option>
-              <option value="before">Before</option>
-              <option value="after">After</option>
-              <option value="with">With</option>
-            </select>
-            <select aria-label="Meal" className="select" value={form.meal} onChange={(e) => change({ meal: e.target.value as MedForm["meal"] })}>
-              <option value="">Meal</option>
-              <option value="breakfast">Breakfast</option>
-              <option value="lunch">Lunch</option>
-              <option value="dinner">Dinner</option>
-              <option value="food">Food</option>
-            </select>
-          </div>
-          {evidenceRow("mealTiming")}
-        </div>
-        <div className="field">
-          <label className="field-label" htmlFor="med-times">Clock times (only if the prescription gives them)</label>
-          <input id="med-times" className="input" placeholder="08:00, 20:00" value={form.times} onChange={(e) => change({ times: e.target.value })} />
-          {evidenceRow("explicitTimes")}
-        </div>
-        <div className="field">
-          <label className="field-label" htmlFor="med-start">Start date (if stated)</label>
-          <input id="med-start" type="date" className="input" value={form.startDate} onChange={(e) => change({ startDate: e.target.value })} />
-          {evidenceRow("startDate")}
-        </div>
-      </div>
-      {hint && <p className="hint" role="alert">{hint}</p>}
-
-      {proposal && (
-        <div className="receipt-card" aria-labelledby="receipt-heading">
-          <h3 id="receipt-heading" className="section-heading">Care Receipt</h3>
-          <p className="row-meta">
-            Medication · <span className="state state-pending">Needs verification</span>
-          </p>
-          <dl className="receipt-fields">
-            {MED_FIELDS.map((k) => {
-              const v = fieldValue(proposal, k);
-              const e = proposal[k].evidence;
-              return (
-                <div key={k} className="receipt-field">
-                  <dt>{FIELD_LABELS[k]}</dt>
-                  <dd>
-                    {v ?? <span className="muted">Not specified</span>}
-                    {e && (
-                      <blockquote className="evidence" lang={lang}>
-                        “{e.quote}”
-                        <footer className="row-meta">
-                          Revision {e.revision} · {speakerLabel(segs.get(e.segmentId)!)}
-                        </footer>
-                      </blockquote>
-                    )}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-          <ReadAloudButton proposal={proposal} revision={transcript.revision} locale={transcript.locale} guard={(s, w) => manager.guard(s, w)} />
-
-          <fieldset className="field">
-            <legend className="field-label">How did you verify it?</legend>
-            <label className="choice">
-              <input type="radio" name="method" checked={method === "prescription_checked"} onChange={() => { setMethod("prescription_checked"); setResult(null); }} /> I checked it against the written prescription
-            </label>
-            <label className="choice">
-              <input type="radio" name="method" checked={method === "clinician_confirmed"} onChange={() => { setMethod("clinician_confirmed"); setResult(null); }} /> The clinician confirmed it with me
-            </label>
-          </fieldset>
-          <fieldset className="field">
-            <legend className="field-label">Check each field</legend>
-            {MED_FIELDS.map((k) => (
-              <label key={k} className="choice">
-                <input
-                  type="checkbox"
-                  checked={attested.has(k)}
-                  onChange={(e) => {
-                    const next = new Set(attested);
-                    if (e.target.checked) next.add(k);
-                    else next.delete(k);
-                    setAttested(next);
-                    setResult(null);
-                  }}
-                />{" "}
-                {FIELD_LABELS[k]}: {fieldValue(proposal, k) ?? "Not specified"}
-              </label>
-            ))}
-          </fieldset>
-        </div>
+          {result && (
+            <p className="notice" role="status">
+              {result}
+            </p>
+          )}
+        </>
       )}
-
-      {problems.length > 0 && (
-        <ul className="problems" aria-live="polite">
-          {problems.map((p) => (
-            <li key={p}>{p}</li>
-          ))}
-        </ul>
-      )}
-      {!verification && proposal && problems.length === 0 && (
-        <p className="hint">Choose how you verified it and check every field.</p>
-      )}
-      {correcting && applied && (
-        <p className="notice">
-          This corrects an applied medication. Saving creates version {applied + 1} and retires version {applied}. Check every field again.
-        </p>
-      )}
-      <div className="actions">
-        <button type="button" className="button button-primary" disabled={!ready || busy || (applied !== null && !correcting)} onClick={() => void apply()}>
-          {correcting && applied ? `Save correction as version ${applied + 1}` : <>Add to {active?.displayName ?? "this profile"}&apos;s care plan</>}
-        </button>
-        {applied !== null && !correcting && (
-          <button type="button" className="button" disabled={busy} onClick={startCorrection}>
-            Correct this medication
-          </button>
-        )}
-      </div>
-      {result && <p className="notice" role="status">{result}</p>}
     </section>
   );
 }

@@ -1,0 +1,272 @@
+.root {
+  display: block;
+  overflow: visible;
+  flex: none;
+}
+
+.shadow,
+.float,
+.character,
+.gillsL,
+.gillsR,
+.frond,
+.eyes,
+.eye,
+.pupil,
+.mouthOpen,
+.sweat,
+.dots circle,
+.z {
+  transform-box: fill-box;
+}
+
+.float,
+.character {
+  transform-origin: 50% 100%;
+}
+.shadow {
+  transform-origin: 50% 50%;
+}
+.gillsL {
+  transform-origin: 100% 55%;
+}
+.gillsR {
+  transform-origin: 0% 55%;
+}
+.frond {
+  transform-origin: 50% 100%;
+}
+.eye,
+.pupil,
+.mouthOpen,
+.sweat {
+  transform-origin: 50% 50%;
+}
+.eyes {
+  transition: transform 300ms ease;
+}
+
+/* Per-state parts start hidden; each state reveals its own. */
+.eyesHappy,
+.eyesClosed,
+.brows,
+.worry,
+.grin,
+.mouthOpen,
+.sweat,
+.dots,
+.z {
+  opacity: 0;
+}
+
+/* Static poses: also what reduced motion shows. */
+.root[data-state="listening"] .character {
+  transform: rotate(-6deg);
+}
+.root[data-state="listening"] .gillsL {
+  transform: rotate(14deg);
+}
+.root[data-state="listening"] .gillsR {
+  transform: rotate(-14deg);
+}
+.root[data-state="listening"] .eye {
+  transform: scale(1.18);
+}
+
+.root[data-state="thinking"] .eyes {
+  transform: translate(1.8px, -2px);
+}
+.root[data-state="thinking"] .dots {
+  opacity: 0.55;
+}
+
+.root[data-state="speaking"] .smile {
+  opacity: 0;
+}
+.root[data-state="speaking"] .mouthOpen {
+  opacity: 1;
+}
+
+.root[data-state="happy"] .eyesOpen,
+.root[data-state="happy"] .smile {
+  opacity: 0;
+}
+.root[data-state="happy"] .eyesHappy,
+.root[data-state="happy"] .grin {
+  opacity: 1;
+}
+
+.root[data-state="sleeping"] .eyesOpen {
+  opacity: 0;
+}
+.root[data-state="sleeping"] .eyesClosed {
+  opacity: 1;
+}
+.root[data-state="sleeping"] .z {
+  opacity: 0.6;
+}
+.root[data-state="sleeping"] .gillsL {
+  transform: rotate(-6deg);
+}
+.root[data-state="sleeping"] .gillsR {
+  transform: rotate(6deg);
+}
+
+.root[data-state="error"] .gillsL {
+  transform: rotate(-18deg);
+}
+.root[data-state="error"] .gillsR {
+  transform: rotate(18deg);
+}
+.root[data-state="error"] .smile {
+  opacity: 0;
+}
+.root[data-state="error"] .brows,
+.root[data-state="error"] .worry,
+.root[data-state="error"] .sweat {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* idle */
+  .root[data-state="idle"] .float {
+    animation: bob 4s ease-in-out infinite;
+  }
+  .root[data-state="idle"] .shadow {
+    animation: shadow 4s ease-in-out infinite;
+  }
+  .root[data-state="idle"] .pupil,
+  .root[data-state="listening"] .pupil,
+  .root[data-state="speaking"] .pupil {
+    animation: blink 5.5s ease-in-out infinite;
+  }
+  .root[data-state="idle"] .gillsL {
+    animation: swayL 4s ease-in-out infinite;
+  }
+  .root[data-state="idle"] .gillsR {
+    animation: swayR 4s ease-in-out infinite;
+  }
+
+  /* listening: raised gills flutter frond by frond */
+  .root[data-state="listening"] .frond {
+    animation: flutter 0.9s ease-in-out infinite alternate;
+  }
+  .root[data-state="listening"] g:nth-child(2) > .frond {
+    animation-delay: -0.3s;
+  }
+  .root[data-state="listening"] g:nth-child(3) > .frond {
+    animation-delay: -0.6s;
+  }
+
+  /* thinking */
+  .root[data-state="thinking"] .gillsL {
+    animation: swayL 6s ease-in-out infinite;
+  }
+  .root[data-state="thinking"] .gillsR {
+    animation: swayR 6s ease-in-out infinite;
+  }
+  .root[data-state="thinking"] .dots {
+    opacity: 1;
+  }
+  .root[data-state="thinking"] .dots circle {
+    transform-origin: 50% 50%;
+    animation: dot 1.4s ease-in-out infinite;
+  }
+  .root[data-state="thinking"] .dots circle:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .root[data-state="thinking"] .dots circle:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+
+  /* speaking */
+  .root[data-state="speaking"] .mouthOpen {
+    animation: talk 0.42s ease-in-out infinite alternate;
+  }
+  .root[data-state="speaking"] .gillsL,
+  .root[data-state="speaking"] .gillsR {
+    animation: pulse 0.84s ease-in-out infinite;
+  }
+
+  /* happy: one bounce, then rest */
+  .root[data-state="happy"] .float {
+    animation: bounce 0.9s cubic-bezier(0.3, 0.7, 0.4, 1) 1;
+  }
+  .root[data-state="happy"] .shadow {
+    animation: bounceShadow 0.9s cubic-bezier(0.3, 0.7, 0.4, 1) 1;
+  }
+
+  /* sleeping */
+  .root[data-state="sleeping"] .character {
+    animation: breathe 4.5s ease-in-out infinite;
+  }
+  .root[data-state="sleeping"] .z {
+    transform-origin: 50% 50%;
+    animation: drift 3.2s ease-out infinite;
+  }
+
+  /* error: calm, only a slow sweat bead */
+  .root[data-state="error"] .sweat {
+    animation: sweat 3s ease-in-out infinite;
+  }
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes shadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.12; }
+  50% { transform: scaleX(0.9); opacity: 0.08; }
+}
+@keyframes blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes swayL {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+@keyframes swayR {
+  0%, 100% { transform: rotate(3deg); }
+  50% { transform: rotate(-3deg); }
+}
+@keyframes flutter {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(5deg); }
+}
+@keyframes dot {
+  0%, 60%, 100% { opacity: 0.25; transform: scale(0.85); }
+  30% { opacity: 1; transform: scale(1); }
+}
+@keyframes talk {
+  from { transform: scaleY(0.35); }
+  to { transform: scaleY(1); }
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-9px); }
+  65% { transform: translateY(0); }
+  80% { transform: translateY(-2px); }
+}
+@keyframes bounceShadow {
+  0%, 65%, 100% { transform: scaleX(1); opacity: 0.12; }
+  35% { transform: scaleX(0.75); opacity: 0.06; }
+}
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03, 1.025); }
+}
+@keyframes drift {
+  0% { transform: translate(-3px, 6px) scale(0.7); opacity: 0; }
+  30% { opacity: 0.7; }
+  100% { transform: translate(4px, -10px) scale(1.05); opacity: 0; }
+}
+@keyframes sweat {
+  0%, 100% { transform: translateY(0); opacity: 1; }
+  50% { transform: translateY(1.5px); opacity: 0.75; }
+}

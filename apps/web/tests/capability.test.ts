@@ -74,7 +74,7 @@ describe("capability model (#30)", () => {
     expect(text).not.toMatch(/\u2014/);
     if (state === "ready") {
       // Losing the internet does not stop local speech, and the status says so.
-      expect(text).toContain("ready on the local host");
+      expect(text).toContain("ready on the Sva server");
       expect(text).toContain(online ? "does not need the internet" : "local voice does not need it");
     } else {
       expect(text).not.toContain("ready");

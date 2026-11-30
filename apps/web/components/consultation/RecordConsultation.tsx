@@ -1,6 +1,10 @@
 "use client";
 
+import { Mic, Pause, Play, Square, X } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { toast } from "sonner";
+import { processingPlace, useHostedDemo } from "@/lib/hosting";
 import type { NewDraft } from "@/lib/consultation/model";
 import type { LocaleCode } from "@/lib/db/profiles";
 import type { Session } from "@/lib/session/session";
@@ -16,6 +20,7 @@ import {
   type Phase,
   type Transcript,
 } from "@/lib/voice/recorder";
+import { AyuAvatar } from "../ayu/AyuAvatar";
 import { LANG, LOCALE_NAMES } from "./labels";
 
 type Props = {
@@ -32,14 +37,14 @@ const TYPE_BELOW = "You can type the transcript below instead.";
 const FAILURE_TEXT: Record<Failure, string> = {
   denied: `Microphone access was blocked. To record, allow the microphone for this site in your browser's site settings, then choose Record again. ${TYPE_BELOW}`,
   no_mic: `No working microphone was found. Check that one is connected and not in use by another app. ${TYPE_BELOW}`,
-  unsupported: `This browser can't record audio here. Recording needs a recent browser on localhost or HTTPS. ${TYPE_BELOW}`,
+  unsupported: `This browser can't record audio here. Recording needs a recent browser over a secure connection. ${TYPE_BELOW}`,
   recorder: `Recording failed and nothing was kept. ${TYPE_BELOW}`,
   too_large: `The recording got too large and was discarded. ${TYPE_BELOW}`,
   unavailable: "Voice processing is unavailable. Your saved records are still on this device.",
   no_speech: `No speech was heard in the recording. The audio was discarded. ${TYPE_BELOW}`,
   too_long: `The recording was longer than 2 minutes and was discarded. Record a shorter clip. ${TYPE_BELOW}`,
-  rejected: `The voice service could not use this recording. The audio was discarded. ${TYPE_BELOW}`,
-  invalid_reply: "The voice service sent an unexpected reply. Nothing was opened.",
+  rejected: `Sva could not use this recording. The audio was discarded. ${TYPE_BELOW}`,
+  invalid_reply: "Sva sent an unexpected reply. Nothing was opened.",
 };
 
 const ANNOUNCE: Record<Phase, string> = {
@@ -107,15 +112,41 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
     });
   }, [rec, profileId, locale, retain, onCreate]);
 
+  const hosted = useHostedDemo();
   const sttReady = cap.stt;
   const phase = snap?.phase ?? "idle";
+  const working = phase === "stopping" || phase === "transcribing";
+  useEffect(() => {
+    if (!working || !hosted) return;
+    const id = toast("Free demo server", {
+      description: "This demo runs on a shared free CPU, so transcription can take up to a minute. A local install is faster.",
+      duration: Infinity,
+    });
+    return () => void toast.dismiss(id);
+  }, [working, hosted]);
   const elapsed = rec && snap ? rec.elapsed() : 0;
 
   return (
-    <section className="section record" aria-labelledby="record-heading">
-      <h2 id="record-heading" className="section-heading">
-        Record consultation
-      </h2>
+    <section className={`record-hero glass-strong record-${phase}`} aria-labelledby="record-heading">
+      <div className="record-head">
+        <AyuAvatar
+          state={
+            phase === "listening" || phase === "requesting"
+              ? "listening"
+              : phase === "stopping" || phase === "transcribing" || phase === "done"
+                ? "thinking"
+                : phase === "paused"
+                  ? "sleeping"
+                  : phase === "error"
+                    ? "error"
+                    : "idle"
+          }
+          size={phase === "listening" || phase === "paused" || working ? 112 : 72}
+        />
+        <h2 id="record-heading" className="section-heading">
+          Record consultation
+        </h2>
+      </div>
       <p className="visually-hidden" role="status">
         {ANNOUNCE[phase]}
       </p>
@@ -123,10 +154,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
         <p className="hint">{FAILURE_TEXT.unsupported}</p>
       ) : phase === "idle" || phase === "cancelled" || phase === "error" ? (
         <>
-          <p className="hint">
-            Records up to 2:00 from this device&apos;s microphone. The transcript is prepared on the local host after you stop and
-            opens for review. Nothing is added to the care plan from here.
-          </p>
+          <p className="hint">Up to 2:00 from this device&apos;s microphone. You review the transcript before anything reaches the care plan.</p>
           <div>
             {phase === "cancelled" && <p className="hint">Recording cancelled. The audio was discarded.</p>}
             {phase === "error" && snap?.failure && (
@@ -155,7 +183,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
             )}
             <button
               type="button"
-              className={phase === "error" && snap?.canRetry ? "button" : "button button-primary"}
+              className={phase === "error" && snap?.canRetry ? "button button-glass" : "button button-primary button-large"}
               onClick={() => {
                 setOpenError(null);
                 rec.begin();
@@ -163,54 +191,85 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
               disabled={!sttReady}
               aria-describedby={sttReady ? undefined : "record-unavailable"}
             >
-              {phase === "error" && snap?.canRetry ? "Discard and record again" : phase === "idle" ? "Record consultation" : "Record again"}
+              <Mic size={20} strokeWidth={1.75} aria-hidden="true" />
+              {phase === "error" && snap?.canRetry ? "Discard and record again" : phase === "idle" ? "Start recording" : "Record again"}
             </button>
             {cap.state !== "checking" && !sttReady && (
-              <button type="button" className="button" onClick={checkAgain}>
+              <button type="button" className="button button-glass" onClick={checkAgain}>
                 Check again
               </button>
             )}
           </div>
         </>
       ) : phase === "attesting" ? (
-        <div className="form">
-          <ul className="record-facts">
-            <li>
-              Profile: <strong>{profileName}</strong>. Transcript language: <span lang={LANG[locale]}>{LOCALE_NAMES[locale]}</span>.
-            </li>
-            <li>Purpose: an editable transcript of this consultation for you to review.</li>
-            <li>Audio is sent once to the speech service on the local Docker host, not to an external service.</li>
-            <li>Audio stays only in this page&apos;s memory and is discarded after transcription or when you cancel. It is never saved.</li>
-            <li>Limit: 2:00 per recording. Recording stops at the limit and the transcript is prepared.</li>
-          </ul>
-          <label className="choice">
-            <input type="checkbox" checked={snap?.attested ?? false} onChange={(e) => rec.attest(e.target.checked)} /> Everyone present
-            agreed to this conversation being recorded
-          </label>
-          <label className="choice">
-            <input type="checkbox" checked={retain} onChange={(e) => setRetain(e.target.checked)} /> Keep the transcript on this device after
-            I reload or leave the page (not encrypted)
-          </label>
-          <p className="hint" id="record-consent-hint">
-            {snap?.attested
-              ? "This is a demo consent record, not legal proof."
-              : "Recording stays off until you confirm that everyone agreed. The microphone is not requested before that."}
-          </p>
-          <div className="actions">
-            <button
-              type="button"
-              className="button button-primary button-large"
-              disabled={!snap?.attested || !sttReady}
-              aria-describedby="record-consent-hint"
-              onClick={() => void rec.start()}
-            >
-              Start recording
+        // Portal: the glass card's backdrop-filter would otherwise trap this fixed overlay inside it.
+        createPortal(
+        <div className="sheet-backdrop">
+          <div className="sheet glass-strong" role="dialog" aria-modal="true" aria-labelledby="consent-heading">
+            <button type="button" className="icon-button sheet-close" aria-label="Cancel" onClick={() => rec.reset()}>
+              <X size={18} strokeWidth={1.75} aria-hidden="true" />
             </button>
-            <button type="button" className="button" onClick={() => rec.reset()}>
-              Cancel
-            </button>
+            <p className="eyebrow">Before recording</p>
+            <h3 id="consent-heading" className="sheet-heading">
+              Does everyone present agree to be recorded?
+            </h3>
+            <dl className="consent-facts">
+              <div>
+                <dt>Profile</dt>
+                <dd>
+                  {profileName} · <span lang={LANG[locale]}>{LOCALE_NAMES[locale]}</span>
+                </dd>
+              </div>
+              <div>
+                <dt>Purpose</dt>
+                <dd>An editable transcript for you to review</dd>
+              </div>
+              <div>
+                <dt>Where audio goes</dt>
+                <dd>Sent once to {processingPlace(hosted)}. Not to any other service.</dd>
+              </div>
+              <div>
+                <dt>Audio</dt>
+                <dd>Held in this page&apos;s memory, discarded after transcription. Never saved.</dd>
+              </div>
+              <div>
+                <dt>Limit</dt>
+                <dd>2:00, then it stops and transcribes</dd>
+              </div>
+            </dl>
+            <label className="switch-row">
+              <span>
+                <span className="row-title">Keep the transcript on this device</span>
+                <span className="row-meta">After reload or leaving the page. Not encrypted.</span>
+              </span>
+              <input type="checkbox" role="switch" className="switch" checked={retain} onChange={(e) => setRetain(e.target.checked)} />
+            </label>
+            <p className="hint" id="record-consent-hint">
+              The microphone is requested only after you confirm. This is a demo consent record, not legal proof.
+            </p>
+            <div className="sheet-actions">
+              <button
+                type="button"
+                className="button button-primary button-large"
+                disabled={!sttReady}
+                aria-describedby="record-consent-hint"
+                onClick={() => {
+                  // The press itself is the all-participants attestation; nothing is preselected.
+                  rec.attest(true);
+                  void rec.start();
+                }}
+              >
+                <Mic size={20} strokeWidth={1.75} aria-hidden="true" />
+                Everyone agreed, start recording
+              </button>
+              <button type="button" className="button button-ghost" onClick={() => rec.reset()}>
+                Not now
+              </button>
+            </div>
           </div>
-        </div>
+        </div>,
+          document.body,
+        )
       ) : (
         <>
           <div className="record-status">
@@ -221,39 +280,49 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
                   {phase === "listening" && <span className="record-dot" aria-hidden="true" />}
                   {phase === "listening" ? "Recording" : "Recording paused"}
                 </p>
-                <p className="record-time">
-                  {clock(elapsed)} of {clock(LIMIT_MS)}
-                </p>
-                <p className="hint">{clock(LIMIT_MS - elapsed)} left. Your transcript will appear when recording ends.</p>
+                <div className="record-meter" style={{ "--progress": Math.min(1, elapsed / LIMIT_MS) } as React.CSSProperties}>
+                  <p className="record-time">{clock(elapsed)}</p>
+                  <span className="record-limit">of {clock(LIMIT_MS)}</span>
+                </div>
+                <p className="hint">{clock(LIMIT_MS - elapsed)} left. Your transcript appears when recording ends.</p>
               </>
             )}
             {(phase === "stopping" || phase === "transcribing" || phase === "done") && (
               <>
                 <p className="record-state">Preparing your transcript</p>
+                <div className="transcript-skeleton" aria-hidden="true">
+                  <div className="skeleton skeleton-line" style={{ width: "92%" }} />
+                  <div className="skeleton skeleton-line" style={{ width: "78%" }} />
+                  <div className="skeleton skeleton-line" style={{ width: "85%" }} />
+                  <div className="skeleton skeleton-line" style={{ width: "40%" }} />
+                </div>
                 <p className="hint">
                   {snap?.autoStopped ? "Recording stopped at the 2:00 limit. " : ""}
-                  This can take up to 2 minutes on the local host.
+                  {hosted ? "Running on a free shared server, so this can take up to a minute." : "This can take up to 2 minutes."}
                 </p>
               </>
             )}
           </div>
           <div className="actions">
             {phase === "listening" && (
-              <button type="button" className="button" onClick={() => rec.pause()}>
+              <button type="button" className="button button-glass" onClick={() => rec.pause()}>
+                <Pause size={18} strokeWidth={1.75} aria-hidden="true" />
                 Pause
               </button>
             )}
             {phase === "paused" && (
-              <button type="button" className="button" onClick={() => rec.resume()}>
+              <button type="button" className="button button-glass" onClick={() => rec.resume()}>
+                <Play size={18} strokeWidth={1.75} aria-hidden="true" />
                 Resume
               </button>
             )}
             {(phase === "listening" || phase === "paused") && (
               <button type="button" className="button button-primary button-large" onClick={() => rec.stop()}>
+                <Square size={16} strokeWidth={2} aria-hidden="true" />
                 Stop and transcribe
               </button>
             )}
-            <button type="button" className="button" onClick={() => rec.cancel()} aria-label="Cancel and discard the audio">
+            <button type="button" className="button button-ghost" onClick={() => rec.cancel()} aria-label="Cancel and discard the audio">
               Cancel
             </button>
           </div>

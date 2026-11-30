@@ -49,9 +49,9 @@ export function NewTranscriptForm({ profileId, defaultLocale, onCreate }: Props)
   return (
     <form className="form" onSubmit={submit} aria-labelledby="new-transcript-heading">
       <h2 id="new-transcript-heading" className="section-heading">
-        Open a transcript
+        Type or use a demo
       </h2>
-      <p className="hint">Use this when live speech is unavailable. Nothing is added to the care plan from here.</p>
+      <p className="hint">Type what was said, or open a fictional demo consultation. Nothing reaches the care plan until you verify it.</p>
       <fieldset className="field">
         <legend className="field-label">Source</legend>
         <label className="choice">
@@ -110,11 +110,15 @@ export function NewTranscriptForm({ profileId, defaultLocale, onCreate }: Props)
           <p className="hint">Fictional script for testing. Not a real consultation and not medical advice.</p>
         </div>
       )}
-      <label className="choice">
-        <input type="checkbox" checked={retain} onChange={(e) => setRetain(e.target.checked)} /> Keep this transcript on
-        this device after I reload or leave the page (not encrypted)
+      <label className="switch-row">
+        <span>
+          <span className="row-title">Keep on this device</span>
+          <span className="row-meta">
+            {retain ? "Saved for this profile until you discard it. Not encrypted." : "Off: discarded when you reload or leave this page."}
+          </span>
+        </span>
+        <input type="checkbox" role="switch" className="switch" checked={retain} onChange={(e) => setRetain(e.target.checked)} />
       </label>
-      <p className="hint">{retain ? "It will be saved for this profile until you discard it." : "Without this, the transcript is discarded when you reload or leave this page."}</p>
       {error && (
         <p className="notice" role="alert">
           {error}

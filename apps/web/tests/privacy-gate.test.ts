@@ -174,7 +174,8 @@ const HOST_ALLOWLIST: Record<string, string> = {
 const STATIC = join(WEB, ".next/static");
 
 describe.skipIf(!existsSync(STATIC))("built client (after npm run build)", () => {
-  const built = [...files(STATIC, /\.(js|css)$/), ...files(join(WEB, ".next/server/app"), /\.html$/)];
+  // skipIf still runs this body to collect tests, so guard the scan for runs before a build (CI tests before it builds).
+  const built = existsSync(STATIC) ? [...files(STATIC, /\.(js|css)$/), ...files(join(WEB, ".next/server/app"), /\.html$/)] : [];
 
   it("contains no request to a third-party host", () => {
     expect(built.length).toBeGreaterThan(0);

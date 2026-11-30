@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { Toaster } from "sonner";
 import { ProfileProvider } from "@/components/ProfileProvider";
+import { AppShell } from "@/components/shell/AppShell";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -7,13 +9,16 @@ export const metadata: Metadata = {
   description: "Your health, in your words. A synthetic-data prototype.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f1f3f6" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#eef1f5", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-IN">
       <body>
-        <ProfileProvider>{children}</ProfileProvider>
+        <ProfileProvider>
+          <AppShell>{children}</AppShell>
+        </ProfileProvider>
+        <Toaster position="top-center" toastOptions={{ className: "toast" }} />
       </body>
     </html>
   );
