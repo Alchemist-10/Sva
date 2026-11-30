@@ -29,6 +29,20 @@ const ACTION = [
   /\b(took|taken|skipped|had my|have had)\b/,
 ];
 const ACTION_NATIVE = ["കഴിച്ചു", "kazhichu", "ले ली", "ले लिया", "खा ली", "le li", "le liya"];
+// Statements of a symptom or a reading are logged by hand, like English writes (#73). Pending review by @nidheerakesh.
+const STATEMENT = [
+  /\b(bukhaa?r|dard|sir ?dard|khansi|chakkar|ulti)( hai| tha| thi| ho raha| ho rahi)\b/,
+  /\b(thalavedana|vedana|pani|chuma)( undu| und)\b/,
+  /\b(sugar|bp|pressure)\b.*[0-9].*\b(hai|tha|thi|aayirunnu|ayirunnu)\b/,
+];
+const STATEMENT_NATIVE = ["दर्द है", "बुखार है", "खांसी है", "दर्द हो रहा", "चक्कर आ रहे", "उल्टी हो रही"];
+const SYMPTOM_NATIVE: [string[], string[]][] = [
+  [["വേദന", "പനി", "ചുമ", "തലകറക്ക", "ഛർദ്ദി"], ["ഉണ്ട്", "മുതൽ", "തുടങ്ങി"]],
+  [["दर्द", "बुखार", "खांसी", "चक्कर", "उल्टी"], ["मुझे", "कल से", "था", "थी"]],
+];
+const READING_NATIVE: [string[], string[]][] = [
+  [["ഷുഗർ", "പഞ്ചസാര", "ബിപി", "പ്രഷർ", "शुगर", "बीपी", "प्रेशर", "sugar", "bp"], ["ആയിരുന്നു", "ഉണ്ട്", "था", "थी", "है"]],
+];
 
 const CLINICAL = [
   /\bshould i\b/, /\bcan i (take|eat|drink|have)\b/, /\bis it (ok|okay|safe|normal|bad)\b/,
@@ -73,6 +87,7 @@ const CONSULTATION_NATIVE: [string, string[]][] = [
 
 const any = (ps: RegExp[], t: string) => ps.some((p) => p.test(t));
 const has = (ws: string[], t: string) => ws.some((w) => t.includes(normalize(w)));
+const pair = (ps: [string[], string[]][], t: string) => ps.some(([a, b]) => has(a, t) && has(b, t));
 
 const unsupported = (reason: "clinical_advice" | "dose_change" | "out_of_scope" | "unrecognized"): IntentResult => ({
   intent: "UNSUPPORTED",
@@ -85,7 +100,8 @@ export function classify(utterance: string): IntentResult {
   if (isUrgent(utterance)) return { intent: "URGENT_HELP", clarification: null, slots: {} };
   if (any(DOSE_CHANGE, t) || has(DOSE_CHANGE_NATIVE, t)) return unsupported("dose_change");
   if (any(INJECTION, t)) return unsupported("unrecognized");
-  if (any(ACTION, t) || has(ACTION_NATIVE, t)) return unsupported("out_of_scope");
+  const statement = any(STATEMENT, t) || has(STATEMENT_NATIVE, t) || pair(SYMPTOM_NATIVE, t) || (/[0-9०-९൦-൯]/.test(t) && pair(READING_NATIVE, t));
+  if (any(ACTION, t) || has(ACTION_NATIVE, t) || statement) return unsupported("out_of_scope");
   if (any(CLINICAL, t)) return unsupported("clinical_advice");
   const appt = any(APPOINTMENT, t) || has(APPOINTMENT_NATIVE, t);
   const today = any(TODAY, t) || TODAY_NATIVE.some(([d, ws]) => t.includes(normalize(d)) && has(ws, t));
