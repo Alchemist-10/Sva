@@ -4,6 +4,7 @@ import { NextFollowUp } from "@/components/FollowUps";
 import { ProfileSection, ProfileSwitcher } from "@/components/ProfileControls";
 import { ServiceStatus } from "@/components/ServiceStatus";
 import { TodayDate } from "@/components/TodayDate";
+import { TodayMeasurements } from "@/components/TodayMeasurements";
 import { TodayMedications } from "@/components/TodayMedications";
 
 export default function TodayPage() {
@@ -26,6 +27,7 @@ export default function TodayPage() {
             Your care plan
           </h2>
           <TodayMedications />
+          <TodayMeasurements />
           <NextFollowUp />
           <p className="hint">
             <Link href="/consultation">Type a transcript or open a demo consultation</Link> · <Link href="/appointments">Appointments</Link>
