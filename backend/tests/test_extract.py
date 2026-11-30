@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 from app.config import Settings
 from app.main import create_app
-from sva_contracts import ErrorEnvelope, ExtractRequest, ExtractResponse, Health, check_evidence
+from sva_contracts import CRITICAL_FIELDS, ErrorEnvelope, ExtractRequest, ExtractResponse, Health, check_evidence
 
 CASES = Path(__file__).resolve().parents[2] / "contracts" / "fixtures" / "cases"
 DEMO = ("For this fictional patient, continue metformin 500 milligram tablets. Take one tablet after breakfast every day. "
@@ -48,7 +48,7 @@ def run(*texts, **kw):
     res = ExtractResponse.model_validate(r.json())
     texts_by_id = {s["id"]: s["text"] for s in data["segments"]}
     for c in res.candidates:
-        for k in ("name", "strength", "dose", "frequency", "weekday", "mealTiming", "explicitTimes", "startDate"):
+        for k in CRITICAL_FIELDS[c.kind]:
             f = getattr(c, k)
             assert f.origin == "extraction"
             if f.evidence:
@@ -184,9 +184,9 @@ def test_weekly_day_is_taken_only_when_said():
     assert (m.frequency.value, m.weekday.value) == ("weekly", "mon")
 
 
-def test_no_medication_phrase_gives_no_candidates():
+def test_no_medication_phrase_gives_no_medication():
     res = run("Check fasting blood glucose every morning. Return for a follow-up in two weeks.")
-    assert res.candidates == []
+    assert meds(res) == [] and [c.kind for c in res.candidates] == ["follow_up"]
 
 
 INJECTIONS = [

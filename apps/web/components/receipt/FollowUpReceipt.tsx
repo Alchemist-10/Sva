@@ -1,7 +1,9 @@
 "use client";
 
 import type { Evidence, TranscriptRevision } from "@sva/contracts";
+import { Wand } from "lucide-react";
 import { useState } from "react";
+import { ExtractUnavailable, type FuChecked, type FuSuggestion, suggestFollowUps } from "@/lib/consultation/extract";
 import { ApplyRejected } from "@/lib/db/plans";
 import { fmtDateLong, localDateIn } from "@/lib/plan/dates";
 import {
@@ -18,6 +20,7 @@ import {
 } from "@/lib/plan/followup";
 import { candidateRecord, type Method, rebaseEvidence } from "@/lib/plan/medication";
 import { StaleSessionError } from "@/lib/session/session";
+import { useCapability } from "@/lib/status/useCapability";
 import { speakerLabel } from "../consultation/labels";
 import { useProfiles, useSession } from "../ProfileProvider";
 import { selectionIn } from "./selection";
@@ -44,6 +47,12 @@ export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hi
   const [hint, setHint] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Suggestions from the transcript (#72): values and evidence only, never a method or checks.
+  const [found, setFound] = useState<FuChecked | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
+  const canSuggest = useCapability().extraction;
+  const [suggestError, setSuggestError] = useState<string | null>(null);
+  const [filled, setFilled] = useState<FuSuggestion | null>(null);
 
   // Any change to values or evidence invalidates earlier field checks.
   const change = (patch: Partial<FuForm>) => {
@@ -62,6 +71,31 @@ export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hi
   const unlink = (k: FuField) => {
     setEvidence((ev) => Object.fromEntries(Object.entries(ev).filter(([f]) => f !== k)));
     setAttested(new Set());
+  };
+
+  const fill = (sug: FuSuggestion) => {
+    setForm(sug.form);
+    setEvidence(sug.evidence);
+    setMethod("");
+    setAttested(new Set());
+    setResult(null);
+    setFilled(sug);
+  };
+  const suggest = async () => {
+    const s = session;
+    setSuggesting(true);
+    setSuggestError(null);
+    try {
+      const r = await manager.guard(s, suggestFollowUps(transcript, { sessionId: crypto.randomUUID(), consultationAt, timezone: tz, signal: s.signal }));
+      setFound(r);
+      if (r.suggestions[0]) fill(r.suggestions[0]);
+    } catch (e) {
+      if (!manager.isCurrent(s)) return;
+      setFound(null);
+      setSuggestError(e instanceof ExtractUnavailable ? e.message : "Suggestions are unavailable right now.");
+    } finally {
+      if (manager.isCurrent(s)) setSuggesting(false);
+    }
   };
 
   const linked = rebaseEvidence(evidence, transcript);
@@ -128,6 +162,49 @@ export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hi
       <p className="hint">
         Enter when the doctor asked to come back. Select the exact words in the transcript for each value. This saves a reminder, not a booking.
       </p>
+      <div className="actions">
+        <button type="button" className="button button-glass" disabled={suggesting || !canSuggest} onClick={() => void suggest()}>
+          <Wand size={16} strokeWidth={1.75} aria-hidden="true" />
+          {suggesting ? "Reading the transcript" : "Suggest from transcript"}
+        </button>
+        <span className="hint">{canSuggest ? "Understands common English, Malayalam and Hindi phrasings." : "Suggestions are not available right now."} You can always select the words yourself.</span>
+      </div>
+      {suggestError && (
+        <p className="notice" role="alert">
+          {suggestError} Select the words in the transcript yourself.
+        </p>
+      )}
+      {found && (
+        <div role="status">
+          {found.dropped > 0 && (
+            <p className="notice">
+              {found.dropped === 1 ? "1 suggestion was" : `${found.dropped} suggestions were`} left out because the quoted words do not match this revision of the transcript.
+            </p>
+          )}
+          {found.suggestions.length === 0 ? (
+            <p className="hint">No follow-up was found. Select the words in the transcript yourself.</p>
+          ) : (
+            <p className="notice">
+              Suggested from the transcript. Dates said as an interval or a weekday were counted from the consultation on {fmtDateLong(filled?.form.consultationDate ?? form.consultationDate)}. Check every field.
+            </p>
+          )}
+          {found.skipped.length > 0 && (
+            <p className="notice">
+              Some words in paragraph{found.skipped.length > 1 ? "s" : ""} {found.skipped.join(", ")} were not used for suggestions (not a supported
+              instruction, or text addressed to the app). Read {found.skipped.length > 1 ? "them" : "it"} yourself.
+            </p>
+          )}
+          {filled && filled.ambiguous.length > 0 && (
+            <ul className="problems">
+              {filled.ambiguous.map((a) => (
+                <li key={a.field}>
+                  {FU_LABELS[a.field]} is unclear in the transcript (<q lang={lang}>{a.quote}</q>). It was left empty. Check the written note or ask the clinic.
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <div className="form">
         <fieldset className="field">

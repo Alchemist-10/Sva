@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 
 from sva_contracts import ExtractRequest, ExtractResponse, SpeechWarning
 
+from . import rules_followup as fu
 from . import rules_indic as ind
 
 MAX_CANDIDATES = 20
@@ -283,7 +284,12 @@ def _start(req: ExtractRequest):
     return lambda m: ((base + dt.timedelta(days=1 if m.group(1).lower() == "tomorrow" else 0)).isoformat(), False)
 
 
-def _candidate(a: Anchor, req: ExtractRequest, segs: list[Seg], sents, P) -> tuple[dict, list[tuple[str, str]]]:
+def _start_ind(req: ExtractRequest, P):
+    base = dt.date.fromisoformat(req.sessionLocalDate)
+    return lambda m: ((base + dt.timedelta(days=ind.start_offset(P, m.group("d")))).isoformat(), False)
+
+
+def _candidate(a: Anchor, req: ExtractRequest, segs: list[Seg], sents, P, fus=()) -> tuple[dict, list[tuple[str, str]]]:
     rev = req.revision
     flags: set[str] = set()
     notes: list[tuple[str, str]] = []
@@ -293,11 +299,14 @@ def _candidate(a: Anchor, req: ExtractRequest, segs: list[Seg], sents, P) -> tup
         "strength": a.strengths,
         "dose": _find([(DOSE, _dose)] + [(rx, ind.dose_value(P)) for rx in P.dose], a, segs, sents, P),
         "frequency": _find([(FREQUENCY, _frequency), (P.frequency, _frequency)], a, segs, sents, P),
-        "weekday": _find([(WEEKDAY, _weekday)], a, segs, sents, P),
+        "weekday": _find([(WEEKDAY, _weekday), (P.weekday, ind.weekday_value(P))], a, segs, sents, P),
         "mealTiming": _find([(MEAL, _meal), (P.meal, ind.meal_value)], a, segs, sents, P),
-        "explicitTimes": _find([(CLOCK, _clock)], a, segs, sents, P),
-        "startDate": _find([(START, _start(req))], a, segs, sents, P),
+        "explicitTimes": _find([(CLOCK, _clock), (P.clock, ind.clock_value(P))], a, segs, sents, P),
+        "startDate": _find([(START, _start(req)), (P.start, _start_ind(req, P))], a, segs, sents, P),
     }
+    # A day, time or date in a follow-up sentence belongs to the follow-up, not the medicine.
+    for k in ("weekday", "explicitTimes", "startDate"):
+        found[k] = [h for h in found[k] if not any(i == h.seg and lo <= h.start < hi for i, lo, hi in fus)]
     for h in a.strengths:
         sa, sb = _sentence_of(sents[h.seg], h.start)
         h.unclear = h.unclear or _hedged(segs[h.seg].text, sa, sb, P)
@@ -324,17 +333,85 @@ def _candidate(a: Anchor, req: ExtractRequest, segs: list[Seg], sents, P) -> tup
     return proposal, notes
 
 
+def _outer(hits: list[Hit]) -> list[Hit]:
+    out: list[Hit] = []
+    for h in sorted(hits, key=lambda h: (h.seg, h.start, -h.end)):
+        if not out or out[-1].seg != h.seg or h.start >= out[-1].end:
+            out.append(h)
+    return out
+
+
+def _follow_sentences(segs: list[Seg], sents, ends: list[int], P, F) -> list[tuple[int, int, int]]:
+    # Sentences that ask the patient to come back and carry no medicine instruction.
+    med = [STRENGTH, P.strength, DOSE, *P.dose, FREQUENCY, P.frequency, MEAL, P.meal]
+    out = []
+    for i, s in enumerate(segs):
+        for a, b in sents[i]:
+            b = min(b, ends[i])
+            if a < b and (fu.CUE_EN.search(s.text, a, b) or F.cue.search(s.text, a, b)) and not any(rx.search(s.text, a, b) for rx in med):
+                out.append((i, a, b))
+    return out
+
+
+def _places(segs: list[Seg], fus, F) -> list[Hit]:
+    out = []
+    for i, a, b in fus:
+        t = segs[i].text
+        for rx in F.place:
+            for m in rx.finditer(t, a, b):
+                lo = m.start("v")
+                w = m.groupdict().get("w")
+                if w and ind._n(w) in F.place_stop:
+                    lo = m.end("w")
+                    while t[lo].isspace():
+                        lo += 1
+                out.append(Hit(i, lo, m.end("v"), _raw(segs[i], lo, m.end("v"))))
+    return _outer(out)
+
+
+def _follow_up(req: ExtractRequest, segs: list[Seg], fus, P, F) -> tuple[dict | None, list[tuple[str, str]]]:
+    base = dt.date.fromisoformat(req.sessionLocalDate)
+
+    def hits(rxs) -> list[Hit]:
+        out = []
+        for i, a, b in fus:
+            for m, value in _matches(rxs, segs[i].text, a, b):
+                v, unclear = value(m)
+                out.append(Hit(i, m.start(), m.end(), v, unclear or _hedged(segs[i].text, a, b, P)))
+        return _outer(out)
+
+    dates = hits([(rx, fu.relative(base, F)) for rx in F.relative] + [(rx, fu.vague) for rx in F.vague]
+                 + [(rx, fu.weekday(base, F)) for rx in F.weekday] + [(rx, fu.absolute(base, F)) for rx in F.absolute])
+    if not dates:
+        return None, []
+    found = {"date": dates, "time": hits([(CLOCK, _clock), (P.clock, ind.clock_value(P))]), "facility": _places(segs, fus, F)}
+    fields, notes = {}, []
+    for k, hs in found.items():
+        fields[k], unclear = _field(hs, segs, req.revision)
+        if unclear:
+            notes.append(("AMBIGUOUS_VALUE", fields[k]["evidence"]["segmentId"]))
+    used = {f["evidence"]["segmentId"] for f in fields.values() if f["evidence"]}
+    flags = ["SPEAKER_UNKNOWN"] if any(s.speaker == "unknown" for s in segs if s.id in used) else []
+    return {"id": str(uuid.uuid4()), "kind": "follow_up", "uncertainty": flags, **fields}, notes
+
+
 def extract(req: ExtractRequest) -> ExtractResponse:
     P = ind.patterns(req.locale, UNIT)
+    F = fu.patterns(req.locale)
     segs = [_view(s) for s in req.segments]
     sents = [_sentences(s.text) for s in segs]
     ends = [_usable_end(s.text, sents[i], P) for i, s in enumerate(segs)]
     warnings = [{"code": "UNSUPPORTED_PHRASE", "segmentId": s.id} for i, s in enumerate(segs) if ends[i] < len(s.text)]
     anchors = _anchors(segs, sents, ends, P)
     _scopes(anchors, segs, sents, ends)
+    fus = _follow_sentences(segs, sents, ends, P, F)
     candidates = []
     for a in _merge_same_name(anchors)[:MAX_CANDIDATES]:
-        c, notes = _candidate(a, req, segs, sents, P)
+        c, notes = _candidate(a, req, segs, sents, P, fus)
+        candidates.append(c)
+        warnings += [{"code": code, "segmentId": sid} for code, sid in notes]
+    c, notes = _follow_up(req, segs, fus, P, F)
+    if c and len(candidates) < MAX_CANDIDATES:
         candidates.append(c)
         warnings += [{"code": code, "segmentId": sid} for code, sid in notes]
     unique = list({(w["code"], w["segmentId"]): w for w in warnings}.values())

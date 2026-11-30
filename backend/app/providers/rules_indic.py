@@ -92,6 +92,24 @@ WEEKLY = (["ആഴ്ചയിൽ ഒരിക്കൽ", "ആഴ്ചയിൽ
           ["har hafte", "hafte mein ek baar", "hafte me ek baar"], ["aazhchayil orikkal", "ella aazhchayum"])
 OTHER_SCHEDULE = (["ज़रूरत पड़ने पर", "ज़रूरत हो तो", "एक दिन छोड़कर", "ആവശ്യമുള്ളപ്പോൾ", "ആവശ്യമെങ്കിൽ", "ഒന്നിടവിട്ട ദിവസം", "ഒന്നിടവിട്ട ദിവസങ്ങളിൽ"],
                   ["zaroorat padne par", "ek din chhod kar", "ek din chhodkar"], ["aavashyamullappol"])
+WEEKDAYS = {"mon": (["തിങ്കളാഴ്ച", "सोमवार"], ["somvar", "somvaar"], ["thinkalazhcha", "thinkalaazhcha"]),
+            "tue": (["ചൊവ്വാഴ്ച", "मंगलवार"], ["mangalvar", "mangalvaar"], ["chovvazhcha"]),
+            "wed": (["ബുധനാഴ്ച", "बुधवार"], ["budhvar", "budhvaar"], ["budhanazhcha"]),
+            "thu": (["വ്യാഴാഴ്ച", "गुरुवार", "बृहस्पतिवार"], ["guruvar", "guruvaar"], ["vyazhazhcha"]),
+            "fri": (["വെള്ളിയാഴ്ച", "शुक्रवार"], ["shukravar", "shukravaar"], ["velliyazhcha"]),
+            "sat": (["ശനിയാഴ്ച", "शनिवार"], ["shanivar", "shanivaar"], ["shaniyazhcha"]),
+            "sun": (["ഞായറാഴ്ച", "रविवार", "इतवार"], ["ravivar", "ravivaar", "itvar"], ["njayarazhcha"])}
+# Medication weekday (#72): "എല്ലാ തിങ്കളാഴ്ചയും", "തിങ്കളാഴ്ചകളിൽ", "हर सोमवार (को)".
+EVERY = (["എല്ലാ", "हर"], ["har"], ["ella"])
+DAYPARTS = {"morning": (["രാവിലെ", "सुबह"], ["subah", "subha"], ["raavile", "ravile"]),
+            "noon": (["ഉച്ചയ്ക്ക്", "ഉച്ചക്ക്", "दोपहर"], ["dopahar", "dopehar"], ["uchakku", "uchaykku"]),
+            "evening": (["വൈകുന്നേരം", "വൈകിട്ട്", "शाम"], ["shaam", "sham"], ["vaikunneram", "vaikittu"]),
+            "night": (["രാത്രി", "रात"], ["raat"], ["raathri", "rathri"])}
+OCLOCK = (["മണിക്ക്", "മണി", "बजे"], ["baje"], ["manikku", "mani"])
+# Hours each part of the day allows, as 24-hour values for a 12-hour clock reading.
+PART_HOURS = {"morning": range(1, 12), "noon": range(12, 17), "evening": range(16, 22), "night": range(19, 24)}
+START_DAY = {0: (["ഇന്ന്", "ഇന്നു", "आज"], ["aaj"], ["innu"]), 1: (["നാളെ", "कल"], ["kal"], ["naale", "nale"])}
+FROM = (["മുതൽ", "से"], ["se"], ["muthal"])
 HOURS = (["घंटे", "മണിക്കൂർ"], ["ghante"], ["manikkoor"])
 MEALS_ML = {
     "breakfast": (["രാവിലെ ഭക്ഷണത്തിനു", "രാവിലെ ഭക്ഷണത്തിന്", "പ്രാതലിനു", "പ്രാതലിന്"], [],
@@ -158,8 +176,15 @@ def patterns(locale: str, latin_unit: str) -> SimpleNamespace:
             for m, e in meals.items():
                 groups.setdefault(f"{rel}_{m}", []).append(rf"(?:{p(e)})\s+(?:{p(words)})")
     groups.setdefault("with_food", []).append(p(WITH_FOOD))
+    days = _table(WEEKDAYS, locale)
+    parts = _table(DAYPARTS, locale)
+    starts = _table(START_DAY, locale)
     flags = re.I
     return SimpleNamespace(
+        days=days, parts=parts, starts=starts,
+        weekday=re.compile(rf"{L}(?:(?:{p(EVERY)})\s+(?P<d>{alt(days)})(?:{alt(['യും'])}|\s+(?:{alt(['को', 'ko'])}))?|(?P<e>{alt(days)})(?:{alt(['കളിൽ'])}|\s*{alt(['തോറും'])})){R}", flags),
+        clock=re.compile(rf"{L}(?:(?P<part>{alt(parts)})\s+(?:(?:को|ko)\s+)?)?(?P<h>[0-9]{{1,2}})(?:[:.](?P<m>[0-9]{{2}}))?\s*(?:{p(OCLOCK)}){R}", flags),
+        start=re.compile(rf"{L}(?P<d>{alt(starts)})\s+(?:{p(FROM)}){R}", flags),
         units=units, counts=counts, either=either, capsules={_n(w) for w in _pick(CAPSULE, locale)},
         stop={_n(w) for w in _pick(STOP, locale) + _pick(HEDGE, locale)},
         strength=re.compile(rf"{L}({NUM})(?:\s*(?:{sep})\s*({NUM})(?:\s*(?:{p(UPTO)}))?)?\s*({unit}){R}(?:\s+(?:{p(SEP)})\s+({NUM})\s*(?:{unit}){R})?", flags),
@@ -202,3 +227,27 @@ def dose_value(P: SimpleNamespace):
 def meal_value(m: re.Match):
     rel, meal = m.lastgroup.split("_")
     return {"relation": rel, "meal": meal}, False
+
+
+def weekday_value(P: SimpleNamespace):
+    def value(m: re.Match):
+        return P.days[_n(m.group("d") or m.group("e"))], False
+    return value
+
+
+def clock_value(P: SimpleNamespace):
+    # Without a part of the day only a 24-hour reading is clear; "9 बजे" alone stays ambiguous.
+    def value(m: re.Match):
+        h, mm = int(m.group("h")), int(m.group("m") or 0)
+        part = P.parts.get(_n(m.group("part"))) if m.group("part") else None
+        if part is None:
+            ok = 13 <= h <= 23
+        else:
+            h = next((x for x in ([h] if h >= 13 else [h, h + 12]) if x in PART_HOURS[part]), -1)
+            ok = h >= 0
+        return (f"{h:02d}:{mm:02d}", False) if ok and mm <= 59 else (None, True)
+    return value
+
+
+def start_offset(P: SimpleNamespace, s: str) -> int:
+    return P.starts[_n(s)]

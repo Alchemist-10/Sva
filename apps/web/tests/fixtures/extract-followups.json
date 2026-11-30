@@ -1,0 +1,758 @@
+[
+ {
+  "key": "en",
+  "locale": "en-IN",
+  "revision": 1,
+  "sessionLocalDate": "2026-11-30",
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "Come back after 10 days at 10 am at City Clinic.",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "f992bf1d-6d20-4479-9db1-b67531ee7da6",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "dae77a2a-8257-4fa2-aa85-06b067ec8650",
+     "uncertainty": [],
+     "kind": "follow_up",
+     "date": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 10,
+       "endChar": 23,
+       "quote": "after 10 days"
+      },
+      "value": "2026-12-10"
+     },
+     "time": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 24,
+       "endChar": 32,
+       "quote": "at 10 am"
+      },
+      "value": "10:00"
+     },
+     "facility": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 36,
+       "endChar": 47,
+       "quote": "City Clinic"
+      },
+      "value": "City Clinic"
+     }
+    }
+   ],
+   "warnings": []
+  }
+ },
+ {
+  "key": "en-weekday",
+  "locale": "en-IN",
+  "revision": 1,
+  "sessionLocalDate": "2026-11-30",
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "Please see me next Monday.",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "22f435c9-0668-419b-8cbf-f1ed19c23cd3",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "ce8a63c7-2491-4ad3-972e-dfcab9c23834",
+     "uncertainty": [],
+     "kind": "follow_up",
+     "date": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 14,
+       "endChar": 25,
+       "quote": "next Monday"
+      },
+      "value": "2026-12-07"
+     },
+     "time": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "facility": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     }
+    }
+   ],
+   "warnings": []
+  }
+ },
+ {
+  "key": "en-absolute",
+  "locale": "en-IN",
+  "revision": 1,
+  "sessionLocalDate": "2026-11-30",
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "Review on 14 December 2026 at 4 pm in the OPD.",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "f1149189-a059-4328-8daa-7c887c5a04d2",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "ca21340b-8a77-4f8b-82f3-ddb83474f93e",
+     "uncertainty": [],
+     "kind": "follow_up",
+     "date": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 10,
+       "endChar": 26,
+       "quote": "14 December 2026"
+      },
+      "value": "2026-12-14"
+     },
+     "time": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 27,
+       "endChar": 34,
+       "quote": "at 4 pm"
+      },
+      "value": "16:00"
+     },
+     "facility": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 42,
+       "endChar": 45,
+       "quote": "OPD"
+      },
+      "value": "OPD"
+     }
+    }
+   ],
+   "warnings": []
+  }
+ },
+ {
+  "key": "ml",
+  "locale": "ml-IN",
+  "revision": 1,
+  "sessionLocalDate": "2026-11-30",
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "രണ്ടാഴ്ച കഴിഞ്ഞ് വീണ്ടും വരണം.",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "f167f9bc-6326-495e-af41-e6fe457033a6",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "83652a59-5f21-4d82-974b-46c59818187a",
+     "uncertainty": [],
+     "kind": "follow_up",
+     "date": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 0,
+       "endChar": 16,
+       "quote": "രണ്ടാഴ്ച കഴിഞ്ഞ്"
+      },
+      "value": "2026-12-14"
+     },
+     "time": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "facility": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     }
+    }
+   ],
+   "warnings": []
+  }
+ },
+ {
+  "key": "ml-month",
+  "locale": "ml-IN",
+  "revision": 1,
+  "sessionLocalDate": "2026-11-30",
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "ഒരു മാസം കഴിഞ്ഞ് വീണ്ടും വരണം.",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "093589c4-288b-424c-905f-4c33c0e58a3b",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "9ed4d599-00d0-4405-abeb-2b77fb12e214",
+     "uncertainty": [],
+     "kind": "follow_up",
+     "date": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 0,
+       "endChar": 16,
+       "quote": "ഒരു മാസം കഴിഞ്ഞ്"
+      },
+      "value": "2026-12-30"
+     },
+     "time": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "facility": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     }
+    }
+   ],
+   "warnings": []
+  }
+ },
+ {
+  "key": "ml-weekday",
+  "locale": "ml-IN",
+  "revision": 1,
+  "sessionLocalDate": "2026-11-30",
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "അടുത്ത തിങ്കളാഴ്ച രാവിലെ 10 മണിക്ക് ജനറൽ ആശുപത്രിയിൽ വരണം.",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "4a5ae20b-5e33-486f-a6c7-dd3d16de43f2",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "6a74db6d-a141-44da-af1e-7d06d7371417",
+     "uncertainty": [],
+     "kind": "follow_up",
+     "date": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 0,
+       "endChar": 17,
+       "quote": "അടുത്ത തിങ്കളാഴ്ച"
+      },
+      "value": "2026-12-07"
+     },
+     "time": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 18,
+       "endChar": 35,
+       "quote": "രാവിലെ 10 മണിക്ക്"
+      },
+      "value": "10:00"
+     },
+     "facility": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 36,
+       "endChar": 52,
+       "quote": "ജനറൽ ആശുപത്രിയിൽ"
+      },
+      "value": "ജനറൽ ആശുപത്രിയിൽ"
+     }
+    }
+   ],
+   "warnings": []
+  }
+ },
+ {
+  "key": "ml-absolute",
+  "locale": "ml-IN",
+  "revision": 1,
+  "sessionLocalDate": "2026-11-30",
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "ഡിസംബർ 14-ന് വീണ്ടും കാണിക്കണം.",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "1dc1845f-dc30-4db7-b77f-2c2aa859891f",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "b5fff3b6-a1a6-41b2-a9fb-7ec94b59bc80",
+     "uncertainty": [],
+     "kind": "follow_up",
+     "date": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 0,
+       "endChar": 12,
+       "quote": "ഡിസംബർ 14-ന്"
+      },
+      "value": "2026-12-14"
+     },
+     "time": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "facility": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     }
+    }
+   ],
+   "warnings": []
+  }
+ },
+ {
+  "key": "hi",
+  "locale": "hi-IN",
+  "revision": 1,
+  "sessionLocalDate": "2026-11-30",
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "दो हफ़्ते बाद फिर से दिखाइए।",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "ba76caa4-8a24-4f3d-beff-f19482da9a90",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "e3fc404e-acf3-45ca-8f6d-efe0cfe8b815",
+     "uncertainty": [],
+     "kind": "follow_up",
+     "date": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 0,
+       "endChar": 13,
+       "quote": "दो हफ़्ते बाद"
+      },
+      "value": "2026-12-14"
+     },
+     "time": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "facility": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     }
+    }
+   ],
+   "warnings": []
+  }
+ },
+ {
+  "key": "hi-weekday",
+  "locale": "hi-IN",
+  "revision": 1,
+  "sessionLocalDate": "2026-11-30",
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "अगले सोमवार सुबह 10 बजे सिटी अस्पताल में दिखाइए।",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "e306a483-3e3c-4969-a3d8-ab711268d17c",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "f8069495-db24-4fbe-9c27-286adcae6656",
+     "uncertainty": [],
+     "kind": "follow_up",
+     "date": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 0,
+       "endChar": 11,
+       "quote": "अगले सोमवार"
+      },
+      "value": "2026-12-07"
+     },
+     "time": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 12,
+       "endChar": 23,
+       "quote": "सुबह 10 बजे"
+      },
+      "value": "10:00"
+     },
+     "facility": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 24,
+       "endChar": 36,
+       "quote": "सिटी अस्पताल"
+      },
+      "value": "सिटी अस्पताल"
+     }
+    }
+   ],
+   "warnings": []
+  }
+ },
+ {
+  "key": "hi-days",
+  "locale": "hi-IN",
+  "revision": 1,
+  "sessionLocalDate": "2026-11-30",
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "10 दिन बाद फिर से आइए, शाम 5 बजे।",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "280fc043-0eae-4fdb-b878-c2b8804d5cba",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "6834cf86-58ae-4620-8d0c-c07765be1b1f",
+     "uncertainty": [],
+     "kind": "follow_up",
+     "date": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 0,
+       "endChar": 10,
+       "quote": "10 दिन बाद"
+      },
+      "value": "2026-12-10"
+     },
+     "time": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 23,
+       "endChar": 32,
+       "quote": "शाम 5 बजे"
+      },
+      "value": "17:00"
+     },
+     "facility": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     }
+    }
+   ],
+   "warnings": []
+  }
+ },
+ {
+  "key": "hi-absolute",
+  "locale": "hi-IN",
+  "revision": 1,
+  "sessionLocalDate": "2026-11-30",
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "14 दिसंबर को दोबारा दिखाइए।",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "8a2ff4fe-a2e5-406e-a2af-4b2620644371",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "6184c2e9-cbd0-4af4-a3be-e24e4eae0ac8",
+     "uncertainty": [],
+     "kind": "follow_up",
+     "date": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 0,
+       "endChar": 9,
+       "quote": "14 दिसंबर"
+      },
+      "value": "2026-12-14"
+     },
+     "time": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "facility": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     }
+    }
+   ],
+   "warnings": []
+  }
+ },
+ {
+  "key": "hinglish",
+  "locale": "hi-IN",
+  "revision": 1,
+  "sessionLocalDate": "2026-11-30",
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "do hafte baad phir se dikhaiye.",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "e83e3d5a-8a36-486c-a4d0-8c9ede0ec725",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "1a691a0c-a5d4-4675-9661-f0fd5a5d2bf3",
+     "uncertainty": [],
+     "kind": "follow_up",
+     "date": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 0,
+       "endChar": 13,
+       "quote": "do hafte baad"
+      },
+      "value": "2026-12-14"
+     },
+     "time": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "facility": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     }
+    }
+   ],
+   "warnings": []
+  }
+ },
+ {
+  "key": "manglish",
+  "locale": "ml-IN",
+  "revision": 1,
+  "sessionLocalDate": "2026-11-30",
+  "segments": [
+   {
+    "id": "00000001-0000-4000-8000-000000000001",
+    "text": "randaazhcha kazhinju veendum varanam.",
+    "startMs": null,
+    "endMs": null,
+    "speaker": "doctor",
+    "attributionSource": "user_labeled"
+   }
+  ],
+  "response": {
+   "schemaVersion": "1.0",
+   "requestId": "b45ce367-c710-4281-b076-b07f946c17ce",
+   "revision": 1,
+   "mode": "rules",
+   "candidates": [
+    {
+     "id": "b32b556a-a8f8-4eb5-9932-3dd35f939301",
+     "uncertainty": [],
+     "kind": "follow_up",
+     "date": {
+      "status": "present",
+      "origin": "extraction",
+      "evidence": {
+       "segmentId": "00000001-0000-4000-8000-000000000001",
+       "revision": 1,
+       "startChar": 0,
+       "endChar": 20,
+       "quote": "randaazhcha kazhinju"
+      },
+      "value": "2026-12-14"
+     },
+     "time": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     },
+     "facility": {
+      "status": "missing",
+      "origin": "extraction",
+      "evidence": null,
+      "value": null
+     }
+    }
+   ],
+   "warnings": []
+  }
+ }
+]
