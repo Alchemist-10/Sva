@@ -26,7 +26,8 @@ export const MedicationPlan = z.strictObject({
   explicitTimes: z.array(z.string()).nullable(),
   startDate: z.string().nullable(),
   endDate: z.null(),
-  status: z.literal("active"),
+  // "superseded" is written by corrections (#14); only active plans produce doses.
+  status: z.enum(["active", "superseded"]),
   verification: z.strictObject({
     method: z.enum(["prescription_checked", "clinician_confirmed"]),
     verifiedAt: z.string(),
