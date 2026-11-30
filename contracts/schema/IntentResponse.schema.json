@@ -1,0 +1,825 @@
+{
+  "$defs": {
+    "CancelAction": {
+      "additionalProperties": false,
+      "properties": {
+        "clarification": {
+          "anyOf": [
+            {
+              "enum": [
+                "WHICH_DOSE",
+                "WHICH_PROFILE",
+                "UNIT_REQUIRED",
+                "METRIC_REQUIRED",
+                "TIME_REQUIRED",
+                "ONSET_REQUIRED",
+                "REPHRASE"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clarification"
+        },
+        "intent": {
+          "const": "CANCEL_ACTION",
+          "title": "Intent",
+          "type": "string"
+        },
+        "slots": {
+          "$ref": "#/$defs/NoSlots"
+        }
+      },
+      "required": [
+        "clarification",
+        "intent",
+        "slots"
+      ],
+      "title": "CancelAction",
+      "type": "object"
+    },
+    "ConfirmAction": {
+      "additionalProperties": false,
+      "properties": {
+        "clarification": {
+          "anyOf": [
+            {
+              "enum": [
+                "WHICH_DOSE",
+                "WHICH_PROFILE",
+                "UNIT_REQUIRED",
+                "METRIC_REQUIRED",
+                "TIME_REQUIRED",
+                "ONSET_REQUIRED",
+                "REPHRASE"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clarification"
+        },
+        "intent": {
+          "const": "CONFIRM_ACTION",
+          "title": "Intent",
+          "type": "string"
+        },
+        "slots": {
+          "$ref": "#/$defs/NoSlots"
+        }
+      },
+      "required": [
+        "clarification",
+        "intent",
+        "slots"
+      ],
+      "title": "ConfirmAction",
+      "type": "object"
+    },
+    "LogDose": {
+      "additionalProperties": false,
+      "properties": {
+        "clarification": {
+          "anyOf": [
+            {
+              "enum": [
+                "WHICH_DOSE",
+                "WHICH_PROFILE",
+                "UNIT_REQUIRED",
+                "METRIC_REQUIRED",
+                "TIME_REQUIRED",
+                "ONSET_REQUIRED",
+                "REPHRASE"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clarification"
+        },
+        "intent": {
+          "const": "LOG_DOSE",
+          "title": "Intent",
+          "type": "string"
+        },
+        "slots": {
+          "$ref": "#/$defs/LogDoseSlots"
+        }
+      },
+      "required": [
+        "clarification",
+        "intent",
+        "slots"
+      ],
+      "title": "LogDose",
+      "type": "object"
+    },
+    "LogDoseSlots": {
+      "additionalProperties": false,
+      "properties": {
+        "daySlot": {
+          "anyOf": [
+            {
+              "enum": [
+                "morning",
+                "afternoon",
+                "evening",
+                "night"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Dayslot"
+        },
+        "medicationRaw": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Medicationraw"
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9]{1,8}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ref"
+        }
+      },
+      "required": [
+        "ref",
+        "daySlot",
+        "medicationRaw"
+      ],
+      "title": "LogDoseSlots",
+      "type": "object"
+    },
+    "LogObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "clarification": {
+          "anyOf": [
+            {
+              "enum": [
+                "WHICH_DOSE",
+                "WHICH_PROFILE",
+                "UNIT_REQUIRED",
+                "METRIC_REQUIRED",
+                "TIME_REQUIRED",
+                "ONSET_REQUIRED",
+                "REPHRASE"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clarification"
+        },
+        "intent": {
+          "const": "LOG_OBSERVATION",
+          "title": "Intent",
+          "type": "string"
+        },
+        "slots": {
+          "$ref": "#/$defs/ObservationSlots"
+        }
+      },
+      "required": [
+        "clarification",
+        "intent",
+        "slots"
+      ],
+      "title": "LogObservation",
+      "type": "object"
+    },
+    "LogSymptom": {
+      "additionalProperties": false,
+      "properties": {
+        "clarification": {
+          "anyOf": [
+            {
+              "enum": [
+                "WHICH_DOSE",
+                "WHICH_PROFILE",
+                "UNIT_REQUIRED",
+                "METRIC_REQUIRED",
+                "TIME_REQUIRED",
+                "ONSET_REQUIRED",
+                "REPHRASE"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clarification"
+        },
+        "intent": {
+          "const": "LOG_SYMPTOM",
+          "title": "Intent",
+          "type": "string"
+        },
+        "slots": {
+          "$ref": "#/$defs/SymptomSlots"
+        }
+      },
+      "required": [
+        "clarification",
+        "intent",
+        "slots"
+      ],
+      "title": "LogSymptom",
+      "type": "object"
+    },
+    "NoSlots": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "NoSlots",
+      "type": "object"
+    },
+    "ObservationSlots": {
+      "additionalProperties": false,
+      "properties": {
+        "metricRaw": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Metricraw"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "valueRaw": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Valueraw"
+        }
+      },
+      "required": [
+        "metricRaw",
+        "value",
+        "valueRaw",
+        "unit"
+      ],
+      "title": "ObservationSlots",
+      "type": "object"
+    },
+    "QueryConsultation": {
+      "additionalProperties": false,
+      "properties": {
+        "clarification": {
+          "anyOf": [
+            {
+              "enum": [
+                "WHICH_DOSE",
+                "WHICH_PROFILE",
+                "UNIT_REQUIRED",
+                "METRIC_REQUIRED",
+                "TIME_REQUIRED",
+                "ONSET_REQUIRED",
+                "REPHRASE"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clarification"
+        },
+        "intent": {
+          "const": "QUERY_CONSULTATION",
+          "title": "Intent",
+          "type": "string"
+        },
+        "slots": {
+          "$ref": "#/$defs/NoSlots"
+        }
+      },
+      "required": [
+        "clarification",
+        "intent",
+        "slots"
+      ],
+      "title": "QueryConsultation",
+      "type": "object"
+    },
+    "QueryNextAppointment": {
+      "additionalProperties": false,
+      "properties": {
+        "clarification": {
+          "anyOf": [
+            {
+              "enum": [
+                "WHICH_DOSE",
+                "WHICH_PROFILE",
+                "UNIT_REQUIRED",
+                "METRIC_REQUIRED",
+                "TIME_REQUIRED",
+                "ONSET_REQUIRED",
+                "REPHRASE"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clarification"
+        },
+        "intent": {
+          "const": "QUERY_NEXT_APPOINTMENT",
+          "title": "Intent",
+          "type": "string"
+        },
+        "slots": {
+          "$ref": "#/$defs/NoSlots"
+        }
+      },
+      "required": [
+        "clarification",
+        "intent",
+        "slots"
+      ],
+      "title": "QueryNextAppointment",
+      "type": "object"
+    },
+    "QueryToday": {
+      "additionalProperties": false,
+      "properties": {
+        "clarification": {
+          "anyOf": [
+            {
+              "enum": [
+                "WHICH_DOSE",
+                "WHICH_PROFILE",
+                "UNIT_REQUIRED",
+                "METRIC_REQUIRED",
+                "TIME_REQUIRED",
+                "ONSET_REQUIRED",
+                "REPHRASE"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clarification"
+        },
+        "intent": {
+          "const": "QUERY_TODAY",
+          "title": "Intent",
+          "type": "string"
+        },
+        "slots": {
+          "$ref": "#/$defs/NoSlots"
+        }
+      },
+      "required": [
+        "clarification",
+        "intent",
+        "slots"
+      ],
+      "title": "QueryToday",
+      "type": "object"
+    },
+    "SnoozeReminder": {
+      "additionalProperties": false,
+      "properties": {
+        "clarification": {
+          "anyOf": [
+            {
+              "enum": [
+                "WHICH_DOSE",
+                "WHICH_PROFILE",
+                "UNIT_REQUIRED",
+                "METRIC_REQUIRED",
+                "TIME_REQUIRED",
+                "ONSET_REQUIRED",
+                "REPHRASE"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clarification"
+        },
+        "intent": {
+          "const": "SNOOZE_REMINDER",
+          "title": "Intent",
+          "type": "string"
+        },
+        "slots": {
+          "$ref": "#/$defs/SnoozeSlots"
+        }
+      },
+      "required": [
+        "clarification",
+        "intent",
+        "slots"
+      ],
+      "title": "SnoozeReminder",
+      "type": "object"
+    },
+    "SnoozeSlots": {
+      "additionalProperties": false,
+      "properties": {
+        "minutes": {
+          "anyOf": [
+            {
+              "maximum": 1440,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Minutes"
+        }
+      },
+      "required": [
+        "minutes"
+      ],
+      "title": "SnoozeSlots",
+      "type": "object"
+    },
+    "StartConsultation": {
+      "additionalProperties": false,
+      "properties": {
+        "clarification": {
+          "anyOf": [
+            {
+              "enum": [
+                "WHICH_DOSE",
+                "WHICH_PROFILE",
+                "UNIT_REQUIRED",
+                "METRIC_REQUIRED",
+                "TIME_REQUIRED",
+                "ONSET_REQUIRED",
+                "REPHRASE"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clarification"
+        },
+        "intent": {
+          "const": "START_CONSULTATION",
+          "title": "Intent",
+          "type": "string"
+        },
+        "slots": {
+          "$ref": "#/$defs/NoSlots"
+        }
+      },
+      "required": [
+        "clarification",
+        "intent",
+        "slots"
+      ],
+      "title": "StartConsultation",
+      "type": "object"
+    },
+    "SwitchProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "clarification": {
+          "anyOf": [
+            {
+              "enum": [
+                "WHICH_DOSE",
+                "WHICH_PROFILE",
+                "UNIT_REQUIRED",
+                "METRIC_REQUIRED",
+                "TIME_REQUIRED",
+                "ONSET_REQUIRED",
+                "REPHRASE"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clarification"
+        },
+        "intent": {
+          "const": "SWITCH_PROFILE",
+          "title": "Intent",
+          "type": "string"
+        },
+        "slots": {
+          "$ref": "#/$defs/SwitchProfileSlots"
+        }
+      },
+      "required": [
+        "clarification",
+        "intent",
+        "slots"
+      ],
+      "title": "SwitchProfile",
+      "type": "object"
+    },
+    "SwitchProfileSlots": {
+      "additionalProperties": false,
+      "properties": {
+        "profileRaw": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Profileraw"
+        }
+      },
+      "required": [
+        "profileRaw"
+      ],
+      "title": "SwitchProfileSlots",
+      "type": "object"
+    },
+    "SymptomSlots": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "onsetRaw": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Onsetraw"
+        }
+      },
+      "required": [
+        "description",
+        "onsetRaw"
+      ],
+      "title": "SymptomSlots",
+      "type": "object"
+    },
+    "Unsupported": {
+      "additionalProperties": false,
+      "properties": {
+        "clarification": {
+          "anyOf": [
+            {
+              "enum": [
+                "WHICH_DOSE",
+                "WHICH_PROFILE",
+                "UNIT_REQUIRED",
+                "METRIC_REQUIRED",
+                "TIME_REQUIRED",
+                "ONSET_REQUIRED",
+                "REPHRASE"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clarification"
+        },
+        "intent": {
+          "const": "UNSUPPORTED",
+          "title": "Intent",
+          "type": "string"
+        },
+        "slots": {
+          "$ref": "#/$defs/UnsupportedSlots"
+        }
+      },
+      "required": [
+        "clarification",
+        "intent",
+        "slots"
+      ],
+      "title": "Unsupported",
+      "type": "object"
+    },
+    "UnsupportedSlots": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "enum": [
+            "clinical_advice",
+            "dose_change",
+            "out_of_scope",
+            "unrecognized"
+          ],
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "UnsupportedSlots",
+      "type": "object"
+    },
+    "UrgentHelp": {
+      "additionalProperties": false,
+      "properties": {
+        "clarification": {
+          "anyOf": [
+            {
+              "enum": [
+                "WHICH_DOSE",
+                "WHICH_PROFILE",
+                "UNIT_REQUIRED",
+                "METRIC_REQUIRED",
+                "TIME_REQUIRED",
+                "ONSET_REQUIRED",
+                "REPHRASE"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clarification"
+        },
+        "intent": {
+          "const": "URGENT_HELP",
+          "title": "Intent",
+          "type": "string"
+        },
+        "slots": {
+          "$ref": "#/$defs/NoSlots"
+        }
+      },
+      "required": [
+        "clarification",
+        "intent",
+        "slots"
+      ],
+      "title": "UrgentHelp",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "requestId": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Requestid",
+      "type": "string"
+    },
+    "result": {
+      "discriminator": {
+        "mapping": {
+          "CANCEL_ACTION": "#/$defs/CancelAction",
+          "CONFIRM_ACTION": "#/$defs/ConfirmAction",
+          "LOG_DOSE": "#/$defs/LogDose",
+          "LOG_OBSERVATION": "#/$defs/LogObservation",
+          "LOG_SYMPTOM": "#/$defs/LogSymptom",
+          "QUERY_CONSULTATION": "#/$defs/QueryConsultation",
+          "QUERY_NEXT_APPOINTMENT": "#/$defs/QueryNextAppointment",
+          "QUERY_TODAY": "#/$defs/QueryToday",
+          "SNOOZE_REMINDER": "#/$defs/SnoozeReminder",
+          "START_CONSULTATION": "#/$defs/StartConsultation",
+          "SWITCH_PROFILE": "#/$defs/SwitchProfile",
+          "UNSUPPORTED": "#/$defs/Unsupported",
+          "URGENT_HELP": "#/$defs/UrgentHelp"
+        },
+        "propertyName": "intent"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/QueryToday"
+        },
+        {
+          "$ref": "#/$defs/QueryNextAppointment"
+        },
+        {
+          "$ref": "#/$defs/QueryConsultation"
+        },
+        {
+          "$ref": "#/$defs/LogDose"
+        },
+        {
+          "$ref": "#/$defs/SnoozeReminder"
+        },
+        {
+          "$ref": "#/$defs/LogObservation"
+        },
+        {
+          "$ref": "#/$defs/LogSymptom"
+        },
+        {
+          "$ref": "#/$defs/StartConsultation"
+        },
+        {
+          "$ref": "#/$defs/SwitchProfile"
+        },
+        {
+          "$ref": "#/$defs/ConfirmAction"
+        },
+        {
+          "$ref": "#/$defs/CancelAction"
+        },
+        {
+          "$ref": "#/$defs/Unsupported"
+        },
+        {
+          "$ref": "#/$defs/UrgentHelp"
+        }
+      ],
+      "title": "Result"
+    },
+    "schemaVersion": {
+      "const": "1.0",
+      "title": "Schemaversion",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "requestId",
+    "result"
+  ],
+  "title": "IntentResponse",
+  "type": "object"
+}

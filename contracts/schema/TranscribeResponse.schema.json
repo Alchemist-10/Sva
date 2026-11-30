@@ -1,0 +1,185 @@
+{
+  "$defs": {
+    "SpeechWarning": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "POSSIBLE_SILENCE",
+            "LOW_TRANSCRIPT_QUALITY",
+            "LOCALE_UNCERTAIN",
+            "OVERLAPPING_SPEECH_POSSIBLE",
+            "UNSUPPORTED_PHRASE",
+            "AMBIGUOUS_VALUE",
+            "TRUNCATED"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "segmentId": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Segmentid"
+        }
+      },
+      "required": [
+        "code",
+        "segmentId"
+      ],
+      "title": "SpeechWarning",
+      "type": "object"
+    },
+    "TranscriptSegment": {
+      "additionalProperties": false,
+      "properties": {
+        "attributionSource": {
+          "enum": [
+            "none",
+            "user_labeled"
+          ],
+          "title": "Attributionsource",
+          "type": "string"
+        },
+        "endMs": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Endms"
+        },
+        "id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "speaker": {
+          "enum": [
+            "unknown",
+            "doctor",
+            "patient"
+          ],
+          "title": "Speaker",
+          "type": "string"
+        },
+        "startMs": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Startms"
+        },
+        "text": {
+          "maxLength": 5000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "startMs",
+        "endMs",
+        "speaker",
+        "attributionSource"
+      ],
+      "title": "TranscriptSegment",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "durationMs": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Durationms"
+    },
+    "localeDetected": {
+      "anyOf": [
+        {
+          "enum": [
+            "en-IN",
+            "ml-IN",
+            "hi-IN"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Localedetected"
+    },
+    "requestId": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Requestid",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "1.0",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "segments": {
+      "items": {
+        "$ref": "#/$defs/TranscriptSegment"
+      },
+      "title": "Segments",
+      "type": "array"
+    },
+    "source": {
+      "enum": [
+        "local",
+        "cloud",
+        "fixture"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "warnings": {
+      "items": {
+        "$ref": "#/$defs/SpeechWarning"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "requestId",
+    "source",
+    "localeDetected",
+    "durationMs",
+    "segments",
+    "warnings"
+  ],
+  "title": "TranscribeResponse",
+  "type": "object"
+}

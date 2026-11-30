@@ -1,0 +1,44 @@
+{
+  "additionalProperties": false,
+  "description": "Exact transcript span. Offsets are Unicode code points, endChar exclusive.",
+  "properties": {
+    "endChar": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "title": "Endchar",
+      "type": "integer"
+    },
+    "quote": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Quote",
+      "type": "string"
+    },
+    "revision": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "segmentId": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Segmentid",
+      "type": "string"
+    },
+    "startChar": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "title": "Startchar",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "segmentId",
+    "revision",
+    "startChar",
+    "endChar",
+    "quote"
+  ],
+  "title": "Evidence",
+  "type": "object"
+}

@@ -1,0 +1,13 @@
+{
+  "schema": "ErrorEnvelope",
+  "valid": false,
+  "why": "multi-line messages suggest raw exception text",
+  "data": {
+    "error": {
+      "code": "AUDIO_TOO_LONG",
+      "message": "line1\nline2",
+      "retryable": false
+    },
+    "requestId": "00000001-0000-4000-8000-000000000001"
+  }
+}

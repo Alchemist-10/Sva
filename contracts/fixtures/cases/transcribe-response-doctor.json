@@ -1,0 +1,31 @@
+{
+  "schema": "TranscribeResponse",
+  "valid": false,
+  "why": "provider must not infer a doctor speaker",
+  "data": {
+    "schemaVersion": "1.0",
+    "requestId": "00000001-0000-4000-8000-000000000001",
+    "source": "local",
+    "localeDetected": "en-IN",
+    "durationMs": 18200,
+    "segments": [
+      {
+        "id": "00000006-0000-4000-8000-000000000006",
+        "text": "Continue metformin 500 milligram tablets. Take one tablet after breakfast every day.",
+        "startMs": null,
+        "endMs": null,
+        "speaker": "doctor",
+        "attributionSource": "user_labeled"
+      },
+      {
+        "id": "00000007-0000-4000-8000-000000000007",
+        "text": "Check fasting blood glucose every morning. Return for a follow-up in two weeks.",
+        "startMs": null,
+        "endMs": null,
+        "speaker": "unknown",
+        "attributionSource": "none"
+      }
+    ],
+    "warnings": []
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "schema": "ErrorEnvelope",
+  "valid": false,
+  "why": "unknown field such as a stack trace",
+  "data": {
+    "error": {
+      "code": "AUDIO_TOO_LONG",
+      "message": "Record a shorter clip.",
+      "retryable": false,
+      "detail": "Traceback ..."
+    },
+    "requestId": "00000001-0000-4000-8000-000000000001"
+  }
+}

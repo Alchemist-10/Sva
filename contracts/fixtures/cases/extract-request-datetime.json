@@ -1,0 +1,30 @@
+{
+  "schema": "ExtractRequest",
+  "valid": false,
+  "why": "session date must be date-only",
+  "data": {
+    "sessionId": "00000002-0000-4000-8000-000000000002",
+    "revision": 1,
+    "locale": "en-IN",
+    "segments": [
+      {
+        "id": "00000006-0000-4000-8000-000000000006",
+        "text": "Continue metformin 500 milligram tablets. Take one tablet after breakfast every day.",
+        "startMs": null,
+        "endMs": null,
+        "speaker": "unknown",
+        "attributionSource": "none"
+      },
+      {
+        "id": "00000007-0000-4000-8000-000000000007",
+        "text": "Check fasting blood glucose every morning. Return for a follow-up in two weeks.",
+        "startMs": null,
+        "endMs": null,
+        "speaker": "unknown",
+        "attributionSource": "none"
+      }
+    ],
+    "sessionLocalDate": "2026-11-30T00:00:00Z",
+    "timezone": "Asia/Kolkata"
+  }
+}

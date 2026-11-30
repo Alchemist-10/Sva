@@ -1,0 +1,239 @@
+{
+  "schema": "ConsultationReview",
+  "valid": false,
+  "why": "quote not present at stated offsets",
+  "data": {
+    "consultationId": "00000005-0000-4000-8000-000000000005",
+    "profileId": "00000003-0000-4000-8000-000000000003",
+    "transcript": {
+      "consultationId": "00000005-0000-4000-8000-000000000005",
+      "profileId": "00000003-0000-4000-8000-000000000003",
+      "revision": 1,
+      "source": "local",
+      "locale": "en-IN",
+      "segments": [
+        {
+          "id": "00000006-0000-4000-8000-000000000006",
+          "text": "Continue metformin 500 milligram tablets. Take one tablet after breakfast every day.",
+          "startMs": null,
+          "endMs": null,
+          "speaker": "doctor",
+          "attributionSource": "user_labeled"
+        },
+        {
+          "id": "00000007-0000-4000-8000-000000000007",
+          "text": "Check fasting blood glucose every morning. Return for a follow-up in two weeks.",
+          "startMs": null,
+          "endMs": null,
+          "speaker": "doctor",
+          "attributionSource": "user_labeled"
+        },
+        {
+          "id": "00000008-0000-4000-8000-000000000008",
+          "text": "𝟓 ഗുളിക രാവിലെ കഴിക്കണം. Okay, I sometimes forget my morning tablet.",
+          "startMs": null,
+          "endMs": null,
+          "speaker": "unknown",
+          "attributionSource": "none"
+        }
+      ]
+    },
+    "candidates": [
+      {
+        "profileId": "00000003-0000-4000-8000-000000000003",
+        "consultationId": "00000005-0000-4000-8000-000000000005",
+        "version": 1,
+        "state": "needs_review",
+        "attribution": "unknown",
+        "attributionSource": "none",
+        "proposal": {
+          "id": "00000009-0000-4000-8000-000000000009",
+          "kind": "medication",
+          "uncertainty": [
+            "SPEAKER_UNKNOWN"
+          ],
+          "name": {
+            "status": "present",
+            "origin": "extraction",
+            "evidence": {
+              "segmentId": "00000006-0000-4000-8000-000000000006",
+              "revision": 1,
+              "startChar": 9,
+              "endChar": 18,
+              "quote": "metformix"
+            },
+            "value": "metformin"
+          },
+          "strength": {
+            "status": "present",
+            "origin": "extraction",
+            "evidence": {
+              "segmentId": "00000006-0000-4000-8000-000000000006",
+              "revision": 1,
+              "startChar": 19,
+              "endChar": 32,
+              "quote": "500 milligram"
+            },
+            "value": {
+              "value": 500,
+              "unit": "mg",
+              "raw": "500 milligram"
+            }
+          },
+          "dose": {
+            "status": "present",
+            "origin": "extraction",
+            "evidence": {
+              "segmentId": "00000006-0000-4000-8000-000000000006",
+              "revision": 1,
+              "startChar": 47,
+              "endChar": 57,
+              "quote": "one tablet"
+            },
+            "value": {
+              "value": 1,
+              "unit": "tablet",
+              "raw": "one tablet"
+            }
+          },
+          "frequency": {
+            "status": "present",
+            "origin": "extraction",
+            "evidence": {
+              "segmentId": "00000006-0000-4000-8000-000000000006",
+              "revision": 1,
+              "startChar": 74,
+              "endChar": 83,
+              "quote": "every day"
+            },
+            "value": "daily"
+          },
+          "weekday": {
+            "status": "missing",
+            "origin": "extraction",
+            "evidence": null,
+            "value": null
+          },
+          "mealTiming": {
+            "status": "present",
+            "origin": "extraction",
+            "evidence": {
+              "segmentId": "00000006-0000-4000-8000-000000000006",
+              "revision": 1,
+              "startChar": 58,
+              "endChar": 73,
+              "quote": "after breakfast"
+            },
+            "value": {
+              "relation": "after",
+              "meal": "breakfast"
+            }
+          },
+          "explicitTimes": {
+            "status": "missing",
+            "origin": "extraction",
+            "evidence": null,
+            "value": null
+          },
+          "startDate": {
+            "status": "missing",
+            "origin": "extraction",
+            "evidence": null,
+            "value": null
+          }
+        },
+        "verification": null
+      },
+      {
+        "profileId": "00000003-0000-4000-8000-000000000003",
+        "consultationId": "00000005-0000-4000-8000-000000000005",
+        "version": 1,
+        "state": "needs_review",
+        "attribution": "unknown",
+        "attributionSource": "none",
+        "proposal": {
+          "id": "0000000a-0000-4000-8000-00000000000a",
+          "kind": "follow_up",
+          "uncertainty": [
+            "SPEAKER_UNKNOWN"
+          ],
+          "date": {
+            "status": "present",
+            "origin": "extraction",
+            "evidence": {
+              "segmentId": "00000007-0000-4000-8000-000000000007",
+              "revision": 1,
+              "startChar": 56,
+              "endChar": 78,
+              "quote": "follow-up in two weeks"
+            },
+            "value": "2026-12-14"
+          },
+          "time": {
+            "status": "missing",
+            "origin": "extraction",
+            "evidence": null,
+            "value": null
+          },
+          "facility": {
+            "status": "missing",
+            "origin": "extraction",
+            "evidence": null,
+            "value": null
+          }
+        },
+        "verification": null
+      },
+      {
+        "profileId": "00000003-0000-4000-8000-000000000003",
+        "consultationId": "00000005-0000-4000-8000-000000000005",
+        "version": 1,
+        "state": "needs_review",
+        "attribution": "unknown",
+        "attributionSource": "none",
+        "proposal": {
+          "id": "0000000c-0000-4000-8000-00000000000c",
+          "kind": "note",
+          "uncertainty": [
+            "SPEAKER_UNKNOWN"
+          ],
+          "noteKind": "patient_statement",
+          "text": "I sometimes forget my morning tablet",
+          "evidence": {
+            "segmentId": "00000008-0000-4000-8000-000000000008",
+            "revision": 1,
+            "startChar": 31,
+            "endChar": 67,
+            "quote": "I sometimes forget my morning tablet"
+          }
+        },
+        "verification": null
+      },
+      {
+        "profileId": "00000003-0000-4000-8000-000000000003",
+        "consultationId": "00000005-0000-4000-8000-000000000005",
+        "version": 1,
+        "state": "needs_review",
+        "attribution": "unknown",
+        "attributionSource": "none",
+        "proposal": {
+          "id": "0000000d-0000-4000-8000-00000000000d",
+          "kind": "note",
+          "uncertainty": [
+            "SPEAKER_UNKNOWN"
+          ],
+          "noteKind": "uncertain",
+          "text": "ഗുളിക രാവിലെ കഴിക്കണം",
+          "evidence": {
+            "segmentId": "00000008-0000-4000-8000-000000000008",
+            "revision": 1,
+            "startChar": 2,
+            "endChar": 23,
+            "quote": "ഗുളിക രാവിലെ കഴിക്കണം"
+          }
+        },
+        "verification": null
+      }
+    ]
+  }
+}

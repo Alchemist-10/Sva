@@ -1,0 +1,13 @@
+{
+  "schema": "ErrorEnvelope",
+  "valid": false,
+  "why": "code outside the enum",
+  "data": {
+    "error": {
+      "code": "OOPS",
+      "message": "Record a shorter clip.",
+      "retryable": false
+    },
+    "requestId": "00000001-0000-4000-8000-000000000001"
+  }
+}

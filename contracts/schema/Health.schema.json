@@ -1,0 +1,82 @@
+{
+  "$defs": {
+    "ProviderStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "local",
+            "cloud",
+            "none"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "provider": {
+          "enum": [
+            "faster-whisper",
+            "espeak-ng",
+            "rules",
+            "sarvam",
+            "llm",
+            "none"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "ready",
+            "starting",
+            "unavailable",
+            "disabled"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "mode",
+        "state"
+      ],
+      "title": "ProviderStatus",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "extraction": {
+      "$ref": "#/$defs/ProviderStatus"
+    },
+    "schemaVersion": {
+      "const": "1.0",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ready",
+        "starting",
+        "unavailable"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "stt": {
+      "$ref": "#/$defs/ProviderStatus"
+    },
+    "tts": {
+      "$ref": "#/$defs/ProviderStatus"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "status",
+    "stt",
+    "tts",
+    "extraction"
+  ],
+  "title": "Health",
+  "type": "object"
+}

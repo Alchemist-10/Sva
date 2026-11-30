@@ -1,0 +1,13 @@
+{
+  "schema": "TranscribeMetadata",
+  "valid": false,
+  "why": "cloud processing without separate opt-in",
+  "data": {
+    "purpose": "consultation",
+    "sessionId": "00000002-0000-4000-8000-000000000002",
+    "localeHint": "ml-IN",
+    "processing": "cloud",
+    "participantAttestation": true,
+    "externalProcessingConsent": false
+  }
+}

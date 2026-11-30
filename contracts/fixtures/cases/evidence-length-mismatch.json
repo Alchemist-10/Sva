@@ -1,0 +1,12 @@
+{
+  "schema": "Evidence",
+  "valid": false,
+  "why": "span length differs from quote",
+  "data": {
+    "segmentId": "00000006-0000-4000-8000-000000000006",
+    "revision": 1,
+    "startChar": 19,
+    "endChar": 33,
+    "quote": "500 milligram"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "schema": "ErrorEnvelope",
+  "valid": false,
+  "why": "request id must be a UUIDv4",
+  "data": {
+    "error": {
+      "code": "AUDIO_TOO_LONG",
+      "message": "Record a shorter clip.",
+      "retryable": false
+    },
+    "requestId": "abc"
+  }
+}

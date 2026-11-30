@@ -1,0 +1,17 @@
+{
+  "schema": "IntentResponse",
+  "valid": false,
+  "why": "intent response cannot carry a write",
+  "data": {
+    "schemaVersion": "1.0",
+    "requestId": "00000001-0000-4000-8000-000000000001",
+    "result": {
+      "intent": "CONFIRM_ACTION",
+      "clarification": null,
+      "slots": {}
+    },
+    "write": {
+      "table": "plans"
+    }
+  }
+}

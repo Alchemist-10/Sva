@@ -1,0 +1,20 @@
+{
+  "schema": "IntentRequest",
+  "valid": false,
+  "why": "no free-form history",
+  "data": {
+    "sessionId": "00000002-0000-4000-8000-000000000002",
+    "utterance": "Morning tablet kazhichu.",
+    "locale": "ml-IN",
+    "pending": null,
+    "allowed": [
+      {
+        "ref": "d1",
+        "label": "Metformin, after breakfast"
+      }
+    ],
+    "history": [
+      "..."
+    ]
+  }
+}

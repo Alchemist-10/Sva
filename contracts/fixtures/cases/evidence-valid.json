@@ -1,0 +1,12 @@
+{
+  "schema": "Evidence",
+  "valid": true,
+  "why": "exact ASCII span",
+  "data": {
+    "segmentId": "00000006-0000-4000-8000-000000000006",
+    "revision": 1,
+    "startChar": 19,
+    "endChar": 32,
+    "quote": "500 milligram"
+  }
+}

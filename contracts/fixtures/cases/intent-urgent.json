@@ -1,0 +1,14 @@
+{
+  "schema": "IntentResponse",
+  "valid": true,
+  "why": "explicit urgent statement",
+  "data": {
+    "schemaVersion": "1.0",
+    "requestId": "00000001-0000-4000-8000-000000000001",
+    "result": {
+      "intent": "URGENT_HELP",
+      "clarification": null,
+      "slots": {}
+    }
+  }
+}

@@ -1,0 +1,871 @@
+{
+  "$defs": {
+    "DateField": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Evidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origin": {
+          "enum": [
+            "extraction",
+            "user_edit"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "present",
+            "missing",
+            "ambiguous"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "status",
+        "origin",
+        "evidence",
+        "value"
+      ],
+      "title": "DateField",
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "description": "Exact transcript span. Offsets are Unicode code points, endChar exclusive.",
+      "properties": {
+        "endChar": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Endchar",
+          "type": "integer"
+        },
+        "quote": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Quote",
+          "type": "string"
+        },
+        "revision": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "segmentId": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Segmentid",
+          "type": "string"
+        },
+        "startChar": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Startchar",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "segmentId",
+        "revision",
+        "startChar",
+        "endChar",
+        "quote"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "FollowUpProposal": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "$ref": "#/$defs/DateField"
+        },
+        "facility": {
+          "$ref": "#/$defs/TextField"
+        },
+        "id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "follow_up",
+          "title": "Kind",
+          "type": "string"
+        },
+        "time": {
+          "$ref": "#/$defs/TimeField"
+        },
+        "uncertainty": {
+          "items": {
+            "enum": [
+              "SPEAKER_UNKNOWN",
+              "AMBIGUOUS_NUMBER",
+              "UNSUPPORTED_SCHEDULE",
+              "MISSING_CRITICAL_FIELD",
+              "CONFLICT",
+              "LOW_TRANSCRIPT_QUALITY"
+            ],
+            "type": "string"
+          },
+          "title": "Uncertainty",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "uncertainty",
+        "kind",
+        "date",
+        "time",
+        "facility"
+      ],
+      "title": "FollowUpProposal",
+      "type": "object"
+    },
+    "FrequencyField": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Evidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origin": {
+          "enum": [
+            "extraction",
+            "user_edit"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "present",
+            "missing",
+            "ambiguous"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "enum": [
+                "daily",
+                "twice_daily",
+                "weekly"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "status",
+        "origin",
+        "evidence",
+        "value"
+      ],
+      "title": "FrequencyField",
+      "type": "object"
+    },
+    "MealTiming": {
+      "additionalProperties": false,
+      "properties": {
+        "meal": {
+          "enum": [
+            "breakfast",
+            "lunch",
+            "dinner",
+            "food"
+          ],
+          "title": "Meal",
+          "type": "string"
+        },
+        "relation": {
+          "enum": [
+            "before",
+            "after",
+            "with"
+          ],
+          "title": "Relation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "relation",
+        "meal"
+      ],
+      "title": "MealTiming",
+      "type": "object"
+    },
+    "MealTimingField": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Evidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origin": {
+          "enum": [
+            "extraction",
+            "user_edit"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "present",
+            "missing",
+            "ambiguous"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MealTiming"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "origin",
+        "evidence",
+        "value"
+      ],
+      "title": "MealTimingField",
+      "type": "object"
+    },
+    "MeasurementTaskProposal": {
+      "additionalProperties": false,
+      "properties": {
+        "frequency": {
+          "$ref": "#/$defs/FrequencyField"
+        },
+        "id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "measurement_task",
+          "title": "Kind",
+          "type": "string"
+        },
+        "metric": {
+          "$ref": "#/$defs/TextField"
+        },
+        "timing": {
+          "$ref": "#/$defs/TextField"
+        },
+        "uncertainty": {
+          "items": {
+            "enum": [
+              "SPEAKER_UNKNOWN",
+              "AMBIGUOUS_NUMBER",
+              "UNSUPPORTED_SCHEDULE",
+              "MISSING_CRITICAL_FIELD",
+              "CONFLICT",
+              "LOW_TRANSCRIPT_QUALITY"
+            ],
+            "type": "string"
+          },
+          "title": "Uncertainty",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "uncertainty",
+        "kind",
+        "metric",
+        "frequency",
+        "timing"
+      ],
+      "title": "MeasurementTaskProposal",
+      "type": "object"
+    },
+    "MedicationProposal": {
+      "additionalProperties": false,
+      "properties": {
+        "dose": {
+          "$ref": "#/$defs/QuantityField"
+        },
+        "explicitTimes": {
+          "$ref": "#/$defs/TimesField"
+        },
+        "frequency": {
+          "$ref": "#/$defs/FrequencyField"
+        },
+        "id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "medication",
+          "title": "Kind",
+          "type": "string"
+        },
+        "mealTiming": {
+          "$ref": "#/$defs/MealTimingField"
+        },
+        "name": {
+          "$ref": "#/$defs/TextField"
+        },
+        "startDate": {
+          "$ref": "#/$defs/DateField"
+        },
+        "strength": {
+          "$ref": "#/$defs/QuantityField"
+        },
+        "uncertainty": {
+          "items": {
+            "enum": [
+              "SPEAKER_UNKNOWN",
+              "AMBIGUOUS_NUMBER",
+              "UNSUPPORTED_SCHEDULE",
+              "MISSING_CRITICAL_FIELD",
+              "CONFLICT",
+              "LOW_TRANSCRIPT_QUALITY"
+            ],
+            "type": "string"
+          },
+          "title": "Uncertainty",
+          "type": "array"
+        },
+        "weekday": {
+          "$ref": "#/$defs/WeekdayField"
+        }
+      },
+      "required": [
+        "id",
+        "uncertainty",
+        "kind",
+        "name",
+        "strength",
+        "dose",
+        "frequency",
+        "weekday",
+        "mealTiming",
+        "explicitTimes",
+        "startDate"
+      ],
+      "title": "MedicationProposal",
+      "type": "object"
+    },
+    "NoteProposal": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "$ref": "#/$defs/Evidence"
+        },
+        "id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "note",
+          "title": "Kind",
+          "type": "string"
+        },
+        "noteKind": {
+          "enum": [
+            "lifestyle",
+            "patient_statement",
+            "uncertain"
+          ],
+          "title": "Notekind",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "uncertainty": {
+          "items": {
+            "enum": [
+              "SPEAKER_UNKNOWN",
+              "AMBIGUOUS_NUMBER",
+              "UNSUPPORTED_SCHEDULE",
+              "MISSING_CRITICAL_FIELD",
+              "CONFLICT",
+              "LOW_TRANSCRIPT_QUALITY"
+            ],
+            "type": "string"
+          },
+          "title": "Uncertainty",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "uncertainty",
+        "kind",
+        "noteKind",
+        "text",
+        "evidence"
+      ],
+      "title": "NoteProposal",
+      "type": "object"
+    },
+    "Quantity": {
+      "additionalProperties": false,
+      "properties": {
+        "raw": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Raw",
+          "type": "string"
+        },
+        "unit": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        },
+        "value": {
+          "exclusiveMinimum": 0,
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "raw"
+      ],
+      "title": "Quantity",
+      "type": "object"
+    },
+    "QuantityField": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Evidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origin": {
+          "enum": [
+            "extraction",
+            "user_edit"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "present",
+            "missing",
+            "ambiguous"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "origin",
+        "evidence",
+        "value"
+      ],
+      "title": "QuantityField",
+      "type": "object"
+    },
+    "SpeechWarning": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "POSSIBLE_SILENCE",
+            "LOW_TRANSCRIPT_QUALITY",
+            "LOCALE_UNCERTAIN",
+            "OVERLAPPING_SPEECH_POSSIBLE",
+            "UNSUPPORTED_PHRASE",
+            "AMBIGUOUS_VALUE",
+            "TRUNCATED"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "segmentId": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Segmentid"
+        }
+      },
+      "required": [
+        "code",
+        "segmentId"
+      ],
+      "title": "SpeechWarning",
+      "type": "object"
+    },
+    "TextField": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Evidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origin": {
+          "enum": [
+            "extraction",
+            "user_edit"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "present",
+            "missing",
+            "ambiguous"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "status",
+        "origin",
+        "evidence",
+        "value"
+      ],
+      "title": "TextField",
+      "type": "object"
+    },
+    "TimeField": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Evidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origin": {
+          "enum": [
+            "extraction",
+            "user_edit"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "present",
+            "missing",
+            "ambiguous"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "status",
+        "origin",
+        "evidence",
+        "value"
+      ],
+      "title": "TimeField",
+      "type": "object"
+    },
+    "TimesField": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Evidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origin": {
+          "enum": [
+            "extraction",
+            "user_edit"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "present",
+            "missing",
+            "ambiguous"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "items": {
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                "type": "string"
+              },
+              "maxItems": 4,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "status",
+        "origin",
+        "evidence",
+        "value"
+      ],
+      "title": "TimesField",
+      "type": "object"
+    },
+    "WeekdayField": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Evidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origin": {
+          "enum": [
+            "extraction",
+            "user_edit"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "present",
+            "missing",
+            "ambiguous"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "enum": [
+                "mon",
+                "tue",
+                "wed",
+                "thu",
+                "fri",
+                "sat",
+                "sun"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "status",
+        "origin",
+        "evidence",
+        "value"
+      ],
+      "title": "WeekdayField",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "candidates": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "follow_up": "#/$defs/FollowUpProposal",
+            "measurement_task": "#/$defs/MeasurementTaskProposal",
+            "medication": "#/$defs/MedicationProposal",
+            "note": "#/$defs/NoteProposal"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/MedicationProposal"
+          },
+          {
+            "$ref": "#/$defs/FollowUpProposal"
+          },
+          {
+            "$ref": "#/$defs/MeasurementTaskProposal"
+          },
+          {
+            "$ref": "#/$defs/NoteProposal"
+          }
+        ]
+      },
+      "title": "Candidates",
+      "type": "array"
+    },
+    "mode": {
+      "enum": [
+        "rules",
+        "llm"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "requestId": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Requestid",
+      "type": "string"
+    },
+    "revision": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "schemaVersion": {
+      "const": "1.0",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "warnings": {
+      "items": {
+        "$ref": "#/$defs/SpeechWarning"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "requestId",
+    "revision",
+    "mode",
+    "candidates",
+    "warnings"
+  ],
+  "title": "ExtractResponse",
+  "type": "object"
+}

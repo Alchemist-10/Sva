@@ -1,0 +1,9 @@
+{
+  "schema": "SpeakRequest",
+  "valid": false,
+  "why": "empty text",
+  "data": {
+    "text": "",
+    "locale": "en-IN"
+  }
+}

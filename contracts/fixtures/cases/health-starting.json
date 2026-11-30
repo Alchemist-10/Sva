@@ -1,0 +1,24 @@
+{
+  "schema": "Health",
+  "valid": true,
+  "why": "model still loading",
+  "data": {
+    "schemaVersion": "1.0",
+    "status": "starting",
+    "stt": {
+      "provider": "faster-whisper",
+      "mode": "local",
+      "state": "starting"
+    },
+    "tts": {
+      "provider": "espeak-ng",
+      "mode": "local",
+      "state": "ready"
+    },
+    "extraction": {
+      "provider": "rules",
+      "mode": "local",
+      "state": "ready"
+    }
+  }
+}

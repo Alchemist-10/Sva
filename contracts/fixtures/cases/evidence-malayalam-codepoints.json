@@ -1,0 +1,12 @@
+{
+  "schema": "Evidence",
+  "valid": true,
+  "why": "Malayalam quote after an astral digit uses code-point offsets",
+  "data": {
+    "segmentId": "00000008-0000-4000-8000-000000000008",
+    "revision": 1,
+    "startChar": 2,
+    "endChar": 23,
+    "quote": "ഗുളിക രാവിലെ കഴിക്കണം"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schema": "IntentResponse",
+  "valid": false,
+  "why": "no-slot intent with injected slot",
+  "data": {
+    "schemaVersion": "1.0",
+    "requestId": "00000001-0000-4000-8000-000000000001",
+    "result": {
+      "intent": "QUERY_TODAY",
+      "clarification": null,
+      "slots": {
+        "profileId": "00000004-0000-4000-8000-000000000004"
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schema": "IntentResponse",
+  "valid": false,
+  "why": "snooze longer than a day",
+  "data": {
+    "schemaVersion": "1.0",
+    "requestId": "00000001-0000-4000-8000-000000000001",
+    "result": {
+      "intent": "SNOOZE_REMINDER",
+      "clarification": null,
+      "slots": {
+        "minutes": 5000
+      }
+    }
+  }
+}
