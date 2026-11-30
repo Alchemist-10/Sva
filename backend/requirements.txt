@@ -1,0 +1,8 @@
+# Run from backend/ (pip resolves the contracts path against the working directory).
+fastapi==0.163.1
+uvicorn==0.54.0
+pydantic==2.14.4
+../contracts/python
+# test-only
+pytest==9.2.0
+httpx==0.28.1

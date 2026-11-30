@@ -1,0 +1,29 @@
+import { ServiceStatus } from "@/components/ServiceStatus";
+import { TodayDate } from "@/components/TodayDate";
+
+export default function TodayPage() {
+  return (
+    <div className="shell">
+      <header className="topbar">
+        <p className="wordmark" aria-label="Sva">
+          sva<span className="wordmark-dot" aria-hidden="true">.</span>
+        </p>
+        <span className="profile-chip">No profile selected</span>
+      </header>
+      <main>
+        <TodayDate />
+        <h1 className="page-heading">Today</h1>
+        <p className="notice">
+          <strong>Demo prototype.</strong> Uses fictional records only. Not for real medical decisions.
+        </p>
+        <section className="section" aria-labelledby="plan-heading">
+          <h2 id="plan-heading" className="section-heading">
+            Your care plan
+          </h2>
+          <p className="empty">No care plan yet. Start a consultation or try the fictional example.</p>
+        </section>
+        <ServiceStatus />
+      </main>
+    </div>
+  );
+}
