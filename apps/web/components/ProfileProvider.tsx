@@ -5,6 +5,7 @@ import { ConsultationRepository } from "@/lib/db/consultations";
 import { openDb } from "@/lib/db/idb";
 import { PlanRepository } from "@/lib/db/plans";
 import { DoseRepository } from "@/lib/db/doses";
+import { NoteRepository } from "@/lib/db/notes";
 import { type LocaleCode, type Profile, ProfileRepository } from "@/lib/db/profiles";
 import { type Session, SessionManager } from "@/lib/session/session";
 
@@ -19,6 +20,7 @@ type ProfileState = {
   consultations: ConsultationRepository | null;
   plans: PlanRepository | null;
   doses: DoseRepository | null;
+  notes: NoteRepository | null;
   openDemo: () => Promise<void>;
   switchProfile: (id: string) => Promise<void>;
   setLocale: (locale: LocaleCode) => Promise<void>;
@@ -32,7 +34,7 @@ async function load() {
   const db = await openDb();
   const repo = new ProfileRepository(db);
   const [profiles, active] = await Promise.all([repo.list(), repo.getActive()]);
-  return { repo, consultations: new ConsultationRepository(db), plans: new PlanRepository(db), doses: new DoseRepository(db), profiles, active };
+  return { repo, consultations: new ConsultationRepository(db), plans: new PlanRepository(db), doses: new DoseRepository(db), notes: new NoteRepository(db), profiles, active };
 }
 
 export function ProfileProvider({ children }: { children: React.ReactNode }) {
@@ -41,6 +43,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const [consultations, setConsultations] = useState<ConsultationRepository | null>(null);
   const [plans, setPlans] = useState<PlanRepository | null>(null);
   const [doses, setDoses] = useState<DoseRepository | null>(null);
+  const [notes, setNotes] = useState<NoteRepository | null>(null);
   const [status, setStatus] = useState<Status>("loading");
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [active, setActive] = useState<Profile | null>(null);
@@ -55,6 +58,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         setConsultations(r.consultations);
         setPlans(r.plans);
         setDoses(r.doses);
+        setNotes(r.notes);
         setProfiles(r.profiles);
         setActive(r.active);
         session.switchTo(r.active?.id ?? null);
@@ -90,6 +94,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     consultations,
     plans,
     doses,
+    notes,
     openDemo: () =>
       run(async (r) => {
         const list = await r.seedDemo();
