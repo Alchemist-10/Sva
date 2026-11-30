@@ -59,7 +59,7 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-function setup(opts: { media?: () => Promise<MediaStream>; mime?: string; current?: () => boolean; mode?: Mode } = {}) {
+function setup(opts: { media?: () => Promise<MediaStream>; mime?: string; current?: () => boolean; mode?: Mode; cloud?: () => boolean } = {}) {
   const m = new SessionManager("a");
   const session = m.current();
   let t = 0;
@@ -91,7 +91,7 @@ function setup(opts: { media?: () => Promise<MediaStream>; mime?: string; curren
     },
     uuid: () => CAPTURE_ID,
   };
-  const rec = new ConsultationRecorder(session, (s) => m.isCurrent(s) && (opts.current?.() ?? true), "en-IN", deps, opts.mode);
+  const rec = new ConsultationRecorder(session, (s) => m.isCurrent(s) && (opts.current?.() ?? true), "en-IN", deps, opts.mode, opts.cloud);
   const advance = (ms: number) => {
     t += ms;
     const due = timers.filter((x) => x.live && x.at <= t);
@@ -209,6 +209,27 @@ describe("ConsultationRecorder", () => {
     await flush();
     expect(rec.snapshot().phase).toBe("done");
     expect(rec.snapshot().result?.segments).toHaveLength(1);
+  });
+
+  it("sends cloud with consent only when the cloud option is on, and expects a cloud reply", async () => {
+    const metaOf = (f: ReturnType<typeof setup>["fetchMock"]) =>
+      TranscribeMetadata.parse(JSON.parse((f.mock.calls[0][1]?.body as FormData).get("metadata") as string));
+
+    const local = setup({ cloud: () => false });
+    await local.recording();
+    local.rec.stop();
+    expect(metaOf(local.fetchMock)).toMatchObject({ processing: "local", externalProcessingConsent: false });
+    local.replies[0].resolve(Response.json({ ...transcript, source: "cloud" }));
+    await flush();
+    expect(local.rec.snapshot().failure).toBe("invalid_reply");
+
+    const cloud = setup({ cloud: () => true });
+    await cloud.recording();
+    cloud.rec.stop();
+    expect(metaOf(cloud.fetchMock)).toMatchObject({ processing: "cloud", externalProcessingConsent: true });
+    cloud.replies[0].resolve(Response.json({ ...transcript, source: "cloud" }));
+    await flush();
+    expect(cloud.rec.snapshot().phase).toBe("done");
   });
 
   it("sends a parameterised MIME type exactly as the recorder reports it", async () => {
