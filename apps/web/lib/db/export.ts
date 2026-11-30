@@ -19,6 +19,9 @@ export const EXPORT_STORES = [
   { store: "measurementTasks", via: "profileId", schema: MeasurementTask },
   { store: "doseReports", via: "profileId", schema: null },
   { store: "reminderPrefs", via: "profileId", schema: null },
+  { store: "snoozes", via: "profileId", schema: null },
+  { store: "observations", via: "profileId", schema: null },
+  { store: "symptoms", via: "profileId", schema: null },
 ] as const satisfies readonly { store: StoreName; via: "profileId" | "consultation"; schema: ZodType | null }[];
 
 export type ExportStore = (typeof EXPORT_STORES)[number]["store"];

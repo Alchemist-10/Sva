@@ -7,8 +7,10 @@ export const DEFAULT_REMINDER = { breakfast: "09:30", lunch: "13:30", dinner: "2
 // A dose is "due" for this long after its reminder time, then "not reported".
 export const DUE_WINDOW_MIN = 120;
 
-export type DoseState = "upcoming" | "due" | "not_reported" | "taken" | "skipped";
+export type DoseState = "upcoming" | "due" | "snoozed" | "not_reported" | "taken" | "skipped";
 export type DoseReport = { id: string; profileId: string; status: "taken" | "skipped" };
+// A snooze (#23) for one occurrence: `until` is a UTC instant.
+export type DoseSnooze = { id: string; until: string };
 
 export type Occurrence = {
   id: string;
@@ -22,6 +24,8 @@ export type Occurrence = {
   reminderTime: string;
   reminderChosen: boolean;
   state: DoseState;
+  // Only while snoozed: when this occurrence shows as due again (UTC instant).
+  snoozedUntil?: string;
 };
 
 const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
@@ -69,21 +73,32 @@ export function todaysOccurrences(
   reminderPrefs: Record<string, string>,
   now: Date,
   timeZone: string,
+  snoozes: DoseSnooze[] = [],
 ): Occurrence[] {
   const date = localDateIn(now, timeZone);
   const nowMin = minutes(localTimeIn(now, timeZone));
   const reported = new Map(reports.map((r) => [r.id, r.status]));
+  const snoozed = new Map(snoozes.map((s) => [s.id, Date.parse(s.until)]));
   return plans
     .filter((p) => applies(p, date, timeZone))
     .flatMap((p) =>
-      slotsFor(p).map(({ slot, medicalTime }) => {
+      slotsFor(p).map(({ slot, medicalTime }): Occurrence => {
         const id = occurrenceId(p.id, date, slot);
         const pref = reminderPrefs[`${p.id}:${slot}`];
         const reminderTime = medicalTime ?? pref ?? (p.mealTiming ? DEFAULT_REMINDER[p.mealTiming.meal] : "09:30");
         const at = minutes(reminderTime);
-        const state: DoseState =
-          reported.get(id) ?? (nowMin < at ? "upcoming" : nowMin < at + DUE_WINDOW_MIN ? "due" : "not_reported");
-        return { id, planId: p.id, profileId: p.profileId, date, slot, medicalTime, mealTiming: p.mealTiming, reminderTime, reminderChosen: !medicalTime && !!pref, state };
+        const base: DoseState = nowMin < at ? "upcoming" : nowMin < at + DUE_WINDOW_MIN ? "due" : "not_reported";
+        const o = { id, planId: p.id, profileId: p.profileId, date, slot, medicalTime, mealTiming: p.mealTiming, reminderTime, reminderChosen: !medicalTime && !!pref };
+        const r = reported.get(id);
+        if (r) return { ...o, state: r };
+        // A snooze delays only this occurrence: snoozed until its end, then due for
+        // DUE_WINDOW_MIN, then back to the normal schedule. Medical and reminder times stay unchanged.
+        const until = snoozed.get(id);
+        if (until !== undefined && !Number.isNaN(until)) {
+          if (now.getTime() < until) return { ...o, state: "snoozed" as const, snoozedUntil: new Date(until).toISOString() };
+          if (now.getTime() < until + DUE_WINDOW_MIN * 60_000) return { ...o, state: "due" as const };
+        }
+        return { ...o, state: base };
       }),
     )
     .sort((a, b) => a.reminderTime.localeCompare(b.reminderTime) || a.id.localeCompare(b.id));
