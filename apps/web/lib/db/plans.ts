@@ -28,6 +28,9 @@ export const MedicationPlan = z.strictObject({
   endDate: z.null(),
   // "superseded" is written by corrections (#14); only active plans produce doses.
   status: z.enum(["active", "superseded"]),
+  // Set only on a superseded row: when it was retired and the plan id that replaced it.
+  supersededAt: z.iso.datetime().optional(),
+  supersededBy: z.string().min(1).optional(),
   verification: z.strictObject({
     method: z.enum(["prescription_checked", "clinician_confirmed"]),
     verifiedAt: z.string(),
@@ -171,6 +174,7 @@ export class PlanRepository {
     { activeProfileId, record, transcript }: ApplyInput,
     kind: "medication" | "follow_up" | "measurement_task",
     target: "medicationPlans" | "followUps" | "measurementTasks",
+    correcting = false,
   ): Promise<{ existing: unknown } | Checked> {
     const rec = CandidateRecord.safeParse(record);
     if (!rec.success) throw new ApplyRejected(rec.error.issues[0]?.message ?? "invalid candidate");
@@ -182,10 +186,17 @@ export class PlanRepository {
 
     const id = planIdFor(r.proposal.id, r.version);
     const existing = await request(t.objectStore(target).get(id));
-    if (existing !== undefined) return { existing };
+    if (existing !== undefined) {
+      if ((existing as { status?: unknown }).status === "superseded") throw new ApplyRejected("candidate version is stale");
+      return { existing };
+    }
 
+    // A higher version of an applied candidate is accepted only as a correction (exactly one version up).
     const stored = CandidateRecord.safeParse(await request(t.objectStore("candidates").get(r.proposal.id)));
-    if (stored.success && (stored.data.version > r.version || stored.data.state === "applied"))
+    if (correcting) {
+      if (!stored.success || stored.data.state !== "applied" || r.version !== stored.data.version + 1)
+        throw new ApplyRejected("candidate version is stale");
+    } else if (stored.success && (stored.data.version > r.version || stored.data.state === "applied"))
       throw new ApplyRejected("candidate version is stale");
 
     const evRev = proposalEvidence(r.proposal)[0]?.revision;
@@ -219,33 +230,66 @@ export class PlanRepository {
     return transact(this.db, [...stores], "readwrite", async (t) => {
       const c = await this.check(t, input, "medication", "medicationPlans");
       if ("existing" in c) return { plan: MedicationPlan.parse(c.existing), created: false };
-      const { r, id, source, retained } = c;
-      if (r.proposal.kind !== "medication") throw new ApplyRejected("only a verified medication can be applied");
-      const p = r.proposal;
-      const plan = MedicationPlan.parse({
-        id,
-        profileId: r.profileId,
-        candidateId: p.id,
-        candidateVersion: r.version,
-        consultationId: r.consultationId,
-        transcriptRevision: source.revision,
-        nameRaw: p.name.value,
-        strength: p.strength.value,
-        dose: p.dose.value,
-        frequency: p.frequency.value,
-        weekday: p.weekday.value,
-        mealTiming: p.mealTiming.value,
-        explicitTimes: p.explicitTimes.value,
-        startDate: p.startDate.value,
-        endDate: null,
-        status: "active",
-        verification: r.verification,
-        provenance: { transcriptRetained: retained, quotes: quotesOf(p, MED_FIELDS) },
-        createdAt: ts,
-      });
-      await request(t.objectStore("candidates").put({ ...r, state: "applied" }));
+      const plan = this.medicationPlan(c, ts);
+      await request(t.objectStore("candidates").put({ ...c.r, state: "applied" }));
       await request(t.objectStore("medicationPlans").add(plan));
       return { plan, created: true };
+    });
+  }
+
+  // Correction of an applied medication (#14): the record is a newly verified
+  // version (stored version + 1). In ONE transaction the active plan of the
+  // previous version is marked superseded (row kept as history), the candidate
+  // is stored as applied with the new version and the new plan is added.
+  // Repeating the same correction returns the existing plan and writes nothing.
+  async correctMedication(input: ApplyInput): Promise<{ plan: MedicationPlan; replaced: MedicationPlan | null; created: boolean }> {
+    if (!(input.record.version > 1)) throw new ApplyRejected("candidate version is stale");
+    const ts = this.now().toISOString();
+    const stores = ["profiles", "consultations", "transcriptRevisions", "candidates", "medicationPlans"] as const;
+    return transact(this.db, [...stores], "readwrite", async (t) => {
+      const c = await this.check(t, input, "medication", "medicationPlans", true);
+      if ("existing" in c) return { plan: MedicationPlan.parse(c.existing), replaced: null, created: false };
+      const { r, id, source } = c;
+      const old = MedicationPlan.safeParse(await request(t.objectStore("medicationPlans").get(planIdFor(r.proposal.id, r.version - 1))));
+      if (!old.success || old.data.status !== "active") throw new ApplyRejected("candidate version is stale");
+      if (old.data.profileId !== r.profileId || old.data.consultationId !== r.consultationId)
+        throw new ApplyRejected("candidate belongs to another profile");
+      if (source.revision < old.data.transcriptRevision) throw new ApplyRejected("evidence is not from the current transcript revision");
+      // The attestation must be new: one made before the old plan was applied belongs to the old values.
+      if (!(Date.parse(r.verification!.verifiedAt) > Date.parse(old.data.createdAt)))
+        throw new ApplyRejected("every critical field must be individually attested again for the correction");
+      const plan = this.medicationPlan(c, ts);
+      const replaced = MedicationPlan.parse({ ...old.data, status: "superseded", supersededAt: ts, supersededBy: id });
+      await request(t.objectStore("medicationPlans").put(replaced));
+      await request(t.objectStore("candidates").put({ ...r, state: "applied" }));
+      await request(t.objectStore("medicationPlans").add(plan));
+      return { plan, replaced, created: true };
+    });
+  }
+
+  private medicationPlan({ r, id, source, retained }: Checked, ts: string): MedicationPlan {
+    if (r.proposal.kind !== "medication") throw new ApplyRejected("only a verified medication can be applied");
+    const p = r.proposal;
+    return MedicationPlan.parse({
+      id,
+      profileId: r.profileId,
+      candidateId: p.id,
+      candidateVersion: r.version,
+      consultationId: r.consultationId,
+      transcriptRevision: source.revision,
+      nameRaw: p.name.value,
+      strength: p.strength.value,
+      dose: p.dose.value,
+      frequency: p.frequency.value,
+      weekday: p.weekday.value,
+      mealTiming: p.mealTiming.value,
+      explicitTimes: p.explicitTimes.value,
+      startDate: p.startDate.value,
+      endDate: null,
+      status: "active",
+      verification: r.verification,
+      provenance: { transcriptRetained: retained, quotes: quotesOf(p, MED_FIELDS) },
+      createdAt: ts,
     });
   }
 

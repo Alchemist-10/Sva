@@ -171,6 +171,8 @@ const EXPLAIN: [RegExp, string][] = [
   [/unsupported/, "This schedule is not supported. Keep it pending and ask the clinician."],
   [/clinician-labeled|attributed to the clinician/, "Only text labeled as the Doctor can support a verified instruction."],
   [/quote does not match|different transcript revision|unknown segment/, "The selected text no longer matches the transcript. Select it again."],
+  [/current transcript revision/, "The transcript changed after this was selected. Select the words again."],
+  [/version is stale/, "This version is out of date. Nothing was changed."],
 ];
 
 export function explain(msg: string): string {
