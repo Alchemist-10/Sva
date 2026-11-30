@@ -1,7 +1,6 @@
 "use client";
 
-import { Activity } from "lucide-react";
-
+import { Activity, ArrowRight, CalendarDays, Check, Clock, Droplet, Heart, HeartPulse, PencilLine, Plus, Ruler, Scale, Tag, Thermometer, Wind } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { type Observation, ObservationRejected } from "@/lib/db/observations";
 import type { MeasurementTask } from "@/lib/db/plans";
@@ -10,14 +9,17 @@ import { draftObservation, fmtValue, type ObservationDraft, OTHER, UNITS } from 
 import { localTimeIn } from "@/lib/plan/occurrences";
 import { type Session, StaleSessionError } from "@/lib/session/session";
 import { useProfiles } from "./ProfileProvider";
+import { IconInput, Sheet, Steps } from "./ui/Sheet";
 
 const RECENT_DAYS = 7;
+// Quick picks for common home readings; the user still enters the value and unit exactly.
+const PRESETS = ["Blood pressure", "Blood sugar", "Weight", "Temperature", "Pulse"];
 
 type Form = { what: string; metricOther: string; valueRaw: string; unit: string; unitOther: string; date: string; time: string; context: string };
 type Data = { profileId: string; tasks: MeasurementTask[]; recent: Observation[] };
 
-const blank = (tasks: MeasurementTask[], tz: string, now: Date): Form => ({
-  what: tasks[0]?.id ?? OTHER,
+const blank = (tz: string, now: Date): Form => ({
+  what: "",
   metricOther: "",
   valueRaw: "",
   unit: "",
@@ -33,6 +35,7 @@ export function RecordMeasurement() {
   const { active, plans, observations, session: manager } = useProfiles();
   const [data, setData] = useState<Data | null>(null);
   const [form, setForm] = useState<Form | null>(null);
+  const [step, setStep] = useState(1);
   const [issues, setIssues] = useState<string[]>([]);
   // Preview of the exact entry; the id is fixed here so a repeated Save writes nothing.
   // It keeps the session it was built in and saves only for that session's profile.
@@ -112,162 +115,52 @@ export function RecordMeasurement() {
   };
 
   const d = preview?.draft;
+  const close = () => {
+    setPreview(null);
+    setForm(null);
+    setIssues([]);
+  };
+  const task = form ? (data.tasks.find((x) => x.id === form.what) ?? null) : null;
+  const step1Ok = !!form && form.what !== "" && (form.what !== OTHER || form.metricOther.trim() !== "");
+  const step2Ok = !!form && form.valueRaw.trim() !== "" && form.unit !== "" && (form.unit !== OTHER || form.unitOther.trim() !== "");
+  const metricName = task ? task.metric : form?.metricOther.trim() || "Measurement";
+
   return (
     <>
-      <h3 className="section-heading">Recent measurements</h3>
+      <div className="card-head">
+        <h3 className="section-heading">Measurements</h3>
+        <button
+          type="button"
+          className="button button-glass button-small"
+          onClick={() => {
+            setNotice(null);
+            setError(null);
+            setStep(1);
+            setForm(blank(tz, new Date()));
+          }}
+        >
+          <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+          Add
+        </button>
+      </div>
       {recent.length === 0 ? (
-        <p className="empty">No measurements in the last {RECENT_DAYS} days.</p>
+        <p className="empty-inline">
+          <Activity size={18} strokeWidth={1.75} aria-hidden="true" />
+          Nothing recorded in the last {RECENT_DAYS} days
+        </p>
       ) : (
         <ul className="rows">
           {recent.map((o) => (
             <li key={o.id} className="row">
               <span className="row-title">
-                {o.metric} · {fmtValue(o)}
+                {o.metric} · <span className="figure">{fmtValue(o)}</span>
               </span>
-              <span className="state state-off">Self-reported</span>
+              <span className="state">Self-reported</span>
               <span className="row-meta">{[fmtWhen(o, tz), o.context].filter(Boolean).join(" · ")}</span>
             </li>
           ))}
         </ul>
       )}
-
-      {!form && !preview && (
-        <p className="actions">
-          <button
-            type="button"
-            className="button"
-            onClick={() => {
-              setNotice(null);
-              setError(null);
-              setForm(blank(data.tasks, tz, new Date()));
-            }}
-          >
-            <Activity size={18} strokeWidth={1.75} aria-hidden="true" />
-            Record a measurement
-          </button>
-        </p>
-      )}
-
-      {form && !preview && (
-        <div className="form" role="group" aria-label="Record a measurement">
-          <div className="field">
-            <label className="field-label" htmlFor="obs-what">
-              What did you measure?
-            </label>
-            <select id="obs-what" className="select" value={form.what} onChange={(e) => change({ what: e.target.value })}>
-              {data.tasks.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.metric}
-                </option>
-              ))}
-              <option value={OTHER}>Other</option>
-            </select>
-            {form.what === OTHER && (
-              <input className="input" aria-label="What you measured" placeholder="blood pressure" value={form.metricOther} onChange={(e) => change({ metricOther: e.target.value })} />
-            )}
-          </div>
-          <div className="field">
-            <label className="field-label" htmlFor="obs-value">
-              Value
-            </label>
-            <input id="obs-value" className="input" inputMode="decimal" autoComplete="off" value={form.valueRaw} onChange={(e) => change({ valueRaw: e.target.value })} />
-          </div>
-          <div className="field">
-            <label className="field-label" htmlFor="obs-unit">
-              Unit
-            </label>
-            <select id="obs-unit" className="select" value={form.unit} onChange={(e) => change({ unit: e.target.value })}>
-              <option value="">Choose a unit</option>
-              {UNITS.map((u) => (
-                <option key={u} value={u}>
-                  {u}
-                </option>
-              ))}
-              <option value={OTHER}>Other</option>
-            </select>
-            {form.unit === OTHER && (
-              <input className="input" aria-label="Unit, exactly as shown" value={form.unitOther} onChange={(e) => change({ unitOther: e.target.value })} />
-            )}
-          </div>
-          <div className="field">
-            <span className="field-label">When was it measured? ({tz})</span>
-            <span className="inline">
-              <input type="date" className="input input-unit" aria-label="Date measured" value={form.date} onChange={(e) => change({ date: e.target.value })} />
-              <input type="time" className="input input-unit" aria-label="Time measured" value={form.time} onChange={(e) => change({ time: e.target.value })} />
-            </span>
-          </div>
-          <div className="field">
-            <label className="field-label" htmlFor="obs-context">
-              Context (optional)
-            </label>
-            <input id="obs-context" className="input" placeholder="fasting" value={form.context} onChange={(e) => change({ context: e.target.value })} />
-          </div>
-          {issues.length > 0 && (
-            <ul className="problems" role="alert">
-              {issues.map((x) => (
-                <li key={x}>{x}</li>
-              ))}
-            </ul>
-          )}
-          <span className="inline">
-            <button type="button" className="button button-primary" onClick={check}>
-              Preview
-            </button>
-            <button type="button" className="link-button" onClick={() => setForm(null)}>
-              Cancel
-            </button>
-          </span>
-        </div>
-      )}
-
-      {d && (
-        <div className="report-preview" role="group" aria-label="Check the measurement before saving">
-          <p className="row-meta">Saving for {active.displayName}. Self-reported. Check the details before saving.</p>
-          <dl className="receipt-fields">
-            <div className="receipt-field">
-              <dt>Profile</dt>
-              <dd>{active.displayName}</dd>
-            </div>
-            <div className="receipt-field">
-              <dt>What</dt>
-              <dd>{d.metric}</dd>
-            </div>
-            <div className="receipt-field">
-              <dt>Value</dt>
-              <dd>{fmtValue(d)}</dd>
-            </div>
-            <div className="receipt-field">
-              <dt>When</dt>
-              <dd>
-                {fmtWhen(d, tz)} ({tz})
-              </dd>
-            </div>
-            <div className="receipt-field">
-              <dt>Context</dt>
-              <dd>{d.context ?? <span className="muted">Not given</span>}</dd>
-            </div>
-          </dl>
-          <span className="inline">
-            <button type="button" className="button button-primary" onClick={() => void save()}>
-              Save
-            </button>
-            <button type="button" className="link-button" onClick={() => setPreview(null)}>
-              Back to edit
-            </button>
-            <button
-              type="button"
-              className="link-button"
-              onClick={() => {
-                setPreview(null);
-                setForm(null);
-              }}
-            >
-              Cancel
-            </button>
-          </span>
-        </div>
-      )}
-
       {error && (
         <p className="hint" role="alert">
           {error}
@@ -278,7 +171,195 @@ export function RecordMeasurement() {
           {notice}
         </p>
       )}
-      <p className="hint">Values and units are saved exactly as entered. Sva does not convert units or judge results. Kept only on this device.</p>
+
+      {form && (
+        <Sheet title={d ? "Check and save" : "Record a measurement"} icon={<Activity size={20} strokeWidth={1.75} />} onClose={close}>
+          <Steps at={d ? 4 : step} of={4} />
+          {!d && step === 1 && (
+            <div className="form">
+              <p className="step-question">What did you measure?</p>
+              <div className="option-grid" role="radiogroup" aria-label="What did you measure?">
+                {data.tasks.map((x) => (
+                  <button key={x.id} type="button" role="radio" aria-checked={form.what === x.id} className="option-tile" onClick={() => change({ what: x.id })}>
+                    {metricIcon(x.metric)}
+                    <span>{x.metric}</span>
+                  </button>
+                ))}
+                {PRESETS.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={form.what === OTHER && form.metricOther === m}
+                    className="option-tile"
+                    onClick={() => change({ what: OTHER, metricOther: m })}
+                  >
+                    {metricIcon(m)}
+                    <span>{m}</span>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={form.what === OTHER && !PRESETS.includes(form.metricOther)}
+                  className="option-tile"
+                  onClick={() => change({ what: OTHER, metricOther: "" })}
+                >
+                  <PencilLine size={20} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Something else</span>
+                </button>
+              </div>
+              {form.what === OTHER && !PRESETS.includes(form.metricOther) && (
+                <IconInput icon={metricIcon(form.metricOther)}>
+                  <input className="input" aria-label="What you measured" placeholder="Name of the measurement" value={form.metricOther} onChange={(e) => change({ metricOther: e.target.value })} />
+                </IconInput>
+              )}
+              <div className="sheet-actions">
+                <button type="button" className="button button-primary button-large" disabled={!step1Ok} onClick={() => setStep(2)}>
+                  Next
+                  <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+          {!d && step === 2 && (
+            <div className="form">
+              <p className="step-question">What was the reading for {metricName}?</p>
+              <input
+                id="obs-value"
+                // Focus the reading as soon as the step opens, so typing goes straight in.
+                autoFocus
+                className="input input-hero"
+                inputMode="decimal"
+                autoComplete="off"
+                aria-label="Value"
+                placeholder="0"
+                value={form.valueRaw}
+                onChange={(e) => change({ valueRaw: e.target.value })}
+              />
+              <p className="field-label">Unit, as shown on the device</p>
+              <div className="chip-row" role="radiogroup" aria-label="Unit">
+                {UNITS.map((u) => (
+                  <button key={u} type="button" role="radio" aria-checked={form.unit === u} className="chip" onClick={() => change({ unit: u })}>
+                    {u}
+                  </button>
+                ))}
+                <button type="button" role="radio" aria-checked={form.unit === OTHER} className="chip" onClick={() => change({ unit: OTHER })}>
+                  Other
+                </button>
+              </div>
+              {form.unit === OTHER && (
+                <IconInput icon={<Ruler size={18} strokeWidth={1.75} />}>
+                  <input className="input" aria-label="Unit, exactly as shown" placeholder="Exactly as shown" value={form.unitOther} onChange={(e) => change({ unitOther: e.target.value })} />
+                </IconInput>
+              )}
+              <p className="hint">Saved exactly as entered. Sva never converts units or judges results.</p>
+              <div className="sheet-actions sheet-actions-row">
+                <button type="button" className="button button-ghost" onClick={() => setStep(1)}>
+                  Back
+                </button>
+                <button type="button" className="button button-primary button-large" disabled={!step2Ok} onClick={() => setStep(3)}>
+                  Next
+                  <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+          {!d && step === 3 && (
+            <div className="form">
+              <p className="step-question">When was it measured?</p>
+              <div className="field-pair">
+                <IconInput icon={<CalendarDays size={18} strokeWidth={1.75} />}>
+                  <input type="date" className="input" aria-label="Date measured" value={form.date} onChange={(e) => change({ date: e.target.value })} />
+                </IconInput>
+                <IconInput icon={<Clock size={18} strokeWidth={1.75} />}>
+                  <input type="time" className="input" aria-label="Time measured" value={form.time} onChange={(e) => change({ time: e.target.value })} />
+                </IconInput>
+              </div>
+              <p className="hint">Time zone {tz}</p>
+              <label className="field-label" htmlFor="obs-context">
+                Note (optional)
+              </label>
+              <IconInput icon={<Tag size={18} strokeWidth={1.75} />}>
+                <input id="obs-context" className="input" placeholder="Fasting, after a walk" value={form.context} onChange={(e) => change({ context: e.target.value })} />
+              </IconInput>
+              {issues.length > 0 && (
+                <ul className="problems" role="alert">
+                  {issues.map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ul>
+              )}
+              <div className="sheet-actions sheet-actions-row">
+                <button type="button" className="button button-ghost" onClick={() => setStep(2)}>
+                  Back
+                </button>
+                <button type="button" className="button button-primary button-large" onClick={check}>
+                  Review
+                  <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+          {d && (
+            <div className="form" role="group" aria-label="Check the measurement before saving">
+              <p className="big-figure">
+                <span className="figure">{fmtValue(d)}</span>
+                <span className="row-meta">{d.metric}</span>
+              </p>
+              <dl className="receipt-fields">
+                <div className="receipt-field">
+                  <dt>Saving for</dt>
+                  <dd>{active.displayName}</dd>
+                </div>
+                <div className="receipt-field">
+                  <dt>When</dt>
+                  <dd>
+                    {fmtWhen(d, tz)} ({tz})
+                  </dd>
+                </div>
+                <div className="receipt-field">
+                  <dt>Note</dt>
+                  <dd>{d.context ?? <span className="muted">Not given</span>}</dd>
+                </div>
+              </dl>
+              <p className="hint">Self-reported. Kept only on this device.</p>
+              {error && (
+                <p className="notice" role="alert">
+                  {error}
+                </p>
+              )}
+              <div className="sheet-actions sheet-actions-row">
+                <button type="button" className="button button-ghost" onClick={() => setPreview(null)}>
+                  Edit
+                </button>
+                <button type="button" className="button button-primary button-large" onClick={() => void save()}>
+                  <Check size={18} strokeWidth={2} aria-hidden="true" />
+                  Save
+                </button>
+              </div>
+            </div>
+          )}
+        </Sheet>
+      )}
     </>
   );
+}
+
+function metricIcon(name: string) {
+  const n = name.toLowerCase();
+  const Icon = /pressure|bp/.test(n)
+    ? HeartPulse
+    : /sugar|glucose/.test(n)
+      ? Droplet
+      : /weight/.test(n)
+        ? Scale
+        : /temp|fever/.test(n)
+          ? Thermometer
+          : /pulse|heart/.test(n)
+            ? Heart
+            : /oxygen|spo2|saturation/.test(n)
+              ? Wind
+              : Activity;
+  return <Icon size={20} strokeWidth={1.75} aria-hidden="true" />;
 }

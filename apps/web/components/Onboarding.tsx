@@ -2,6 +2,7 @@
 
 import { ArrowRight, BookOpenCheck, Mic, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import { AyuAvatar } from "./ayu/AyuAvatar";
 import { useProfiles } from "./ProfileProvider";
 
 const STEPS = [
@@ -16,7 +17,8 @@ export function Onboarding({ children }: { children: React.ReactNode }) {
 
   if (status === "loading")
     return (
-      <div className="card glass" aria-busy="true" aria-label="Loading">
+      <div className="card glass loading-card" aria-busy="true" aria-label="Loading">
+        <AyuAvatar state="thinking" size={64} />
         <div className="skeleton skeleton-line" style={{ width: "40%" }} />
         <div className="skeleton skeleton-line" />
         <div className="skeleton skeleton-line" style={{ width: "70%" }} />
@@ -32,6 +34,9 @@ export function Onboarding({ children }: { children: React.ReactNode }) {
 
   return (
     <section className="welcome glass-strong" aria-labelledby="welcome-heading">
+      <div className="welcome-ayu">
+        <AyuAvatar state="happy" size={120} label="Ayu, Sva's voice companion, an axolotl" />
+      </div>
       <p className="eyebrow">Sva and Ayu</p>
       <h2 id="welcome-heading" className="welcome-heading">
         Your health, in your words.

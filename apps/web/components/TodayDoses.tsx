@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardList, Mic } from "lucide-react";
+import { ClipboardList, Mic, Pill } from "lucide-react";
 import Link from "next/link";
 
 import { useCallback, useEffect, useState } from "react";
@@ -15,13 +15,15 @@ import { type Session, StaleSessionError } from "@/lib/session/session";
 import { useProfiles } from "./ProfileProvider";
 
 const STATE: Record<DoseState, { label: string; cls: string }> = {
-  upcoming: { label: "Upcoming", cls: "state-off" },
+  upcoming: { label: "Upcoming", cls: "" },
   due: { label: "Due now", cls: "state-pending" },
-  snoozed: { label: "Snoozed", cls: "state-off" },
-  not_reported: { label: "Not reported", cls: "state-off" },
+  snoozed: { label: "Snoozed", cls: "" },
+  not_reported: { label: "Not reported", cls: "" },
   taken: { label: "Reported taken", cls: "state-ready" },
-  skipped: { label: "Reported skipped", cls: "state-off" },
+  skipped: { label: "Reported skipped", cls: "" },
 };
+
+const PRIORITY: Record<DoseState, number> = { due: 0, snoozed: 1, upcoming: 2, not_reported: 3, taken: 4, skipped: 4 };
 
 const TICK_MS = 30_000;
 const SNOOZE_LABEL: Record<SnoozeMinutes, string> = { 15: "15 min", 30: "30 min", 60: "1 hour" };
@@ -97,7 +99,11 @@ export function TodayDoses() {
       </div>
     );
   const byId = new Map(data.plans.map((p) => [p.id, p]));
-  const occ = todaysOccurrences(data.plans, data.reports, data.prefs, now, active.timezone, data.snoozes);
+  // Display order only: what needs attention now comes first, reported doses last; times keep their own order.
+  const occ = todaysOccurrences(data.plans, data.reports, data.prefs, now, active.timezone, data.snoozes)
+    .map((o, i) => ({ o, i }))
+    .sort((a, b) => PRIORITY[a.o.state] - PRIORITY[b.o.state] || a.i - b.i)
+    .map(({ o }) => o);
   const clock = (iso: string) => localTimeIn(new Date(iso), active.timezone);
 
   const save = async (o: Occurrence, time: string) => {
@@ -172,8 +178,11 @@ export function TodayDoses() {
             const key = `${o.planId}:${o.slot}`;
             const prior = earlierVersionReport(o, p, data.reports);
             return (
-              <li key={o.id} className="row">
-                <span className="row-title">
+              <li key={o.id} className={`row dose dose-${o.state}`}>
+                <span className="row-title dose-title">
+                  <span className="dose-icon" aria-hidden="true">
+                    <Pill size={18} strokeWidth={1.75} />
+                  </span>
                   {p.nameRaw}
                   {p.strength ? ` ${fmtQty(p.strength)}` : ""} · {fmtQty(p.dose)}
                 </span>
@@ -361,7 +370,7 @@ export function TodayDoses() {
           {notice}
         </p>
       )}
-      <p className="hint">
+      <p className="hint fine-print">
         A dose shows as due for {DUE_WINDOW_MIN / 60} hours after its time. Reminders only appear while Sva is open; they are not alarms. A reminder time
         or snooze never changes the doctor&apos;s instruction. Reports are self-reported and kept only on this device.
       </p>

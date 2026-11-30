@@ -1,6 +1,6 @@
 "use client";
 
-import { AudioLines, CalendarDays, History, House, Mic, Pill, Settings } from "lucide-react";
+import { AudioLines, CalendarDays, History, House, Info, Mic, Pill, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -98,6 +98,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         <div className="side-foot">
           <ProfileButton />
+          <Link href="/about" className="nav-item nav-item-small" aria-current={path.startsWith("/about") ? "page" : undefined}>
+            <Info size={16} strokeWidth={1.75} aria-hidden="true" />
+            About Sva
+          </Link>
           <span className="demo-tag">Demo · fictional records</span>
         </div>
       </aside>

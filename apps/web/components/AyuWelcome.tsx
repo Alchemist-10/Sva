@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { type PlayerState, SpeechPlayer, type Voice } from "@/lib/voice/player";
 import { MMS_ATTRIBUTION, prerendered, WELCOME } from "@/lib/voice/welcome";
+import { AyuAvatar } from "./ayu/AyuAvatar";
 import { useProfiles, useSession } from "./ProfileProvider";
 
 const STATUS: Record<PlayerState, string> = {
@@ -50,9 +51,12 @@ export function AyuWelcome() {
   const natural = voice ? voice === "prerendered" : prerendered(welcome.text, locale) !== null;
   return (
     <section className="section" aria-labelledby="ayu-heading">
-      <h2 id="ayu-heading" className="section-heading">
-        Ayu
-      </h2>
+      <div className="record-head">
+        <AyuAvatar state={state === "playing" ? "speaking" : state === "loading" ? "thinking" : "idle"} size={72} />
+        <h2 id="ayu-heading" className="section-heading">
+          Ayu
+        </h2>
+      </div>
       <p className="ayu-caption" lang={welcome.lang}>
         {welcome.text}
       </p>

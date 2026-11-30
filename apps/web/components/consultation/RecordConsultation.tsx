@@ -20,6 +20,7 @@ import {
   type Phase,
   type Transcript,
 } from "@/lib/voice/recorder";
+import { AyuAvatar } from "../ayu/AyuAvatar";
 import { LOCALE_NAMES } from "./labels";
 
 type Props = {
@@ -127,9 +128,25 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
 
   return (
     <section className={`record-hero glass-strong record-${phase}`} aria-labelledby="record-heading">
-      <h2 id="record-heading" className="section-heading">
-        Record consultation
-      </h2>
+      <div className="record-head">
+        <AyuAvatar
+          state={
+            phase === "listening" || phase === "requesting"
+              ? "listening"
+              : phase === "stopping" || phase === "transcribing" || phase === "done"
+                ? "thinking"
+                : phase === "paused"
+                  ? "sleeping"
+                  : phase === "error"
+                    ? "error"
+                    : "idle"
+          }
+          size={phase === "listening" || phase === "paused" || working ? 112 : 72}
+        />
+        <h2 id="record-heading" className="section-heading">
+          Record consultation
+        </h2>
+      </div>
       <p className="visually-hidden" role="status">
         {ANNOUNCE[phase]}
       </p>
