@@ -8,6 +8,7 @@ import { TodayDate } from "@/components/TodayDate";
 import { TodayDoses } from "@/components/TodayDoses";
 import { TodayMeasurements } from "@/components/TodayMeasurements";
 import { TodayMedications } from "@/components/TodayMedications";
+import { TodayNotes } from "@/components/TodayNotes";
 
 export default function TodayPage() {
   return (
@@ -32,6 +33,7 @@ export default function TodayPage() {
           <TodayMedications />
           <TodayMeasurements />
           <NextFollowUp />
+          <TodayNotes />
           <p className="hint">
             <Link href="/consultation">Type a transcript or open a demo consultation</Link> · <Link href="/appointments">Appointments</Link>
           </p>

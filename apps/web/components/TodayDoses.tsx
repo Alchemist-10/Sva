@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ReportRejected } from "@/lib/db/doses";
 import type { MedicationPlan } from "@/lib/db/plans";
+import { fmtDateLong } from "@/lib/plan/dates";
 import { fmtMeal, fmtQty } from "@/lib/plan/format";
 import { DUE_WINDOW_MIN, type DoseState, type Occurrence, todaysOccurrences } from "@/lib/plan/occurrences";
 import { useProfiles } from "./ProfileProvider";
@@ -42,6 +44,9 @@ export function TodayDoses() {
   const [data, setData] = useState<Data | null>(null);
   const [editing, setEditing] = useState<{ key: string; time: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Inline report preview for one occurrence; nothing is written until "Save report".
+  const [reporting, setReporting] = useState<{ id: string; status: "taken" | "skipped" | null } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!plans || !doses || !active) return null;
@@ -74,6 +79,23 @@ export function TodayDoses() {
       setError("Choose a time like 09:30.");
     }
   };
+
+  const submit = async (o: Occurrence, status: "taken" | "skipped") => {
+    if (!doses) return;
+    setNotice(null);
+    try {
+      const r = await doses.report({ activeProfileId: active.id, occurrenceId: o.id, status, now: new Date() });
+      setError(null);
+      setNotice(r.created ? `Saved as self-reported ${status}.` : `Already reported as ${r.report.status}. Nothing was changed.`);
+    } catch (e) {
+      setError(e instanceof ReportRejected ? "This dose is no longer in today's schedule for this profile. Nothing was saved." : "Couldn't save the report. Nothing was saved.");
+    }
+    setReporting(null);
+    const d = await load().catch(() => null);
+    if (d) setData(d);
+  };
+
+  const when = (o: Occurrence) => (o.medicalTime ? `At ${o.medicalTime} (from the prescription)` : fmtMeal(o.mealTiming));
 
   return (
     <>
@@ -119,6 +141,65 @@ export function TodayDoses() {
                       </button>
                     </span>
                   ))}
+                {o.state !== "taken" &&
+                  o.state !== "skipped" &&
+                  (reporting?.id === o.id ? (
+                    <div className="report-preview" role="group" aria-label={`Report a dose of ${p.nameRaw}`}>
+                      <p className="row-meta">Self-reported. Check the details before saving.</p>
+                      <dl className="receipt-fields">
+                        <div className="receipt-field">
+                          <dt>Profile</dt>
+                          <dd>{active.displayName}</dd>
+                        </div>
+                        <div className="receipt-field">
+                          <dt>Medicine</dt>
+                          <dd>
+                            {p.nameRaw}
+                            {p.strength ? ` ${fmtQty(p.strength)}` : ""} · {fmtQty(p.dose)}
+                          </dd>
+                        </div>
+                        <div className="receipt-field">
+                          <dt>Time</dt>
+                          <dd>{when(o)}</dd>
+                        </div>
+                        <div className="receipt-field">
+                          <dt>Date</dt>
+                          <dd>{fmtDateLong(o.date)}</dd>
+                        </div>
+                      </dl>
+                      <fieldset className="field">
+                        <legend className="field-label">What do you want to report?</legend>
+                        <label className="choice">
+                          <input type="radio" name={`report-${o.id}`} checked={reporting.status === "taken"} onChange={() => setReporting({ id: o.id, status: "taken" })} /> I took it
+                        </label>
+                        <label className="choice">
+                          <input type="radio" name={`report-${o.id}`} checked={reporting.status === "skipped"} onChange={() => setReporting({ id: o.id, status: "skipped" })} /> I skipped it
+                        </label>
+                      </fieldset>
+                      <span className="inline">
+                        <button type="button" className="button button-primary" disabled={!reporting.status} onClick={() => reporting.status && void submit(o, reporting.status)}>
+                          Save report
+                        </button>
+                        <button type="button" className="link-button" onClick={() => setReporting(null)}>
+                          Cancel
+                        </button>
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="row-meta">
+                      <button
+                        type="button"
+                        className="link-button"
+                        onClick={() => {
+                          setNotice(null);
+                          setReporting({ id: o.id, status: null });
+                        }}
+                        aria-label={`Report this dose of ${p.nameRaw}, ${when(o)}`}
+                      >
+                        Report this dose
+                      </button>
+                    </span>
+                  ))}
               </li>
             );
           })}
@@ -129,9 +210,14 @@ export function TodayDoses() {
           {error}
         </p>
       )}
+      {notice && (
+        <p className="hint" role="status">
+          {notice}
+        </p>
+      )}
       <p className="hint">
         A dose shows as due for {DUE_WINDOW_MIN / 60} hours after its time. Reminders only appear while Sva is open; they are not alarms. A reminder time
-        never changes the doctor&apos;s instruction.
+        never changes the doctor&apos;s instruction. Reports are self-reported and kept only on this device.
       </p>
     </>
   );

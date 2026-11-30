@@ -1,9 +1,39 @@
 import { z } from "zod";
-import type { DoseReport } from "@/lib/plan/occurrences";
+import { type DoseReport, todaysOccurrences } from "@/lib/plan/occurrences";
 import { request, transact } from "./idb";
+import { MedicationPlan } from "./plans";
+import { Profile } from "./profiles";
 
-// Written by adherence reporting (#22); read here to show reported states.
+// Read loosely so every stored report shows its state; written only by `report` below.
 const Report = z.object({ id: z.string(), profileId: z.uuid(), status: z.enum(["taken", "skipped"]) });
+// A self-reported event (#22), not observed ingestion.
+export const StoredReport = z.strictObject({
+  id: z.string().min(1),
+  profileId: z.uuid(),
+  planId: z.string().min(1),
+  date: z.string(),
+  slot: z.string().min(1),
+  status: z.enum(["taken", "skipped"]),
+  loggedAt: z.iso.datetime(),
+  selfReported: z.literal(true),
+  source: z.literal("manual"),
+});
+export type StoredReport = z.infer<typeof StoredReport>;
+
+export class ReportRejected extends Error {
+  constructor(readonly reason: string) {
+    super(reason);
+    this.name = "ReportRejected";
+  }
+}
+
+export type ReportInput = { activeProfileId: string; occurrenceId: string; status: "taken" | "skipped"; now: Date };
+
+// Occurrence ids are "<planId>:<YYYY-MM-DD>:<slot>"; plan ids and clock slots contain colons too.
+const parseOccurrence = (id: string) => {
+  const m = /^(.+?):(\d{4}-\d{2}-\d{2}):(.+)$/.exec(id);
+  return m ? { planId: m[1], date: m[2], slot: m[3] } : null;
+};
 const Pref = z.strictObject({ key: z.string(), profileId: z.uuid(), planId: z.string(), slot: z.string(), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/) });
 
 export class DoseRepository {
@@ -37,6 +67,31 @@ export class DoseRepository {
       const plan = (await request(t.objectStore("medicationPlans").get(planId))) as { profileId?: string } | undefined;
       if (!plan || plan.profileId !== profileId) throw new Error("plan belongs to another profile");
       await request(t.objectStore("reminderPrefs").put(pref));
+    });
+  }
+
+  // The only writer of dose reports. One transaction re-checks that the occurrence
+  // is today's (profile time zone) for an active plan of the active profile, so a
+  // preview left open past midnight, across a plan change or a profile switch is
+  // rejected. A repeated report writes nothing and returns the stored one unchanged.
+  async report({ activeProfileId, occurrenceId, status, now }: ReportInput): Promise<{ report: DoseReport; created: boolean }> {
+    return transact(this.db, ["profiles", "medicationPlans", "doseReports"], "readwrite", async (t) => {
+      const o = parseOccurrence(occurrenceId);
+      if (!o) throw new ReportRejected("unknown dose");
+      const plan = MedicationPlan.safeParse(await request(t.objectStore("medicationPlans").get(o.planId)));
+      if (!plan.success) throw new ReportRejected("unknown dose");
+      if (plan.data.profileId !== activeProfileId) throw new ReportRejected("dose belongs to another profile");
+      if (plan.data.status !== "active") throw new ReportRejected("plan is no longer active");
+      const profile = Profile.safeParse(await request(t.objectStore("profiles").get(activeProfileId)));
+      if (!profile.success) throw new ReportRejected("profile does not exist");
+      if (!todaysOccurrences([plan.data], [], {}, now, profile.data.timezone).some((x) => x.id === occurrenceId))
+        throw new ReportRejected("dose is not in today's schedule");
+      const store = t.objectStore("doseReports");
+      const prev = Report.safeParse(await request(store.get(occurrenceId)));
+      if (prev.success) return { report: { id: prev.data.id, profileId: prev.data.profileId, status: prev.data.status }, created: false };
+      const row = StoredReport.parse({ id: occurrenceId, profileId: activeProfileId, planId: o.planId, date: o.date, slot: o.slot, status, loggedAt: now.toISOString(), selfReported: true, source: "manual" });
+      await request(store.add(row));
+      return { report: { id: row.id, profileId: row.profileId, status: row.status }, created: true };
     });
   }
 }
