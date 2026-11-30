@@ -358,3 +358,97 @@ a.wordmark {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.input {
+  min-height: 44px;
+  width: 100%;
+  padding: 0 12px;
+  border: 1px solid var(--sva-control-border);
+  border-radius: var(--sva-radius);
+  background: var(--sva-surface);
+  color: var(--sva-ink);
+  font: inherit;
+}
+
+.inline {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.input-num {
+  width: 8ch;
+  flex: none;
+}
+
+.input-unit {
+  width: 12ch;
+  flex: none;
+}
+
+.evidence-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.evidence-quote {
+  overflow-wrap: anywhere;
+}
+
+.receipt-card {
+  margin-top: 24px;
+  padding: 16px;
+  border: 1px solid var(--sva-rule);
+  border-radius: var(--sva-radius);
+  background: var(--sva-surface);
+  display: grid;
+  gap: 16px;
+}
+
+.receipt-fields {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.receipt-field {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) 1fr;
+  gap: 8px;
+}
+
+.receipt-field dt {
+  font-size: 14px;
+  color: var(--sva-muted);
+}
+
+.receipt-field dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.evidence {
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--sva-primary);
+  background: var(--sva-warning-soft);
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  color: var(--sva-muted);
+}
+
+.problems {
+  margin: 12px 0;
+  padding-left: 20px;
+  color: var(--sva-warning);
+}
+
+@media (max-width: 480px) {
+  .receipt-field {
+    grid-template-columns: 1fr;
+  }
+}
