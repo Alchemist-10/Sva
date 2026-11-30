@@ -1,5 +1,7 @@
 "use client";
 
+import { Activity } from "lucide-react";
+
 import { useCallback, useEffect, useState } from "react";
 import { type Observation, ObservationRejected } from "@/lib/db/observations";
 import type { MeasurementTask } from "@/lib/db/plans";
@@ -140,6 +142,7 @@ export function RecordMeasurement() {
               setForm(blank(data.tasks, tz, new Date()));
             }}
           >
+            <Activity size={18} strokeWidth={1.75} aria-hidden="true" />
             Record a measurement
           </button>
         </p>

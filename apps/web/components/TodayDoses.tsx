@@ -1,5 +1,8 @@
 "use client";
 
+import { ClipboardList, Mic } from "lucide-react";
+import Link from "next/link";
+
 import { useCallback, useEffect, useState } from "react";
 import { ReportRejected } from "@/lib/db/doses";
 import type { MedicationPlan } from "@/lib/db/plans";
@@ -80,7 +83,19 @@ export function TodayDoses() {
     };
   }, [load, now]);
 
-  if (!active || !data || data.profileId !== active.id || data.plans.length === 0) return null;
+  if (!active || !data || data.profileId !== active.id) return null;
+  if (data.plans.length === 0)
+    return (
+      <div className="empty-state">
+        <ClipboardList size={32} strokeWidth={1.5} aria-hidden="true" />
+        <span className="row-title">No care plan yet</span>
+        <span>Record a consultation, or open the fictional example, and verify what the doctor said.</span>
+        <Link href="/consultation" className="button button-primary">
+          <Mic size={18} strokeWidth={1.75} aria-hidden="true" />
+          Start a consultation
+        </Link>
+      </div>
+    );
   const byId = new Map(data.plans.map((p) => [p.id, p]));
   const occ = todaysOccurrences(data.plans, data.reports, data.prefs, now, active.timezone, data.snoozes);
   const clock = (iso: string) => localTimeIn(new Date(iso), active.timezone);

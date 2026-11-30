@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft, FileText } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { MemoryDraftStore } from "@/lib/consultation/memoryStore";
@@ -89,43 +90,26 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent }:
       )}
       {current ? (
         <>
-          <div className="actions">
-            <button type="button" className="link-button" onClick={() => setSelected(null)}>
+          <div className="actions back-row">
+            <button type="button" className="button button-ghost" onClick={() => setSelected(null)}>
+              <ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
               Back to transcripts
             </button>
           </div>
-          <TranscriptEditor
-            store={storeFor(current)}
-            draft={current}
-            onChanged={refresh}
-            onDiscarded={() => {
-              setSelected(null);
-              refresh();
-            }}
-          />
+          <div className="card glass">
+            <TranscriptEditor
+              store={storeFor(current)}
+              draft={current}
+              onChanged={refresh}
+              onDiscarded={() => {
+                setSelected(null);
+                refresh();
+              }}
+            />
+          </div>
         </>
       ) : (
         <>
-          {drafts.length > 0 && (
-            <section className="section" aria-labelledby="drafts-heading">
-              <h2 id="drafts-heading" className="section-heading">
-                Transcripts for this profile
-              </h2>
-              <ul className="rows">
-                {drafts.map((d) => (
-                  <li key={d.id} className="row">
-                    <button type="button" className="link-button row-title" onClick={() => setSelected(d.id)}>
-                      {sourceLabel(d)} · {LOCALE_NAMES[d.locale]}
-                    </button>
-                    <span className="state">Revision {d.latestRevision}</span>
-                    <span className="row-meta">
-                      {retentionLabel(d)} · Updated {formatTime(d.updatedAt)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
           <RecordConsultation
             key={locale}
             profileId={profileId}
@@ -135,9 +119,38 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent }:
             isCurrent={isCurrent}
             onCreate={create}
           />
-          <section className="section">
-            <NewTranscriptForm profileId={profileId} defaultLocale={locale} onCreate={create} />
-          </section>
+          <div className="split">
+            <section className="card glass" aria-labelledby="drafts-heading">
+              <h2 id="drafts-heading" className="section-heading">
+                Transcripts
+              </h2>
+              {drafts.length === 0 ? (
+                <p className="empty-state">
+                  <FileText size={28} strokeWidth={1.5} aria-hidden="true" />
+                  <span>No transcripts for {profileName} yet. Record one, type it, or open the fictional demo.</span>
+                </p>
+              ) : (
+                <ul className="rows">
+                  {drafts.map((d) => (
+                    <li key={d.id}>
+                      <button type="button" className="row row-button" onClick={() => setSelected(d.id)}>
+                        <span className="row-title">
+                          {sourceLabel(d)} · {LOCALE_NAMES[d.locale]}
+                        </span>
+                        <span className="state">Revision {d.latestRevision}</span>
+                        <span className="row-meta">
+                          {retentionLabel(d)} · Updated {formatTime(d.updatedAt)}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section className="card glass">
+              <NewTranscriptForm profileId={profileId} defaultLocale={locale} onCreate={create} />
+            </section>
+          </div>
         </>
       )}
     </>

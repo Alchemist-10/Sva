@@ -180,7 +180,7 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
         <button type="button" className="button" disabled={suggesting || !canSuggest || (applied !== null && !correcting)} onClick={() => void suggest()}>
           {suggesting ? "Reading the transcript" : "Suggest from transcript"}
         </button>
-        <span className="hint">{canSuggest ? "Suggestions understand English phrases only." : "Suggestions need the local voice service, which is not available right now."} You can always select the words yourself.</span>
+        <span className="hint">{canSuggest ? "Suggestions understand English phrases only." : "Suggestions need Sva's voice service, which is not available right now."} You can always select the words yourself.</span>
       </div>
       {suggestError && (
         <p className="notice" role="alert">

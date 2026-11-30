@@ -73,7 +73,7 @@ export function summary(c: Capability): string {
     case "ready": {
       const lead = c.recovered ? "Voice is back. " : "";
       const net = c.online ? "It does not need the internet." : "This device reports no internet connection; local voice does not need it.";
-      return `${lead}Voice processing is ready on the local host. ${net}`;
+      return `${lead}Voice processing is ready on the Sva server. ${net}`;
     }
     case "starting":
       return "Voice service is starting.";

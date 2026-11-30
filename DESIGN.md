@@ -118,6 +118,8 @@ The following patterns MUST NOT appear in P0 or P1 unless the maintainer explici
 | Heavy shadows, animated gradient buttons, continuous pulsing, parallax, reveal-on-scroll | Minimal motion tied to a real state transition, static alternative |
 | Fake confidence percentages or unverified medical status shown as green checkmarks | Explicit pending/verified source status and field-level uncertainty |
 
+**Change (2026-11-30, lead, #61):** translucent "liquid glass" surfaces are now allowed for the app shell, cards, sheets and toasts: opaque-enough fills (60-90% white), a soft ambient light behind them, a specular rim and neutral shadows. Hue gradients, gradient text, neon and decorative blobs on content stay banned, and text contrast rules in §4.1 still apply. Icons are lucide (`lucide-react`), toasts are `sonner`. Tokens and patterns live in `apps/web/app/globals.css`.
+
 **Component rule:** using shadcn/ui is allowed and encouraged where it saves engineering time, but it is a primitive library, not the design language. Customize spacing, typography, surfaces, borders, radius, states and content. Do not import a prebuilt dashboard template and change its colors. Prefer native buttons, forms, lists and accessible dialogs wherever they are simpler.
 
 Review test: remove the wordmark and screenshots should still be identifiable by the day sheet, listening strip and care receipt. If a screen could equally be a CRM, finance dashboard or generic AI assistant, simplify and redesign it.

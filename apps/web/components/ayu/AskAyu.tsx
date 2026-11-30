@@ -1,5 +1,6 @@
 "use client";
 
+import { Mic, SendHorizontal } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   type Answer,
@@ -212,7 +213,7 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
       : phase === "listening"
         ? { label: "Listening", hint: `${clock(elapsed)} of ${clock(COMMAND_LIMIT_MS)}. Press Stop when you have finished.` }
         : phase === "stopping" || phase === "transcribing"
-          ? { label: "Thinking", hint: "Preparing your words on the local host." }
+          ? { label: "Thinking", hint: "Preparing a reply." }
           : step.kind === "thinking"
             ? { label: "Thinking", hint: "Checking your request." }
             : speaking
@@ -282,6 +283,7 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
                   void rec?.start();
                 }}
               >
+                <Mic size={18} strokeWidth={1.75} aria-hidden="true" />
                 Speak
               </button>
             )}
@@ -306,7 +308,8 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
                 onChange={(e) => setText(e.target.value)}
                 placeholder={SUPPORTED[0]}
               />
-              <button type="submit" className="button">
+              <button type="submit" className="button button-primary">
+                <SendHorizontal size={18} strokeWidth={1.75} aria-hidden="true" />
                 Ask
               </button>
             </span>
@@ -392,7 +395,7 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
                   ))}
                 </ul>
               )}
-              {step.offline && <p className="hint">The local host could not be reached, so Sva answered on this device with the same basic rules.</p>}
+              {step.offline && <p className="hint">The Sva server could not be reached, so Sva answered on this device with the same basic rules.</p>}
               {locale !== "en-IN" && <p className="hint">Ayu&apos;s answers are in English for now.</p>}
               {ttsReady && !speaking && playing.state !== "blocked" && (
                 <button type="button" className="link-button" onClick={() => void player.speak(step.answer.spoken, "en-IN", session.signal)}>

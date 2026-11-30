@@ -1,5 +1,7 @@
 "use client";
 
+import { NotebookPen } from "lucide-react";
+
 import { useCallback, useEffect, useState } from "react";
 import { type StoredSymptom, SymptomRejected } from "@/lib/db/symptoms";
 import { fmtDate, fmtDateLong, localDateIn } from "@/lib/plan/dates";
@@ -117,6 +119,7 @@ export function RecordSymptom() {
               setStep({ kind: "editing" });
             }}
           >
+            <NotebookPen size={18} strokeWidth={1.75} aria-hidden="true" />
             Record a symptom
           </button>
         </p>
