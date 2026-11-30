@@ -3,6 +3,7 @@ import { AyuWelcome } from "@/components/AyuWelcome";
 import { ProfileSection, ProfileSwitcher } from "@/components/ProfileControls";
 import { ServiceStatus } from "@/components/ServiceStatus";
 import { TodayDate } from "@/components/TodayDate";
+import { TodayMedications } from "@/components/TodayMedications";
 
 export default function TodayPage() {
   return (
@@ -23,7 +24,7 @@ export default function TodayPage() {
           <h2 id="plan-heading" className="section-heading">
             Your care plan
           </h2>
-          <p className="empty">No care plan yet. Start a consultation or try the fictional example.</p>
+          <TodayMedications />
           <p className="hint">
             <Link href="/consultation">Type a transcript or open a demo consultation</Link>
           </p>

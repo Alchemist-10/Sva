@@ -118,7 +118,7 @@ describe("retention scope", () => {
     expect([await count("consultations"), await count("transcriptRevisions"), await count("consents")]).toEqual([0, 0, 0]);
   });
 
-  it("upgrading a v1 database keeps existing profiles", async () => {
+  it("upgrading a v1 database to the current version keeps existing profiles", async () => {
     const f = new IDBFactory();
     await new Promise<void>((resolve) => {
       const r = f.open("sva", 1);
@@ -136,6 +136,6 @@ describe("retention scope", () => {
     db1.close();
     const db2 = await openDb(f);
     expect((await new ProfileRepository(db2).list()).length).toBe(2);
-    expect([...db2.objectStoreNames].sort()).toEqual(["consents", "consultations", "meta", "profiles", "transcriptRevisions"]);
+    expect([...db2.objectStoreNames].sort()).toEqual(["candidates", "consents", "consultations", "medicationPlans", "meta", "profiles", "transcriptRevisions"]);
   });
 });

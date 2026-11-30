@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { ConsultationRepository } from "@/lib/db/consultations";
 import { openDb } from "@/lib/db/idb";
+import { PlanRepository } from "@/lib/db/plans";
 import { type LocaleCode, type Profile, ProfileRepository } from "@/lib/db/profiles";
 import { type Session, SessionManager } from "@/lib/session/session";
 
@@ -15,6 +16,7 @@ type ProfileState = {
   error: string | null;
   session: SessionManager;
   consultations: ConsultationRepository | null;
+  plans: PlanRepository | null;
   openDemo: () => Promise<void>;
   switchProfile: (id: string) => Promise<void>;
   setLocale: (locale: LocaleCode) => Promise<void>;
@@ -28,13 +30,14 @@ async function load() {
   const db = await openDb();
   const repo = new ProfileRepository(db);
   const [profiles, active] = await Promise.all([repo.list(), repo.getActive()]);
-  return { repo, consultations: new ConsultationRepository(db), profiles, active };
+  return { repo, consultations: new ConsultationRepository(db), plans: new PlanRepository(db), profiles, active };
 }
 
 export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const [session] = useState(() => new SessionManager(null));
   const [repo, setRepo] = useState<ProfileRepository | null>(null);
   const [consultations, setConsultations] = useState<ConsultationRepository | null>(null);
+  const [plans, setPlans] = useState<PlanRepository | null>(null);
   const [status, setStatus] = useState<Status>("loading");
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [active, setActive] = useState<Profile | null>(null);
@@ -47,6 +50,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         if (!live) return;
         setRepo(r.repo);
         setConsultations(r.consultations);
+        setPlans(r.plans);
         setProfiles(r.profiles);
         setActive(r.active);
         session.switchTo(r.active?.id ?? null);
@@ -80,6 +84,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     error,
     session,
     consultations,
+    plans,
     openDemo: () =>
       run(async (r) => {
         const list = await r.seedDemo();

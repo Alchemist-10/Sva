@@ -2,9 +2,16 @@
 // (SPEC ADR-005); there is no server copy. Bump DB_VERSION and extend
 // `upgrade` for new stores; never drop user data in an upgrade.
 export const DB_NAME = "sva";
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
-export type StoreName = "profiles" | "meta" | "consultations" | "transcriptRevisions" | "consents";
+export type StoreName =
+  | "profiles"
+  | "meta"
+  | "consultations"
+  | "transcriptRevisions"
+  | "consents"
+  | "candidates"
+  | "medicationPlans";
 
 function upgrade(db: IDBDatabase): void {
   if (!db.objectStoreNames.contains("profiles")) db.createObjectStore("profiles", { keyPath: "id" });
@@ -19,6 +26,11 @@ function upgrade(db: IDBDatabase): void {
     );
   if (!db.objectStoreNames.contains("consents"))
     db.createObjectStore("consents", { keyPath: "id" }).createIndex("consultationId", "consultationId");
+  // v3 (#12): reviewed candidates and verified medication plans.
+  if (!db.objectStoreNames.contains("candidates"))
+    db.createObjectStore("candidates", { keyPath: "proposal.id" }).createIndex("profileId", "profileId");
+  if (!db.objectStoreNames.contains("medicationPlans"))
+    db.createObjectStore("medicationPlans", { keyPath: "id" }).createIndex("profileId", "profileId");
 }
 
 export function openDb(factory: IDBFactory = indexedDB, name: string = DB_NAME): Promise<IDBDatabase> {

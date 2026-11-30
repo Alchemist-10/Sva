@@ -4,6 +4,7 @@ import type { TranscriptSegment } from "@sva/contracts";
 import { useEffect, useState } from "react";
 import { type ConsultationDraft, DraftConflict, type DraftStore, type StoredRevision } from "@/lib/consultation/model";
 import { editSegment, sameSegments } from "@/lib/consultation/segments";
+import { MedicationReceipt } from "../receipt/MedicationReceipt";
 import { formatTime, LANG, LOCALE_NAMES, retentionLabel, sourceLabel, speakerLabel } from "./labels";
 
 type Props = { store: DraftStore; draft: ConsultationDraft; onChanged: () => void; onDiscarded: () => void };
@@ -108,7 +109,7 @@ export function TranscriptEditor({ store, draft, onChanged, onDiscarded }: Props
           {shown.segments.map((s) => (
             <li key={s.id} className="segment">
               <span className="segment-speaker">{speakerLabel(s)}</span>
-              <p className="segment-text" lang={lang}>
+              <p className="segment-text" lang={lang} data-segment-id={s.id}>
                 {s.text}
               </p>
             </li>
@@ -157,6 +158,23 @@ export function TranscriptEditor({ store, draft, onChanged, onDiscarded }: Props
           </>
         )}
       </div>
+
+      {shown.revision === latest.revision && (
+        <MedicationReceipt
+          hidden={!!edit || confirmDiscard}
+          key={draft.id}
+          transcript={{
+            consultationId: latest.consultationId,
+            profileId: latest.profileId,
+            revision: latest.revision,
+            source: latest.source,
+            locale: latest.locale,
+            segments: latest.segments,
+          }}
+          retained={draft.retained}
+          lang={lang}
+        />
+      )}
 
       {revs.length > 1 && !edit && (
         <>
