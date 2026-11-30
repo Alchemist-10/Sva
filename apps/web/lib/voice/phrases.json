@@ -19,19 +19,37 @@
       "id": "welcome",
       "locale": "en-IN",
       "lang": "en",
-      "text": "Hello, I am Ayu. Sva keeps your doctor's instructions as a care plan you can check. This demo uses fictional records only."
+      "text": "Hello, I am Ayu. Sva keeps your doctor's instructions as a care plan you can check. This demo uses fictional records only.",
+      "review": {
+        "fluentReview": "pending",
+        "reviewer": null,
+        "reviewedAt": null,
+        "scope": null
+      }
     },
     {
       "id": "welcome",
       "locale": "ml-IN",
       "lang": "ml",
-      "text": "നമസ്കാരം, ഞാൻ ആയു. ഡോക്ടറുടെ നിർദ്ദേശങ്ങൾ നിങ്ങൾക്ക് പരിശോധിക്കാവുന്ന ഒരു കെയർ പ്ലാനായി സ്വ സൂക്ഷിക്കുന്നു. ഈ ഡെമോയിൽ സാങ്കൽപ്പിക രേഖകൾ മാത്രമാണ് ഉപയോഗിക്കുന്നത്."
+      "text": "നമസ്കാരം, ഞാൻ ആയു. ഡോക്ടറുടെ നിർദ്ദേശങ്ങൾ നിങ്ങൾക്ക് പരിശോധിക്കാവുന്ന ഒരു കെയർ പ്ലാനായി സ്വ സൂക്ഷിക്കുന്നു. ഈ ഡെമോയിൽ സാങ്കൽപ്പിക രേഖകൾ മാത്രമാണ് ഉപയോഗിക്കുന്നത്.",
+      "review": {
+        "fluentReview": "approved",
+        "reviewer": "@nidheerakesh",
+        "reviewedAt": "2026-11-30",
+        "scope": "wording natural; pre-rendered MMS audio clearly intelligible"
+      }
     },
     {
       "id": "welcome",
       "locale": "hi-IN",
       "lang": "hi",
-      "text": "नमस्ते, मैं आयु हूँ। स्व आपके डॉक्टर के निर्देशों को एक केयर प्लान के रूप में रखता है, जिसे आप जाँच सकते हैं। यह डेमो केवल काल्पनिक रिकॉर्ड इस्तेमाल करता है।"
+      "text": "नमस्ते, मैं आयु हूँ। स्व आपके डॉक्टर के निर्देशों को एक केयर प्लान के रूप में रखता है, जिसे आप जाँच सकते हैं। यह डेमो केवल काल्पनिक रिकॉर्ड इस्तेमाल करता है।",
+      "review": {
+        "fluentReview": "approved",
+        "reviewer": "@nidheerakesh",
+        "reviewedAt": "2026-11-30",
+        "scope": "wording natural; pre-rendered MMS audio clearly intelligible"
+      }
     }
   ]
 }
