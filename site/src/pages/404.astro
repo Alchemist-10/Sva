@@ -1,0 +1,25 @@
+---
+import "@fontsource-variable/fraunces";
+import "@fontsource/ibm-plex-mono/400.css";
+import Landing from "../layouts/Landing.astro";
+import { cfg, withBase } from "../lib/source";
+---
+
+<Landing title={`Not found, ${cfg.name}`} description="Page not found.">
+  <div class="nf">
+    <p class="nf__label">Page</p>
+    <h1>Not stated, left empty.</h1>
+    <p>Sva never guesses a value the doctor did not say, and this page does not exist either.</p>
+    <p><a href={withBase("")}>Back to {cfg.name}</a> · <a href={withBase("guide/")}>Guide</a></p>
+  </div>
+</Landing>
+
+<style is:global>
+  body { margin: 0; background: #fbfaf6; color: #172b40; font: 400 1.0625rem/1.6 "IBM Plex Mono", ui-monospace, monospace; }
+  a { color: #172b40; }
+</style>
+<style>
+  .nf { max-width: 640px; margin: 18vh auto 0; padding: 1.5rem 16px; border: 1px dashed #9a5b16; background: #fbf1e3; border-radius: 10px; }
+  .nf__label { margin: 0; color: #9a5b16; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.85rem; }
+  h1 { font: 600 clamp(2rem, 1.4rem + 3vw, 3rem)/1.1 "Fraunces Variable", Georgia, serif; color: #9a5b16; margin: 0.25rem 0 1rem; }
+</style>

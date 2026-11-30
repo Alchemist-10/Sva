@@ -1,0 +1,326 @@
+---
+import "@fontsource-variable/fraunces";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/600.css";
+import "@fontsource/noto-sans-malayalam/400.css";
+import Landing from "../layouts/Landing.astro";
+import { cfg, withBase, blob, REPO } from "../lib/source";
+import idle from "../assets/ayu/idle.svg?raw";
+import listening from "../assets/ayu/listening.svg?raw";
+import thinking from "../assets/ayu/thinking.svg?raw";
+import speaking from "../assets/ayu/speaking.svg?raw";
+import happy from "../assets/ayu/happy.svg?raw";
+import sleeping from "../assets/ayu/sleeping.svg?raw";
+
+const DEMO = "https://moneytosms-sva.hf.space";
+const rows = [
+  { src: "ramipril", label: "Medicine", value: "ramipril" },
+  { src: "2.5 mg", label: "Strength", value: "2.5 mg" },
+  { src: "one tablet", label: "Dose", value: "1 tablet" },
+  { src: "before breakfast", label: "Timing", value: "Before breakfast" },
+  { src: "every day", label: "Frequency", value: "Every day" },
+];
+const states = [
+  { svg: listening, name: "Listening" },
+  { svg: thinking, name: "Thinking" },
+  { svg: speaking, name: "Speaking" },
+  { svg: happy, name: "Saved" },
+  { svg: sleeping, name: "Nothing due" },
+  { svg: idle, name: "Idle" },
+];
+const evidence = [
+  { what: "Malayalam speech", claim: "IndicConformer was the most accurate model tested on human Malayalam (CER 0.107, 0.36 s median). Small sample: 3 clips, one speaker.", doc: "docs/stt-model-bench.md", link: "Benchmark" },
+  { what: "Safety and privacy", claim: "Integrated safety, privacy and accessibility checks across the merged features.", doc: "docs/release-gate.md", link: "Release gate" },
+  { what: "Offline", claim: "Saved records, today's doses and typed questions to Ayu keep working without the speech service.", doc: "docs/offline-care.md", link: "Offline care" },
+  { what: "Measured runs", claim: "Current local Malayalam and Hindi results, with what is still untested.", doc: "docs/validation.md", link: "Validation" },
+];
+---
+
+<Landing title="Sva, your health in your words" description={cfg.description}>
+  <nav class="rail" aria-label="Sections">
+    <a class="rail__mark" href="#top" aria-label="Sva, top of page">sva<span>.</span></a>
+    <ol>
+      <li><a href="#check"><span>1</span> Check</a></li>
+      <li><a href="#follow"><span>2</span> Follow</a></li>
+      <li><a href="#ayu"><span>3</span> Ask</a></li>
+      <li><a href="#evidence"><span>4</span> Evidence</a></li>
+    </ol>
+    <a class="rail__guide" href={withBase("guide/")}>Guide</a>
+  </nav>
+
+  <div class="page">
+    <header class="hero" id="top">
+      <p class="eyebrow">sva<span>.</span> · India Runs on Voice · Healthcare access, Kerala</p>
+      <h1>Your health, in&nbsp;your&nbsp;words.</h1>
+      <p class="lede">The doctor said it once. Sva keeps it: every value in the care plan sits next to the words it came from, and nothing reaches the daily plan until the patient ticks it.</p>
+      <blockquote class="said" cite={blob("README.md")}>
+        <p>“Start <mark>ramipril</mark> <mark>2.5 mg</mark> tablets. Take <mark>one tablet</mark> <mark>before breakfast</mark> <mark>every day</mark>.”</p>
+        <footer>The doctor’s words, typed or recorded with consent</footer>
+      </blockquote>
+      <p class="notice"><strong>Fictional demo data only.</strong> Sva is not a medical device and gives no medical advice.</p>
+    </header>
+
+    <section class="receipt-wrap" id="check" aria-labelledby="check-h">
+      <h2 id="check-h">Every value shows its source.</h2>
+      <p class="sub">Extraction is rule-based. A value is proposed only when the transcript states it, and each one links to an exact span of the doctor’s words.</p>
+      <div class="receipt" role="table" aria-label="Care Receipt: the doctor's words beside each proposed field">
+        <div class="receipt__head" role="row">
+          <span role="columnheader">The doctor’s words</span>
+          <span role="columnheader">Care Receipt · proposed</span>
+        </div>
+        {rows.map((r, i) => (
+          <div class="line" role="row" style={`--i:${i}`}>
+            <span class="line__src" role="cell"><mark>{r.src}</mark></span>
+            <span class="line__wire" aria-hidden="true"></span>
+            <span class="line__field" role="cell">
+              <span class="line__label">{r.label}</span>
+              <span class="line__value">{r.value}</span>
+              <span class="tick" aria-label="ticked by the patient">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+              </span>
+            </span>
+          </div>
+        ))}
+        <div class="line line--blank" role="row" style="--i:5">
+          <span class="line__src" role="cell"><em>no start date was said</em></span>
+          <span class="line__wire" aria-hidden="true"></span>
+          <span class="line__field" role="cell">
+            <span class="line__label">Start date</span>
+            <span class="line__value">Not stated, left empty</span>
+          </span>
+        </div>
+      </div>
+      <p class="sub">Unclear or missing values stay empty. Reading aloud is offered as a check, never as verification: the patient ticks every critical field.</p>
+    </section>
+
+    <section class="follow" id="follow" aria-labelledby="follow-h">
+      <div class="tear" aria-hidden="true"><span>tear here</span></div>
+      <h2 id="follow-h">Then it lands on Today.</h2>
+      <div class="today">
+        <div class="today__card">
+          <p class="today__when">Today · before breakfast</p>
+          <p class="today__med">ramipril 2.5 mg</p>
+          <p class="today__dose">1 tablet, every day</p>
+          <p class="today__src">From the doctor’s words: “Take one tablet before breakfast every day.”</p>
+        </div>
+        <ul class="facts">
+          <li><strong>On the phone.</strong> Care records live in the browser’s IndexedDB, separated by profile.</li>
+          <li><strong>A server that forgets.</strong> Audio is sent once to the local API and discarded. No database, no transcript logs.</li>
+          <li><strong>Works offline.</strong> The app shell and today’s doses open without the internet.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="ayu" id="ayu" aria-labelledby="ayu-h">
+      <h2 id="ayu-h">Ask Ayu. In English, Malayalam or Hindi.</h2>
+      <p class="sub">Ayu is a pink axolotl who reads the plan aloud and answers a fixed set of questions about it: what is due today, the next follow-up, what the doctor said. Ayu refuses dose changes and clinical advice, and urgent phrases get a prompt to call for help.</p>
+      <div class="chat">
+        <p class="bubble bubble--me" lang="ml">ഇന്ന് ഏതൊക്കെ മരുന്ന് കഴിക്കണം</p>
+        <p class="bubble bubble--me-en">“Which medicines do I take today?”</p>
+        <div class="bubble bubble--ayu">
+          <span class="bubble__face" set:html={speaking} />
+          <p>Ayu answers only from the plan you checked.</p>
+        </div>
+      </div>
+      <ul class="states" aria-label="Ayu's states in the app">
+        {states.map((s) => (
+          <li><span class="states__svg" set:html={s.svg} /><span>{s.name}</span></li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="evidence" id="evidence" aria-labelledby="ev-h">
+      <h2 id="ev-h">Built, measured, and honest about limits.</h2>
+      <dl class="ledger">
+        {evidence.map((e) => (
+          <div class="ledger__row">
+            <dt>{e.what}</dt>
+            <dd>{e.claim} <a href={blob(e.doc)}>{e.link}</a></dd>
+          </div>
+        ))}
+      </dl>
+      <div class="limits">
+        <h3>Known limits</h3>
+        <ul>
+          <li>Screen text is English. Ayu’s Malayalam and Hindi answer wording is a draft awaiting fluent-speaker review.</li>
+          <li>Extraction has no drug dictionary, so a misheard name is kept as written or left empty. Human review is required.</li>
+          <li>The voice is robotic (eSpeak NG, small and local).</li>
+          <li>Reminders show while the app is open.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="run" aria-labelledby="run-h">
+      <h2 id="run-h">Try it.</h2>
+      <div class="run__grid">
+        <div class="run__cmd">
+          <p class="run__label">Run it locally, no keys or accounts</p>
+          <pre><code>docker compose up --build</code></pre>
+          <p class="run__note">Then open http://localhost:3000 and choose <strong>Try the demo</strong>. Meera and Arjun are fictional.</p>
+        </div>
+        <ul class="run__links">
+          <li><a href={DEMO}>Public demo (synthetic data)</a></li>
+          <li><a href={withBase("guide/")}>Read the guide</a></li>
+          <li><a href={blob("docs/pitch/sva-pitch-deck.pdf")}>Pitch deck (PDF)</a></li>
+          <li><a href={REPO}>Source on GitHub</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <p>{cfg.footnote}</p>
+      <p>Built for India Runs on Voice. No license has been chosen yet; all rights reserved.</p>
+    </footer>
+  </div>
+</Landing>
+
+<style is:global>
+  :root {
+    color-scheme: light;
+    --paper: #fbfaf6;
+    --paper-2: #f3f1ea;
+    --ink: #172b40;
+    --ink-2: #3e5266;
+    --rule: #d9d6cc;
+    --amber: #9a5b16;
+    --amber-bg: #fbf1e3;
+    --pink: #e88aa3;
+    --pink-soft: #fce3e8;
+    --ok: #2f6b4f;
+    --display: "Fraunces Variable", Georgia, serif;
+    --sans: "IBM Plex Sans", "Noto Sans Malayalam", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.6 var(--sans); }
+  a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; border-radius: 4px; }
+  h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.08; letter-spacing: -0.015em; margin: 0; }
+  mark { background: none; color: inherit; box-shadow: inset 0 -0.35em 0 var(--pink-soft); border-bottom: 2px solid var(--pink); padding: 0 0.05em; }
+</style>
+
+<style>
+  .rail { position: fixed; z-index: 10; inset: auto 0 0 0; display: flex; align-items: center; gap: 0.25rem; padding: 0.5rem 0.75rem; background: color-mix(in srgb, var(--paper) 94%, transparent); border-top: 1px solid var(--rule); font: 600 0.85rem var(--mono); }
+  .rail ol { display: flex; gap: 0.15rem; list-style: none; margin: 0; padding: 0; flex: 1; justify-content: center; }
+  .rail a { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0 0.5rem; text-decoration: none; color: var(--ink-2); border-radius: 8px; }
+  .rail a:hover { color: var(--ink); background: var(--paper-2); }
+  .rail ol span { color: var(--amber); }
+  .rail__mark { font: 700 1.25rem var(--display) !important; color: var(--ink) !important; }
+  .rail__mark span, .eyebrow span { color: var(--pink); }
+  .rail__guide { border: 1px solid var(--ink); color: var(--ink) !important; }
+  @media (max-width: 520px) { .rail ol li:nth-child(n + 3) { display: none; } }
+  @media (min-width: 1000px) {
+    .rail { inset: 0 auto 0 0; width: 168px; flex-direction: column; align-items: stretch; justify-content: space-between; padding: 2rem 1rem; border-top: 0; border-right: 1px solid var(--rule); }
+    .rail ol { flex-direction: column; flex: 0; gap: 0.25rem; }
+  }
+
+  .page { max-width: 1040px; margin: 0 auto; padding: 0 16px 6rem; }
+  @media (min-width: 1000px) { .page { margin-left: max(200px, calc((100vw - 1040px) / 2 + 84px)); padding: 0 40px 4rem; } }
+  section, .hero { padding: clamp(3.5rem, 9vw, 7rem) 0 0; }
+  .eyebrow { font: 600 0.85rem var(--mono); color: var(--ink-2); letter-spacing: 0.02em; margin: 0 0 1.25rem; }
+  h1 { font-size: clamp(2.75rem, 1.2rem + 7vw, 6.25rem); max-width: 12ch; }
+  h2 { font-size: clamp(2rem, 1.2rem + 3.4vw, 3.4rem); max-width: 18ch; }
+  h3 { font-size: 1.5rem; }
+  .lede { font-size: clamp(1.15rem, 1rem + 0.6vw, 1.4rem); max-width: 40ch; color: var(--ink-2); margin: 1.5rem 0 2.5rem; }
+  .sub { max-width: 60ch; color: var(--ink-2); margin: 1rem 0 2rem; }
+  .said { margin: 0; padding: 1.5rem 0 1.5rem 1.25rem; border-left: 4px solid var(--ink); }
+  .said p { font: italic 400 clamp(1.4rem, 1rem + 1.8vw, 2.2rem)/1.35 var(--display); margin: 0; max-width: 30ch; }
+  .said footer { font: 400 0.85rem var(--mono); color: var(--ink-2); margin-top: 0.75rem; }
+  .notice { display: inline-block; margin: 2rem 0 0; padding: 0.6rem 0.9rem; background: var(--amber-bg); color: var(--amber); border: 1px dashed var(--amber); border-radius: 8px; font-size: 0.95rem; }
+
+  .receipt { position: relative; background: #fff; border: 1px solid var(--rule); border-radius: 4px; padding: 1rem clamp(0.75rem, 3vw, 2rem) 1.5rem; box-shadow: 0 24px 48px -32px rgb(23 43 64 / 35%); font-family: var(--mono); }
+  .receipt::before, .receipt::after { content: ""; position: absolute; left: 0; right: 0; height: 10px; background: radial-gradient(circle at 5px 5px, var(--paper) 4px, transparent 4.5px) 0 0 / 14px 10px repeat-x; }
+  .receipt::before { top: -5px; }
+  .receipt::after { bottom: -5px; }
+  .receipt__head { display: grid; grid-template-columns: 1fr 1.25fr; gap: 1rem; padding: 0.5rem 0 0.9rem; border-bottom: 1px dashed var(--rule); font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+  .line { display: grid; grid-template-columns: 1fr 1.25fr; align-items: center; gap: 0.5rem 1rem; padding: 0.8rem 0; border-bottom: 1px dotted var(--rule); }
+  .line__src { font-family: var(--display); font-size: 1.15rem; text-align: right; }
+  .line__wire { display: none; }
+  .line__field { display: grid; grid-template-columns: minmax(5.5rem, auto) 1fr 28px; align-items: center; gap: 0.75rem; }
+  .line__label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); }
+  .line__value { font-weight: 600; }
+  .tick { width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 6px; display: grid; place-items: center; background: var(--ink); }
+  .tick svg { width: 18px; height: 18px; fill: none; stroke: var(--paper); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .line--blank .line__field { background: var(--amber-bg); border: 1px dashed var(--amber); border-radius: 6px; padding: 0.4rem 0.6rem; grid-template-columns: minmax(5.5rem, auto) 1fr; }
+  .line--blank .line__value, .line--blank .line__label, .line--blank em { color: var(--amber); }
+  .line--blank em { font-family: var(--mono); font-size: 0.9rem; }
+  @media (min-width: 720px) {
+    .receipt__head, .line { grid-template-columns: 1fr 90px 1.25fr; }
+    .receipt__head span:last-child { grid-column: 3; }
+    .line__wire { display: block; height: 2px; background: var(--ink); position: relative; transform-origin: left; }
+    .line__wire::after { content: ""; position: absolute; right: -1px; top: -5px; border: 6px solid transparent; border-left: 8px solid var(--ink); border-right: 0; }
+    .line--blank .line__wire { background: repeating-linear-gradient(90deg, var(--amber) 0 6px, transparent 6px 12px); }
+    .line--blank .line__wire::after { border-left-color: var(--amber); }
+  }
+  @media (max-width: 719px) {
+    .receipt__head { grid-template-columns: 1fr; }
+    .receipt__head span:first-child { display: none; }
+    .line { grid-template-columns: 1fr; }
+    .line__src { text-align: left; font-size: 1rem; }
+  }
+
+  /* Scroll-driven printing: finished state is the default; motion only when supported and wanted. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .line__wire { animation: draw linear both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
+      .line__field { animation: print linear both; animation-timeline: view(); animation-range: entry 35% cover 50%; }
+      .tick { animation: tickin linear both; animation-timeline: view(); animation-range: cover 40% cover 55%; }
+    }
+  }
+  @keyframes draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes print { from { opacity: 0; transform: translateY(-6px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }
+  @keyframes tickin { from { background: #fff; } to { background: var(--ink); } }
+
+  .tear { position: relative; height: 24px; margin-bottom: 2.5rem; border-top: 2px dashed var(--rule); }
+  .tear span { position: absolute; top: -0.75rem; left: 0; background: var(--paper); padding-right: 0.5rem; font: 400 0.8rem var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }
+  .today { display: grid; gap: 2rem; margin-top: 2rem; }
+  @media (min-width: 820px) { .today { grid-template-columns: minmax(280px, 380px) 1fr; align-items: start; } }
+  .today__card { background: var(--ink); color: var(--paper); border-radius: 18px; padding: 1.5rem; }
+  .today__card p { margin: 0; }
+  .today__when { font: 600 0.8rem var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--pink); }
+  .today__med { font: 600 2rem/1.1 var(--display); margin-top: 0.75rem !important; }
+  .today__dose { margin-top: 0.25rem !important; }
+  .today__src { margin-top: 1.25rem !important; padding-top: 1rem; border-top: 1px solid rgb(251 250 246 / 25%); font-size: 0.9rem; opacity: 0.9; }
+  .facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; }
+  .facts li { padding-left: 1rem; border-left: 3px solid var(--pink); max-width: 52ch; }
+
+  .chat { display: grid; gap: 0.5rem; max-width: 480px; margin: 0 0 2.5rem; }
+  .bubble { margin: 0; padding: 0.7rem 1rem; border-radius: 16px; max-width: 90%; }
+  .bubble--me { justify-self: end; background: var(--ink); color: var(--paper); font-size: 1.15rem; border-bottom-right-radius: 4px; }
+  .bubble--me-en { justify-self: end; font: 400 0.85rem var(--mono); color: var(--ink-2); padding-top: 0; }
+  .bubble--ayu { display: flex; gap: 0.75rem; align-items: center; background: var(--pink-soft); border-bottom-left-radius: 4px; }
+  .bubble--ayu p { margin: 0; }
+  .bubble__face :global(svg) { width: 56px; height: 56px; display: block; }
+  .states { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; max-width: 720px; }
+  @media (min-width: 720px) { .states { grid-template-columns: repeat(6, 1fr); } }
+  .states li { display: grid; justify-items: center; gap: 0.25rem; padding: 0.75rem 0.25rem; background: #fff; border: 1px solid var(--rule); border-radius: 12px; font: 600 0.8rem var(--mono); color: var(--ink-2); text-align: center; }
+  .states__svg :global(svg) { width: 72px; height: 72px; display: block; }
+
+  .ledger { margin: 2rem 0 0; border-top: 2px solid var(--ink); }
+  .ledger__row { display: grid; gap: 0.25rem 2rem; padding: 1rem 0; border-bottom: 1px dotted var(--rule); }
+  @media (min-width: 720px) { .ledger__row { grid-template-columns: 200px 1fr; } }
+  .ledger dt { font: 600 0.85rem var(--mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-2); padding-top: 0.2rem; }
+  .ledger dd { margin: 0; max-width: 62ch; }
+  .ledger a { font-weight: 600; white-space: nowrap; }
+  .limits { margin-top: 2.5rem; padding: 1.25rem 1.5rem; background: var(--amber-bg); border: 1px dashed var(--amber); border-radius: 10px; }
+  .limits h3 { color: var(--amber); font-size: 1.25rem; }
+  .limits ul { margin: 0.75rem 0 0; padding-left: 1.1rem; }
+  .limits li { margin: 0.3rem 0; max-width: 70ch; }
+
+  .run__grid { display: grid; gap: 2rem; margin-top: 2rem; }
+  @media (min-width: 820px) { .run__grid { grid-template-columns: 1.3fr 1fr; } }
+  .run__cmd { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.25rem; min-width: 0; }
+  .run__label { margin: 0; font: 600 0.8rem var(--mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-2); }
+  pre { margin: 0.75rem 0; padding: 1rem; background: var(--ink); color: var(--paper); border-radius: 8px; overflow-x: auto; font: 400 1rem var(--mono); }
+  .run__note { margin: 0; font-size: 0.95rem; color: var(--ink-2); }
+  .run__links { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+  .run__links a { display: flex; justify-content: space-between; align-items: center; min-height: 52px; border-bottom: 1px dotted var(--rule); text-decoration: none; font-weight: 600; font-size: 1.1rem; }
+  .run__links a::after { content: "→"; color: var(--amber); }
+  .run__links a:hover { background: var(--paper-2); }
+  .foot { margin-top: 5rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); font-size: 0.9rem; color: var(--ink-2); }
+  .foot p { margin: 0.25rem 0; }
+</style>
