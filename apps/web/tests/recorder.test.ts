@@ -3,10 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 import { SessionManager } from "../lib/session/session";
 import {
   attachLifecycle,
+  COMMAND,
+  COMMAND_LIMIT_MS,
   ConsultationRecorder,
   type Deps,
   draftFromTranscript,
   LIMIT_MS,
+  type Mode,
   type RecorderLike,
   STOP_MARGIN_MS,
 } from "../lib/voice/recorder";
@@ -56,7 +59,7 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-function setup(opts: { media?: () => Promise<MediaStream>; mime?: string; current?: () => boolean } = {}) {
+function setup(opts: { media?: () => Promise<MediaStream>; mime?: string; current?: () => boolean; mode?: Mode } = {}) {
   const m = new SessionManager("a");
   const session = m.current();
   let t = 0;
@@ -88,7 +91,7 @@ function setup(opts: { media?: () => Promise<MediaStream>; mime?: string; curren
     },
     uuid: () => CAPTURE_ID,
   };
-  const rec = new ConsultationRecorder(session, (s) => m.isCurrent(s) && (opts.current?.() ?? true), "en-IN", deps);
+  const rec = new ConsultationRecorder(session, (s) => m.isCurrent(s) && (opts.current?.() ?? true), "en-IN", deps, opts.mode);
   const advance = (ms: number) => {
     t += ms;
     const due = timers.filter((x) => x.live && x.at <= t);
@@ -334,6 +337,57 @@ describe("ConsultationRecorder", () => {
     replies[0].resolve(Response.json({ ...transcript, source: "fixture" }));
     await flush();
     expect(rec.snapshot()).toMatchObject({ phase: "error", failure: "invalid_reply", result: null });
+  });
+});
+
+describe("ConsultationRecorder in command mode (Ask Ayu, #19)", () => {
+  it("asks for the microphone only on start, with no attestation, and stops itself at 30 s", async () => {
+    const { rec, deps, advance, fetchMock, tracksStopped } = setup({ mode: COMMAND, mime: "audio/webm;codecs=opus" });
+    expect(deps.getUserMedia).not.toHaveBeenCalled();
+    rec.begin();
+    expect(deps.getUserMedia).not.toHaveBeenCalled();
+    await rec.start();
+    expect(deps.getUserMedia).toHaveBeenCalledOnce();
+    expect(rec.snapshot()).toMatchObject({ phase: "listening", attested: false });
+    advance(COMMAND_LIMIT_MS - STOP_MARGIN_MS - 1);
+    expect(rec.snapshot().phase).toBe("listening");
+    advance(1);
+    expect(rec.snapshot()).toMatchObject({ phase: "transcribing", autoStopped: true });
+    expect(rec.elapsed()).toBe(COMMAND_LIMIT_MS - STOP_MARGIN_MS);
+    expect(tracksStopped()).toBe(true);
+    const form = fetchMock.mock.calls[0][1]?.body as FormData;
+    expect((form.get("audio") as File).name).toBe("command.webm");
+    expect(TranscribeMetadata.parse(JSON.parse(form.get("metadata") as string))).toMatchObject({ purpose: "command", participantAttestation: false, processing: "local" });
+  });
+
+  it("elapsed never passes 0:30 and the consultation default is unchanged", async () => {
+    const c = setup({ mode: COMMAND });
+    c.rec.begin();
+    await c.rec.start();
+    c.advance(10_000);
+    expect(c.rec.elapsed()).toBe(10_000);
+    const d = setup();
+    d.rec.begin();
+    await d.rec.start();
+    expect(d.deps.getUserMedia).not.toHaveBeenCalled();
+    expect(d.rec.snapshot().phase).toBe("attesting");
+    await d.recording();
+    d.advance(COMMAND_LIMIT_MS);
+    expect(d.rec.snapshot().phase).toBe("listening");
+    expect(LIMIT_MS).toBe(120_000);
+  });
+
+  it("a profile switch stops a command capture and drops its transcript", async () => {
+    const { m, rec, replies, tracksStopped } = setup({ mode: COMMAND });
+    rec.begin();
+    await rec.start();
+    rec.stop();
+    m.switchTo("b");
+    expect(tracksStopped()).toBe(true);
+    replies[0].resolve(Response.json(transcript));
+    await flush();
+    expect(rec.snapshot().result).toBeNull();
+    expect(rec.snapshot().phase).toBe("cancelled");
   });
 });
 

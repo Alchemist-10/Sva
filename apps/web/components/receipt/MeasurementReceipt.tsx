@@ -16,8 +16,9 @@ import {
   type MsForm,
 } from "@/lib/plan/measurement";
 import { candidateRecord, type Method, rebaseEvidence } from "@/lib/plan/medication";
+import { StaleSessionError } from "@/lib/session/session";
 import { speakerLabel } from "../consultation/labels";
-import { useProfiles } from "../ProfileProvider";
+import { useProfiles, useSession } from "../ProfileProvider";
 import { selectionIn } from "./selection";
 
 type Props = { transcript: TranscriptRevision; retained: boolean; lang: string; hidden?: boolean };
@@ -26,7 +27,8 @@ const shown = (p: MeasurementProposal, k: MsField): string | null =>
   k === "frequency" ? p.frequency.value && MS_FREQ[p.frequency.value] : p[k].value;
 
 export function MeasurementReceipt({ transcript, retained, lang, hidden = false }: Props) {
-  const { active, plans } = useProfiles();
+  const { active, plans, session: manager } = useProfiles();
+  const session = useSession();
   const [id] = useState(() => crypto.randomUUID());
   const [form, setForm] = useState<MsForm>(EMPTY_MS);
   const [evidence, setEvidence] = useState<Partial<Record<MsField, Evidence>>>({});
@@ -70,13 +72,16 @@ export function MeasurementReceipt({ transcript, retained, lang, hidden = false 
     if (!proposal || !verification || !plans || !active) return;
     setBusy(true);
     try {
-      const r = await plans.applyMeasurement({
-        activeProfileId: active.id,
-        record: candidateRecord(transcript, proposal, 1, verification),
-        transcript: retained ? null : transcript,
-      });
+      const r = await manager.commit(session, (pid) =>
+        plans.applyMeasurement({
+          activeProfileId: pid,
+          record: candidateRecord(transcript, proposal, 1, verification),
+          transcript: retained ? null : transcript,
+        }),
+      );
       setResult(r.created ? `Measurement task added to ${active.displayName}'s care plan.` : "Already in the care plan. Nothing was added twice.");
     } catch (e) {
+      if (e instanceof StaleSessionError) return;
       setResult(e instanceof ApplyRejected ? explainMeasurement(e.reason) : "Couldn't save. Nothing was added.");
     } finally {
       setBusy(false);

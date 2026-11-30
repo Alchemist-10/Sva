@@ -37,3 +37,5 @@ Windows host with an Intel Core Ultra 5 125H, Docker Engine 29.7.2, Linux amd64 
 These are single-run observations on synthetic audio. They verify the upload and inference paths. The native Windows Next.js build hit the existing `next.config.ts` path issue. The Linux Docker production build passed.
 
 Live microphone capture and release gates T02–T04 remain separate. No fluent human Malayalam or Hindi recording was tested here. Earlier experiments found the base model produced unusable Indic output on several synthetic clips. See [fixture observations](../fixtures/audio/OBSERVATIONS.md) and [ONNX Runtime's telemetry settings](https://github.com/microsoft/onnxruntime/blob/main/docs/Privacy.md).
+
+Malayalam, Hindi and code-mix fixture journey through the packaged API, with the live-run checklist: [indic-journey.md](indic-journey.md) (#32).

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="392" viewBox="0 0 1200 392" role="img" aria-labelledby="title desc">
+  <title id="title">From a conversation to Today</title>
+  <desc id="desc">Four steps. 1: everyone present agrees, then the consultation is recorded or typed. 2: a local speech model writes the transcript, and the user fixes words and marks who the doctor is. 3: the Care Receipt shows each proposed value beside the words it came from, and the user checks every field. 4: Today shows doses, reminders and follow-ups, and Ayu answers questions by voice or text. Records stay in the browser; speech runs on the Docker host; nothing enters the plan without the user's check.</desc>
+
+  <rect width="1200" height="392" rx="24" fill="#F1F3F6"/>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', sans-serif">
+    <text x="64" y="72" font-size="34" font-weight="600" letter-spacing="-0.5" fill="#172B40">From a conversation to Today</text>
+
+    <g id="step-1" transform="translate(64 104)">
+      <rect width="250" height="196" rx="14" fill="#FFFFFF" stroke="#D9E0E8"/>
+      <text x="24" y="44" font-size="20" font-weight="600" fill="#2E4A67">1</text>
+      <text x="24" y="78" font-size="22" font-weight="600" fill="#172B40">Consent, then record</text>
+      <text x="24" y="114" font-size="19" fill="#52667C">Everyone present</text>
+      <text x="24" y="140" font-size="19" fill="#52667C">agrees first. Record up</text>
+      <text x="24" y="166" font-size="19" fill="#52667C">to 2 minutes, or type.</text>
+    </g>
+    <path d="M322 202 h14" stroke="#7D8B99" stroke-width="2"/><path d="M331 196 l6 6 l-6 6" fill="none" stroke="#7D8B99" stroke-width="2"/>
+
+    <g id="step-2" transform="translate(346 104)">
+      <rect width="250" height="196" rx="14" fill="#FFFFFF" stroke="#D9E0E8"/>
+      <text x="24" y="44" font-size="20" font-weight="600" fill="#2E4A67">2</text>
+      <text x="24" y="78" font-size="22" font-weight="600" fill="#172B40">Review transcript</text>
+      <text x="24" y="114" font-size="19" fill="#52667C">Local Whisper writes</text>
+      <text x="24" y="140" font-size="19" fill="#52667C">it. Fix words and mark</text>
+      <text x="24" y="166" font-size="19" fill="#52667C">who is the doctor.</text>
+    </g>
+    <path d="M604 202 h14" stroke="#7D8B99" stroke-width="2"/><path d="M613 196 l6 6 l-6 6" fill="none" stroke="#7D8B99" stroke-width="2"/>
+
+    <g id="step-3" transform="translate(628 104)">
+      <rect width="250" height="196" rx="14" fill="#FFFFFF" stroke="#9A5B16" stroke-width="1.5"/>
+      <text x="24" y="44" font-size="20" font-weight="600" fill="#9A5B16">3</text>
+      <text x="24" y="78" font-size="22" font-weight="600" fill="#172B40">Check the receipt</text>
+      <text x="24" y="114" font-size="19" fill="#52667C">Each value sits beside</text>
+      <text x="24" y="140" font-size="19" fill="#52667C">the words it came from.</text>
+      <text x="24" y="166" font-size="19" fill="#52667C">You tick every field.</text>
+    </g>
+    <path d="M886 202 h14" stroke="#7D8B99" stroke-width="2"/><path d="M895 196 l6 6 l-6 6" fill="none" stroke="#7D8B99" stroke-width="2"/>
+
+    <g id="step-4" transform="translate(910 104)">
+      <rect width="226" height="196" rx="14" fill="#E6EBF1" stroke="#D9E0E8"/>
+      <text x="24" y="44" font-size="20" font-weight="600" fill="#2E4A67">4</text>
+      <text x="24" y="78" font-size="22" font-weight="600" fill="#172B40">Follow on Today</text>
+      <text x="24" y="114" font-size="19" fill="#52667C">Doses, reminders,</text>
+      <text x="24" y="140" font-size="19" fill="#52667C">follow-ups. Ask Ayu</text>
+      <text x="24" y="166" font-size="19" fill="#52667C">aloud or by typing.</text>
+    </g>
+
+    <line x1="64" y1="330" x2="1136" y2="330" stroke="#D9E0E8"/>
+    <text x="64" y="366" font-size="19" fill="#52667C">Records stay in this browser  ·  Speech runs on your Docker host  ·  Nothing enters the plan unchecked</text>
+  </g>
+</svg>

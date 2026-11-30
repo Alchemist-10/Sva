@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="392" viewBox="0 0 1200 392" role="img" aria-labelledby="title desc">
+  <title id="title">How Sva runs</title>
+  <desc id="desc">The browser runs the Sva web app and keeps every record in IndexedDB, separated by profile. It calls same-origin /api routes, which are never cached. On the Docker host, the Next.js web service on port 3000 (bound to localhost) proxies to a FastAPI service with no host port. That API runs faster-whisper base on CPU for speech to text, eSpeak NG for spoken replies, rule-based extraction and bounded intent rules. External providers are off by default and no keys are needed.</desc>
+
+  <rect width="1200" height="392" rx="24" fill="#F1F3F6"/>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', sans-serif">
+    <g id="browser" transform="translate(64 48)">
+      <rect width="340" height="284" rx="16" fill="#FFFFFF" stroke="#D9E0E8"/>
+      <text x="28" y="46" font-size="18" fill="#52667C">Phone or laptop browser</text>
+      <text x="28" y="84" font-size="26" font-weight="600" fill="#172B40">Sva web app</text>
+      <text x="28" y="122" font-size="20" fill="#172B40">Today, Care Receipt, Ayu</text>
+      <line x1="28" y1="146" x2="312" y2="146" stroke="#EEF1F5"/>
+      <text x="28" y="180" font-size="20" fill="#172B40">IndexedDB per profile</text>
+      <text x="28" y="206" font-size="18" fill="#52667C">the only place records live</text>
+      <line x1="28" y1="228" x2="312" y2="228" stroke="#EEF1F5"/>
+      <text x="28" y="260" font-size="18" fill="#52667C">Offline shell via service worker</text>
+    </g>
+
+    <g id="link">
+      <path d="M412 190 h150" stroke="#2E4A67" stroke-width="2"/>
+      <path d="M554 183 l9 7 l-9 7" fill="none" stroke="#2E4A67" stroke-width="2"/>
+      <path d="M420 183 l-9 7 l9 7" fill="none" stroke="#2E4A67" stroke-width="2"/>
+      <text x="487" y="172" font-size="18" text-anchor="middle" fill="#2E4A67">/api/*</text>
+      <text x="487" y="220" font-size="18" text-anchor="middle" fill="#52667C">same origin,</text>
+      <text x="487" y="244" font-size="18" text-anchor="middle" fill="#52667C">never cached</text>
+    </g>
+
+    <g id="host" transform="translate(572 48)">
+      <rect width="564" height="284" rx="16" fill="#E6EBF1" stroke="#D9E0E8"/>
+      <text x="28" y="46" font-size="18" fill="#52667C">Docker host  ·  docker compose up --build</text>
+
+      <rect x="28" y="70" width="190" height="186" rx="12" fill="#FFFFFF" stroke="#D9E0E8"/>
+      <text x="48" y="108" font-size="22" font-weight="600" fill="#172B40">web</text>
+      <text x="48" y="140" font-size="19" fill="#172B40">Next.js</text>
+      <text x="48" y="168" font-size="18" fill="#52667C">127.0.0.1:3000</text>
+      <text x="48" y="196" font-size="18" fill="#52667C">proxy, size limits,</text>
+      <text x="48" y="220" font-size="18" fill="#52667C">no-store</text>
+
+      <path d="M224 163 h30" stroke="#2E4A67" stroke-width="2"/>
+      <path d="M246 156 l9 7 l-9 7" fill="none" stroke="#2E4A67" stroke-width="2"/>
+
+      <rect x="262" y="70" width="274" height="186" rx="12" fill="#FFFFFF" stroke="#D9E0E8"/>
+      <text x="282" y="108" font-size="22" font-weight="600" fill="#172B40">api <tspan font-size="18" font-weight="400" fill="#52667C">FastAPI, no host port</tspan></text>
+      <text x="282" y="142" font-size="19" fill="#172B40">faster-whisper base, CPU</text>
+      <text x="282" y="170" font-size="19" fill="#172B40">eSpeak NG voice</text>
+      <text x="282" y="198" font-size="19" fill="#172B40">rule-based extraction</text>
+      <text x="282" y="226" font-size="19" fill="#172B40">bounded intent rules</text>
+    </g>
+
+    <text x="64" y="370" font-size="18" fill="#52667C">Stateless API: no database, no audio or transcript in logs. External providers are off unless explicitly enabled.</text>
+  </g>
+</svg>

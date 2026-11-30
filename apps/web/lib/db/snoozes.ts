@@ -25,6 +25,7 @@ export type SnoozeRejection =
   | "dose belongs to another profile"
   | "plan is no longer active"
   | "profile does not exist"
+  | "profile is not the active profile"
   | "dose is not in today's schedule"
   | "dose is already reported"
   | "not a snooze choice"

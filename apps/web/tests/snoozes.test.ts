@@ -53,6 +53,7 @@ async function setup(plans: MedicationPlan[]) {
   const f = new IDBFactory();
   const db = await openDb(f);
   await new ProfileRepository(db).seedDemo();
+  await new ProfileRepository(db).setActive(MEERA);
   await new Promise<void>((r) => {
     const t = db.transaction("medicationPlans", "readwrite");
     for (const p of plans) t.objectStore("medicationPlans").add(p);

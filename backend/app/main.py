@@ -16,9 +16,11 @@ from starlette.requests import ClientDisconnect
 from sva_contracts import Capabilities, ErrorEnvelope, Health, Limits, SpeechCapability
 
 from . import config
+from .extract import add_extract_route
 from .providers.espeak import LocalEspeak, SpeakFailure
 from .providers.registry import Provider, resolve, status
 from .providers.whisper import LocalWhisper, SpeechFailure, busy, timed_out
+from .intent import IntentFailure, read_intent_request, respond
 from .speak import read_speak_request
 from .transcribe import MAX_COMMAND_SECONDS, MAX_CONSULTATION_SECONDS, MAX_UPLOAD_BYTES, REQUEST_TIMEOUT_SECONDS, read_upload
 
@@ -133,6 +135,15 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
             return error(f.code, str(f), f.status, f.retryable)
         return Response(wav, media_type="audio/wav", headers=NO_STORE)
 
+    @app.post("/v1/intent")
+    async def intent(request: Request) -> JSONResponse:
+        try:
+            req = await read_intent_request(request)
+        except IntentFailure as f:
+            return error(f.code, str(f), f.status, f.retryable)
+        return JSONResponse(respond(req).model_dump(), headers=NO_STORE)
+
+    add_extract_route(app, extraction, error)
     return app
 
 

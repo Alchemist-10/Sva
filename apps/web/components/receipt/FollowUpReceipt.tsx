@@ -17,8 +17,9 @@ import {
   relativeOf,
 } from "@/lib/plan/followup";
 import { candidateRecord, type Method, rebaseEvidence } from "@/lib/plan/medication";
+import { StaleSessionError } from "@/lib/session/session";
 import { speakerLabel } from "../consultation/labels";
-import { useProfiles } from "../ProfileProvider";
+import { useProfiles, useSession } from "../ProfileProvider";
 import { selectionIn } from "./selection";
 
 type Props = { transcript: TranscriptRevision; retained: boolean; consultationAt: string; lang: string; hidden?: boolean };
@@ -29,7 +30,8 @@ function shown(p: FollowUpProposal, k: FuField): string | null {
 }
 
 export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hidden = false }: Props) {
-  const { active, plans } = useProfiles();
+  const { active, plans, session: manager } = useProfiles();
+  const session = useSession();
   const tz = active?.timezone ?? "Asia/Kolkata";
   const [id] = useState(() => crypto.randomUUID());
   const [form, setForm] = useState<FuForm>(() => emptyFuForm(localDateIn(consultationAt, tz)));
@@ -75,19 +77,22 @@ export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hi
     if (!proposal || !verification || !plans || !active) return;
     setBusy(true);
     try {
-      const r = await plans.applyFollowUp({
-        activeProfileId: active.id,
-        record: candidateRecord(transcript, proposal, 1, verification),
-        transcript: retained ? null : transcript,
-        relative: rel ? { ...rel, consultationDate: form.consultationDate } : null,
-        consultationAt: retained ? null : consultationAt,
-      });
+      const r = await manager.commit(session, (pid) =>
+        plans.applyFollowUp({
+          activeProfileId: pid,
+          record: candidateRecord(transcript, proposal, 1, verification),
+          transcript: retained ? null : transcript,
+          relative: rel ? { ...rel, consultationDate: form.consultationDate } : null,
+          consultationAt: retained ? null : consultationAt,
+        }),
+      );
       setResult(
         r.created
           ? `Follow-up reminder saved for ${active.displayName}: ${fmtDateLong(r.followUp.localDate)}. Not a booking.`
           : "Already saved. Nothing was added twice.",
       );
     } catch (e) {
+      if (e instanceof StaleSessionError) return;
       setResult(e instanceof ApplyRejected ? explainFollowUp(e.reason) : "Couldn't save. Nothing was added.");
     } finally {
       setBusy(false);

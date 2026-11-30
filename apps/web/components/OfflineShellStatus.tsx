@@ -30,7 +30,7 @@ export function OfflineShellStatus() {
   }, []);
 
   if (status === "offline") {
-    return <p role="status" className="hint">You are offline. Reconnect to the local host to use voice.</p>;
+    return <p role="status" className="hint">This browser reports no network connection. Saved records stay on this device; the voice status says whether the Sva server is still reachable.</p>;
   }
   if (process.env.NODE_ENV === "production" && (status === "unsupported" || registrationFailed)) {
     return <p role="status" className="hint">This browser could not prepare the offline page.</p>;

@@ -103,7 +103,7 @@ describe("SpeechPlayer", () => {
     resolve(wavResponse());
     await pending;
     expect(t.audios).toHaveLength(0);
-    expect(t.states.map((s) => s[0])).toEqual(["loading"]);
+    expect(t.states.map((s) => s[0])).toEqual(["loading", "idle"]);
   });
 
   it("a newer request supersedes an older one", async () => {

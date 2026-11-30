@@ -74,9 +74,26 @@ export class SessionManager {
     if (!this.isCurrent(s)) throw new StaleSessionError(reasonOf(s.signal));
     return value;
   }
+
+  // Runs a confirmed write (report, snooze, measurement, symptom, receipt apply)
+  // for the profile `s` was prepared under, only while `s` is still current, and
+  // drops its result if the session changed meanwhile. The repository re-checks
+  // that this profile is still the active one, so a stale preview can only fail;
+  // it never writes for the profile that is active now. A failure that settles
+  // after a switch is reported as stale too, so its message is not shown for
+  // the new profile.
+  async commit<T>(s: Session, write: (profileId: string) => Promise<T>): Promise<T> {
+    if (s.profileId === null || !this.isCurrent(s)) throw new StaleSessionError(reasonOf(s.signal));
+    try {
+      return await this.guard(s, write(s.profileId));
+    } catch (e) {
+      if (!this.isCurrent(s)) throw new StaleSessionError(reasonOf(s.signal));
+      throw e;
+    }
+  }
 }
 
-function reasonOf(signal: AbortSignal): InvalidationReason | "unknown" {
+export function reasonOf(signal: AbortSignal): InvalidationReason | "unknown" {
   const r: unknown = signal.reason;
   return r === "profile_switch" || r === "profile_cleared" || r === "cancel" ? r : "unknown";
 }

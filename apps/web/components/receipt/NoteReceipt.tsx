@@ -5,8 +5,9 @@ import { useEffect, useState } from "react";
 import { type NoteRecord, NoteRejected } from "@/lib/db/notes";
 import { rebaseEvidence } from "@/lib/plan/medication";
 import { buildNote, explainNote, NOTE_KINDS, type NoteKind, noteBlockers, noteRecord } from "@/lib/plan/note";
+import { StaleSessionError } from "@/lib/session/session";
 import { speakerLabel } from "../consultation/labels";
-import { useProfiles } from "../ProfileProvider";
+import { useProfiles, useSession } from "../ProfileProvider";
 import { selectionIn } from "./selection";
 
 type Props = { transcript: TranscriptRevision; retained: boolean; lang: string; hidden?: boolean; onKept?: () => void };
@@ -14,7 +15,8 @@ type Props = { transcript: TranscriptRevision; retained: boolean; lang: string; 
 const SAFE = "Notes never change the care plan. They don't schedule a medicine, set a reminder or record a dose.";
 
 export function NoteReceipt({ transcript, retained, lang, hidden = false, onKept }: Props) {
-  const { active, notes } = useProfiles();
+  const { active, notes, session: manager } = useProfiles();
+  const session = useSession();
   const [id, setId] = useState(() => crypto.randomUUID());
   const [kind, setKind] = useState<NoteKind | "">("");
   const [evidence, setEvidence] = useState<Evidence | null>(null);
@@ -40,13 +42,14 @@ export function NoteReceipt({ transcript, retained, lang, hidden = false, onKept
     if (!proposal || !notes || !active) return;
     setBusy(true);
     try {
-      const r = await notes.keep({ activeProfileId: active.id, record: noteRecord(transcript, proposal), transcript: retained ? null : transcript });
+      const r = await manager.commit(session, (pid) => notes.keep({ activeProfileId: pid, record: noteRecord(transcript, proposal), transcript: retained ? null : transcript }));
       setResult(r.created ? "Note kept for review. Nothing was added to the care plan." : "This note was already kept. Nothing was saved twice.");
       setId(crypto.randomUUID());
       setEvidence(null);
       setKind("");
       onKept?.();
     } catch (e) {
+      if (e instanceof StaleSessionError) return;
       setResult(e instanceof NoteRejected ? explainNote(e.reason) : "Couldn't save. Nothing was kept.");
     } finally {
       setBusy(false);

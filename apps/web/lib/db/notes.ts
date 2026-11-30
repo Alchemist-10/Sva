@@ -1,7 +1,7 @@
 import { CandidateRecord, ConsultationReview, type TranscriptRevision } from "@sva/contracts";
 import { ConsultationDraft, StoredRevision } from "@/lib/consultation/model";
 import { PATIENT_LABEL_NEEDED } from "@/lib/plan/note";
-import { Profile } from "./profiles";
+import { isActive, Profile } from "./profiles";
 import { request, transact } from "./idb";
 
 export class NoteRejected extends Error {
@@ -41,7 +41,7 @@ export class NoteRepository {
   // Validates and writes one note in ONE transaction. Keeping the same note again
   // returns the stored row and writes nothing.
   async keep({ activeProfileId, record, transcript }: KeepInput): Promise<{ note: NoteRecord; created: boolean }> {
-    const stores = ["profiles", "consultations", "transcriptRevisions", "candidates"] as const;
+    const stores = ["profiles", "meta", "consultations", "transcriptRevisions", "candidates"] as const;
     return transact(this.db, [...stores], "readwrite", async (t) => {
       const rec = CandidateRecord.safeParse(record);
       if (!rec.success) throw new NoteRejected(rec.error.issues[0]?.message ?? "invalid note");
@@ -50,6 +50,7 @@ export class NoteRepository {
       if (r.profileId !== activeProfileId) throw new NoteRejected("note belongs to another profile");
       const profile = Profile.safeParse(await request(t.objectStore("profiles").get(r.profileId)));
       if (!profile.success) throw new NoteRejected("profile does not exist");
+      if (!(await isActive(t, r.profileId))) throw new NoteRejected("profile is not the active profile");
 
       const existing = CandidateRecord.safeParse(await request(t.objectStore("candidates").get(r.proposal.id)));
       if (existing.success) {

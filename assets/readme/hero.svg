@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="504" viewBox="0 0 1200 504" role="img" aria-labelledby="title desc">
+  <title id="title">Sva: your health, in your words</title>
+  <desc id="desc">Illustration of Sva's Care Receipt. A doctor's spoken line, "Start ramipril 2.5 mg tablets. Take one tablet before breakfast every day", becomes proposed fields (medicine, strength, dose, frequency, timing), each shown beside the exact words it came from. The start date was not said and stays empty. After the patient checks every field, the medicine appears on Today.</desc>
+
+  <rect width="1200" height="504" rx="24" fill="#F1F3F6"/>
+
+  <g id="title-block" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Noto Sans Malayalam', 'Noto Sans Devanagari', sans-serif">
+    <text x="64" y="96" font-size="20" fill="#52667C">Voice-first care notebook · Kerala, India</text>
+    <text x="60" y="196" font-size="104" font-weight="650" letter-spacing="-3" fill="#172B40">sva<tspan fill="#2E4A67" dx="2">.</tspan></text>
+    <text x="64" y="256" font-size="36" font-weight="600" letter-spacing="-0.6" fill="#172B40">Your health, in your words.</text>
+    <text x="64" y="304" font-size="22" fill="#52667C">Turn a doctor's spoken instructions into a</text>
+    <text x="64" y="334" font-size="22" fill="#52667C">care plan you check line by line, then follow.</text>
+    <line x1="64" y1="374" x2="560" y2="374" stroke="#D9E0E8" stroke-width="1"/>
+    <text x="64" y="408" font-size="19" fill="#52667C">Speech runs on your own Docker host · no keys</text>
+    <text x="64" y="442" font-size="20" fill="#172B40">English · മലയാളം · हिन्दी</text>
+  </g>
+
+  <g id="care-receipt" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', sans-serif">
+    <rect x="640" y="36" width="512" height="384" rx="16" fill="#FFFFFF" stroke="#D9E0E8"/>
+    <text x="668" y="74" font-size="18" fill="#52667C">Consultation transcript · Doctor</text>
+    <text x="668" y="106" font-size="21" fill="#172B40">“Start ramipril 2.5 mg tablets. Take one</text>
+    <text x="668" y="134" font-size="21" fill="#172B40">tablet before breakfast every day.”</text>
+    <line x1="668" y1="156" x2="1124" y2="156" stroke="#D9E0E8"/>
+    <text x="668" y="186" font-size="18" fill="#9A5B16">Care Receipt · proposed, not verified yet</text>
+
+    <g font-size="19">
+      <text x="668" y="222" fill="#52667C">Medicine</text>
+      <text x="776" y="222" font-weight="600" fill="#172B40">ramipril</text>
+      <text x="1124" y="222" text-anchor="end" fill="#2E4A67">“ramipril”</text>
+      <line x1="668" y1="234" x2="1124" y2="234" stroke="#EEF1F5"/>
+
+      <text x="668" y="258" fill="#52667C">Strength</text>
+      <text x="776" y="258" font-weight="600" fill="#172B40">2.5 mg</text>
+      <text x="1124" y="258" text-anchor="end" fill="#2E4A67">“2.5 mg”</text>
+      <line x1="668" y1="270" x2="1124" y2="270" stroke="#EEF1F5"/>
+
+      <text x="668" y="294" fill="#52667C">Dose</text>
+      <text x="776" y="294" font-weight="600" fill="#172B40">1 tablet</text>
+      <text x="1124" y="294" text-anchor="end" fill="#2E4A67">“one tablet”</text>
+      <line x1="668" y1="306" x2="1124" y2="306" stroke="#EEF1F5"/>
+
+      <text x="668" y="330" fill="#52667C">How often</text>
+      <text x="776" y="330" font-weight="600" fill="#172B40">Daily</text>
+      <text x="1124" y="330" text-anchor="end" fill="#2E4A67">“every day”</text>
+      <line x1="668" y1="342" x2="1124" y2="342" stroke="#EEF1F5"/>
+
+      <text x="668" y="366" fill="#52667C">Timing</text>
+      <text x="776" y="366" font-weight="600" fill="#172B40">Before breakfast</text>
+      <text x="1124" y="366" text-anchor="end" fill="#2E4A67">“before breakfast”</text>
+
+      <rect x="656" y="376" width="480" height="26" rx="6" fill="#FBF1E3"/>
+      <text x="668" y="395" fill="#52667C">Start date</text>
+      <text x="776" y="395" font-weight="600" fill="#9A5B16">Not said</text>
+      <text x="1124" y="395" text-anchor="end" fill="#9A5B16">left empty, not guessed</text>
+    </g>
+
+    <path d="M896 424 v22" stroke="#2E4A67" stroke-width="2"/>
+    <path d="M889 440 l7 8 l7 -8" fill="none" stroke="#2E4A67" stroke-width="2"/>
+    <rect x="640" y="454" width="512" height="40" rx="10" fill="#E6EBF1"/>
+    <text x="668" y="481" font-size="19" fill="#172B40"><tspan font-weight="600">Today</tspan>  ramipril 2.5 mg · 1 tablet · before breakfast</text>
+  </g>
+</svg>

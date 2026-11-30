@@ -6,7 +6,7 @@ import { FU_FIELDS, type Relative, resolveRelative } from "@/lib/plan/followup";
 import { MS_FIELDS, WEEKLY_PENDING } from "@/lib/plan/measurement";
 import { MED_FIELDS } from "@/lib/plan/medication";
 import { occurrenceId, slotsFor, todaysOccurrences } from "@/lib/plan/occurrences";
-import { Profile } from "./profiles";
+import { isActive, Profile } from "./profiles";
 import { request, transact } from "./idb";
 import { StoredSnooze } from "./snoozes";
 
@@ -185,6 +185,7 @@ export class PlanRepository {
     if (r.profileId !== activeProfileId) throw new ApplyRejected("candidate belongs to another profile");
     const profile = Profile.safeParse(await request(t.objectStore("profiles").get(r.profileId)));
     if (!profile.success) throw new ApplyRejected("profile does not exist");
+    if (!(await isActive(t, r.profileId))) throw new ApplyRejected("profile is not the active profile");
 
     const id = planIdFor(r.proposal.id, r.version);
     const existing = await request(t.objectStore(target).get(id));
@@ -228,7 +229,7 @@ export class PlanRepository {
   // Repeating the same confirmation returns the existing plan and writes nothing.
   async applyMedication(input: ApplyInput): Promise<{ plan: MedicationPlan; created: boolean }> {
     const ts = this.now().toISOString();
-    const stores = ["profiles", "consultations", "transcriptRevisions", "candidates", "medicationPlans"] as const;
+    const stores = ["profiles", "meta", "consultations", "transcriptRevisions", "candidates", "medicationPlans"] as const;
     return transact(this.db, [...stores], "readwrite", async (t) => {
       const c = await this.check(t, input, "medication", "medicationPlans");
       if ("existing" in c) return { plan: MedicationPlan.parse(c.existing), created: false };
@@ -247,7 +248,7 @@ export class PlanRepository {
   async correctMedication(input: ApplyInput): Promise<{ plan: MedicationPlan; replaced: MedicationPlan | null; created: boolean }> {
     if (!(input.record.version > 1)) throw new ApplyRejected("candidate version is stale");
     const ts = this.now().toISOString();
-    const stores = ["profiles", "consultations", "transcriptRevisions", "candidates", "medicationPlans", "doseReports", "reminderPrefs", "snoozes"] as const;
+    const stores = ["profiles", "meta", "consultations", "transcriptRevisions", "candidates", "medicationPlans", "doseReports", "reminderPrefs", "snoozes"] as const;
     return transact(this.db, [...stores], "readwrite", async (t) => {
       const c = await this.check(t, input, "medication", "medicationPlans", true);
       if ("existing" in c) return { plan: MedicationPlan.parse(c.existing), replaced: null, created: false };
@@ -301,7 +302,7 @@ export class PlanRepository {
   // created in the profile's time zone.
   async applyFollowUp(input: FollowUpInput): Promise<{ followUp: FollowUp; created: boolean }> {
     const ts = this.now().toISOString();
-    const stores = ["profiles", "consultations", "transcriptRevisions", "candidates", "followUps"] as const;
+    const stores = ["profiles", "meta", "consultations", "transcriptRevisions", "candidates", "followUps"] as const;
     return transact(this.db, [...stores], "readwrite", async (t) => {
       const c = await this.check(t, input, "follow_up", "followUps");
       if ("existing" in c) return { followUp: FollowUp.parse(c.existing), created: false };
@@ -341,7 +342,7 @@ export class PlanRepository {
   // Same rules as applyMedication; weekly stays pending (no weekday field).
   async applyMeasurement(input: ApplyInput): Promise<{ task: MeasurementTask; created: boolean }> {
     const ts = this.now().toISOString();
-    const stores = ["profiles", "consultations", "transcriptRevisions", "candidates", "measurementTasks"] as const;
+    const stores = ["profiles", "meta", "consultations", "transcriptRevisions", "candidates", "measurementTasks"] as const;
     return transact(this.db, [...stores], "readwrite", async (t) => {
       const c = await this.check(t, input, "measurement_task", "measurementTasks");
       if ("existing" in c) return { task: MeasurementTask.parse(c.existing), created: false };

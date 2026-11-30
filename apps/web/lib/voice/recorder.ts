@@ -14,6 +14,11 @@ export const LIMIT_MS = 120_000;
 // The API rejects decoded audio over 120 s; stopping slightly early keeps encoder padding inside the limit.
 export const STOP_MARGIN_MS = 500;
 export const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
+// A spoken Ayu command (#19) uses the same capture with a 30 s limit and no participant attestation.
+export const COMMAND_LIMIT_MS = 30_000;
+export type Mode = { readonly purpose: "consultation" | "command"; readonly limitMs: number; readonly attest: boolean };
+export const CONSULTATION: Mode = { purpose: "consultation", limitMs: LIMIT_MS, attest: true };
+export const COMMAND: Mode = { purpose: "command", limitMs: COMMAND_LIMIT_MS, attest: false };
 const TIMESLICE_MS = 1000;
 const PREFERRED_TYPES = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"];
 const EXTENSIONS: Record<string, string> = { "audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/wav": "wav" };
@@ -120,6 +125,7 @@ export class ConsultationRecorder {
     private readonly isCurrent: (s: Session) => boolean,
     private readonly locale: LocaleCode,
     private readonly deps: Deps,
+    private readonly mode: Mode = CONSULTATION,
   ) {
     session.signal.addEventListener("abort", () => this.cancel(), { once: true });
   }
@@ -135,7 +141,7 @@ export class ConsultationRecorder {
 
   elapsed(): number {
     const s = this.snap;
-    return Math.min(LIMIT_MS, s.elapsedMs + (s.since === null ? 0 : this.deps.now() - s.since));
+    return Math.min(this.mode.limitMs, s.elapsedMs + (s.since === null ? 0 : this.deps.now() - s.since));
   }
 
   private set(patch: Partial<Snapshot>): void {
@@ -164,7 +170,7 @@ export class ConsultationRecorder {
   }
 
   async start(): Promise<void> {
-    if (this.snap.phase !== "attesting" || !this.snap.attested || !this.live()) return;
+    if (this.snap.phase !== "attesting" || (this.mode.attest && !this.snap.attested) || !this.live()) return;
     this.set({ phase: "requesting" });
     let stream: MediaStream;
     try {
@@ -194,7 +200,7 @@ export class ConsultationRecorder {
   }
 
   private arm(): void {
-    const left = Math.max(0, LIMIT_MS - STOP_MARGIN_MS - this.snap.elapsedMs);
+    const left = Math.max(0, this.mode.limitMs - STOP_MARGIN_MS - this.snap.elapsedMs);
     this.disarm = this.deps.setTimer(() => this.stop(true), left);
   }
 
@@ -258,11 +264,11 @@ export class ConsultationRecorder {
     const applies = () => this.ctl === ctl && !ctl.signal.aborted && this.live() && this.snap.phase === "transcribing";
     const form = new FormData();
     const essence = clip.type.split(";")[0].trim().toLowerCase();
-    form.set("audio", clip, `consultation.${EXTENSIONS[essence] ?? "audio"}`);
+    form.set("audio", clip, `${this.mode.purpose}.${EXTENSIONS[essence] ?? "audio"}`);
     form.set(
       "metadata",
       JSON.stringify({
-        purpose: "consultation",
+        purpose: this.mode.purpose,
         sessionId: this.deps.uuid(),
         localeHint: this.locale,
         processing: "local",
