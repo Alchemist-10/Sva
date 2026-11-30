@@ -28,7 +28,7 @@ async def _bounded_body(request: Request) -> AsyncIterator[bytes]:
         yield chunk
 
 
-async def read_upload(request: Request) -> tuple[TranscribeMetadata, str, bytes]:
+async def read_upload(request: Request, cloud_available: bool = False) -> tuple[TranscribeMetadata, str, bytes]:
     content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
     if content_type != "multipart/form-data":
         raise SpeechFailure("UNSUPPORTED_MEDIA", "Send a multipart audio clip with consent metadata.", 415)
@@ -59,7 +59,7 @@ async def read_upload(request: Request) -> tuple[TranscribeMetadata, str, bytes]
             metadata = TranscribeMetadata.model_validate(data)
         except ValidationError as exc:
             raise SpeechFailure("INVALID_INPUT", "The transcription metadata is invalid.", 400) from exc
-        if metadata.processing != "local":
+        if metadata.processing == "cloud" and not cloud_available:
             raise SpeechFailure("PROVIDER_UNAVAILABLE", "External voice processing is unavailable.", 503)
 
         media_type = (clip.content_type or "").split(";", 1)[0].strip().lower()

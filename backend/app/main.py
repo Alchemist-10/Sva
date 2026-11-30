@@ -19,6 +19,7 @@ from . import config
 from .extract import add_extract_route
 from .providers.espeak import LocalEspeak, SpeakFailure
 from .providers.registry import Provider, resolve, status
+from .providers.sarvam import SarvamSTT
 from .providers.whisper import LocalWhisper, SpeechFailure, busy, timed_out
 from .intent import IntentFailure, read_intent_request, respond
 from .speak import read_speak_request
@@ -51,7 +52,7 @@ def build_capabilities(health: Health, s: config.Settings) -> Capabilities:
         tts=SpeechCapability(status=tts, locales=LOCALES if tts.state == "ready" else []),
         extraction=ext,
         fixturesAvailable=False,
-        externalProvidersAllowed=s.allow_external,
+        externalProvidersAllowed=s.cloud_stt_available,
         limits=LIMITS,
     )
 
@@ -62,6 +63,7 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
     tts = resolve("tts", s)
     extraction = resolve("extraction", s)
     upload_slot = asyncio.Lock()
+    cloud_stt = SarvamSTT(s.sarvam_api_key) if s.cloud_stt_available else None
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -107,11 +109,14 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
             if upload_slot.locked() or (isinstance(stt, LocalWhisper) and stt.is_busy()):
                 raise busy()
             async with upload_slot, asyncio.timeout(REQUEST_TIMEOUT_SECONDS):
-                metadata, media_type, audio = await read_upload(request)
-                if not isinstance(stt, LocalWhisper):
-                    raise SpeechFailure("MODEL_UNAVAILABLE", "The local speech model is unavailable.", 503, True)
+                metadata, media_type, audio = await read_upload(request, cloud_stt is not None)
                 max_seconds = MAX_COMMAND_SECONDS if metadata.purpose == "command" else MAX_CONSULTATION_SECONDS
-                result = await stt.transcribe(audio, media_type, max_seconds, metadata.localeHint, deadline)
+                if cloud_stt is not None and metadata.processing == "cloud":
+                    result = await cloud_stt.transcribe(audio, media_type, max_seconds, metadata.localeHint, deadline)
+                else:
+                    if not isinstance(stt, LocalWhisper):
+                        raise SpeechFailure("MODEL_UNAVAILABLE", "The local speech model is unavailable.", 503, True)
+                    result = await stt.transcribe(audio, media_type, max_seconds, metadata.localeHint, deadline)
         except TimeoutError:
             failure = timed_out()
             return error(failure.code, str(failure), failure.status, failure.retryable)

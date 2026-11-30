@@ -45,3 +45,9 @@ hf spaces wait <user>/sva --timeout 20m
 - The next.config security headers do not apply to a static export; `app.py` sets `nosniff` and `no-referrer`. `Permissions-Policy` is not set, so the microphone also works inside the huggingface.co iframe.
 - GitHub scheduled runs can be delayed. Hugging Face may still restart or pause a Space; this is not an uptime guarantee.
 - Delete the Space and token after the event.
+
+## Opt-in cloud speech (Sarvam)
+
+Off by default. To enable, add `SARVAM_API_KEY` as a Space secret (Settings, Variables and secrets). The app turns on external providers only when that secret is set; it never ships a key.
+
+Audio then leaves the Space for Sarvam only when the user turns on the separate external-processing toggle for that recording. Without the toggle, or without the secret, speech stays on the Space CPU (Whisper). Model: `saaras:v4`, mode `transcribe`. Clips are sent in 29 s chunks.
