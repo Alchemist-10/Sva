@@ -210,11 +210,13 @@ Readback WAVs are 28 to 31 s of audio for 285 to 313 characters. The 60 s consul
 
 Use `docker compose up --build` and the web app at `http://localhost:3000` on a real microphone. Record date, device, browser and mic for each item. Judge each output **correct**, **understandable** or **wrong**, with a note.
 
+First partial run on 30 Nov 2026: Malayalam voice input only (see the first item). The rest of this checklist is still open.
+
 Run details: date ______ · laptop/phone ______ · browser ______ · mic ______ · speaker(s) ______
 
 ### Malayalam
 
-- [ ] Consent screen, then record the Malayalam consultation (`ml-consult-01` script, read naturally) on the real mic. Transcript: ______. Judgement: ______
+- [x] Consent screen, then record the Malayalam consultation (`ml-consult-01` script, read naturally) on the real mic. Transcript: Tamil script, not Malayalam (30 Nov 2026, `docker compose up --build` on main 76cc1af, Linux laptop, Chrome, one human speaker; exact text not kept). Judgement: wrong. This confirms the fixture finding on a human voice.
 - [ ] Review the evidence: each proposed field points to the right words. Fields shown: ______. Judgement: ______
 - [ ] Play the Malayalam readback and listen. Judgement: ______
 - [ ] Ask Ayu `എന്റെ അടുത്ത അപ്പോയിന്റ്മെന്റ് എന്നാണ്?` and listen to the reply. Intent: ______. Judgement: ______
