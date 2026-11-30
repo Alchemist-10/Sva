@@ -1,0 +1,1119 @@
+{
+ "stamp": "20261130T160331Z",
+ "seed": 32,
+ "repeats": 3,
+ "hardware": {
+  "cpu": "13th Gen Intel(R) Core(TM) i7-1355U",
+  "logicalCores": 12,
+  "ramGiB": 15.3,
+  "os": "Ubuntu 24.04.5 LTS",
+  "kernel": "6.8.0-151-generic",
+  "python": "3.12.13",
+  "fasterWhisper": "1.2.1",
+  "ctranslate2": "4.9.1",
+  "gpu": "none used (device=cpu)"
+ },
+ "loadParams": {
+  "cpu_threads": 4
+ },
+ "decodeParams": {
+  "task": "transcribe",
+  "vad_filter": true,
+  "beam_size": 1,
+  "condition_on_previous_text": false
+ },
+ "temp0Params": {
+  "task": "transcribe",
+  "vad_filter": true,
+  "beam_size": 1,
+  "condition_on_previous_text": false,
+  "temperature": 0.0
+ },
+ "humanDir": "bench/human",
+ "humanClips": 5,
+ "models": [
+  {
+   "label": "indicconformer-ml",
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-ml-onnx",
+   "revision": "e3c79c0a33835432119fd27bf7d53a40138a6401",
+   "license": "MIT (model card)",
+   "dir": "indicconformer-ml",
+   "langs": [
+    "ml-IN"
+   ],
+   "converted": false,
+   "noEnglish": true,
+   "loadSeconds": 1.21,
+   "rssBeforeLoadMiB": 65.5,
+   "rssAfterLoadMiB": 345.1,
+   "peakRssMiB": 523.0,
+   "diskMiB": 131.3,
+   "rows": [
+    {
+     "id": "ml-consult-01",
+     "group": "ml",
+     "voice": "espeak",
+     "locale": "ml-IN",
+     "source": "fixture",
+     "ref": "മെറ്റ്ഫോർമിൻ 500 മില്ലിഗ്രാം ഗുളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിനു ശേഷം ഒന്ന് കഴിക്കണം. രണ്ടാഴ്ച കഴിഞ്ഞ് വീണ്ടും വരണം.",
+     "audioSeconds": 9.044,
+     "production": {
+      "cer": 0.9009,
+      "wer": 1.0,
+      "cerMean": 0.9009,
+      "script": "malayalam",
+      "wantScript": "malayalam",
+      "scriptOk": 3,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 0.992,
+      "maxS": 4.39,
+      "rtfMedian": 0.11
+     },
+     "temp0": {
+      "cer": 0.9009,
+      "wer": 1.0,
+      "cerMean": 0.9009,
+      "script": "malayalam",
+      "wantScript": "malayalam",
+      "scriptOk": 1,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 0.895,
+      "maxS": 0.895,
+      "rtfMedian": 0.099
+     },
+     "texts": {
+      "production": [
+       "മ വീണ്ടുംണം",
+       "മ വീണ്ടുംണം",
+       "മ വീണ്ടുംണം"
+      ],
+      "temp0": [
+       "മ വീണ്ടുംണം"
+      ]
+     },
+     "seconds": {
+      "production": [
+       4.39,
+       0.992,
+       0.883
+      ],
+      "temp0": [
+       0.895
+      ]
+     }
+    },
+    {
+     "id": "ml-consult-01.mms",
+     "group": "ml",
+     "voice": "mms",
+     "locale": "ml-IN",
+     "source": "fixture",
+     "ref": "മെറ്റ്ഫോർമിൻ അഞ്ഞൂറ് മില്ലിഗ്രാം ഗുളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിനു ശേഷം ഒന്ന് കഴിക്കണം രണ്ടാഴ്ച കഴിഞ്ഞ് വീണ്ടും വരണം",
+     "audioSeconds": 9.056,
+     "production": {
+      "cer": 0.1043,
+      "wer": 0.5714,
+      "cerMean": 0.1043,
+      "script": "malayalam",
+      "wantScript": "malayalam",
+      "scriptOk": 3,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 0.931,
+      "maxS": 1.237,
+      "rtfMedian": 0.103
+     },
+     "temp0": {
+      "cer": 0.1043,
+      "wer": 0.5714,
+      "cerMean": 0.1043,
+      "script": "malayalam",
+      "wantScript": "malayalam",
+      "scriptOk": 1,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 1.026,
+      "maxS": 1.026,
+      "rtfMedian": 0.113
+     },
+     "texts": {
+      "production": [
+       "മെറ്റ് പോറമിൻ അഞ്ഞൂർ മെില്ലിഗ്രാം ഒളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിന് ശേഷമൊന്ന് കഴിക്കണം രണ്ടാഴ്ച കഴിഞ്ഞ് വീണ്ടും വരണം",
+       "മെറ്റ് പോറമിൻ അഞ്ഞൂർ മെില്ലിഗ്രാം ഒളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിന് ശേഷമൊന്ന് കഴിക്കണം രണ്ടാഴ്ച കഴിഞ്ഞ് വീണ്ടും വരണം",
+       "മെറ്റ് പോറമിൻ അഞ്ഞൂർ മെില്ലിഗ്രാം ഒളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിന് ശേഷമൊന്ന് കഴിക്കണം രണ്ടാഴ്ച കഴിഞ്ഞ് വീണ്ടും വരണം"
+      ],
+      "temp0": [
+       "മെറ്റ് പോറമിൻ അഞ്ഞൂർ മെില്ലിഗ്രാം ഒളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിന് ശേഷമൊന്ന് കഴിക്കണം രണ്ടാഴ്ച കഴിഞ്ഞ് വീണ്ടും വരണം"
+      ]
+     },
+     "seconds": {
+      "production": [
+       0.899,
+       0.931,
+       1.237
+      ],
+      "temp0": [
+       1.026
+      ]
+     }
+    },
+    {
+     "id": "ml-intent-appointment",
+     "group": "ml",
+     "voice": "espeak",
+     "locale": "ml-IN",
+     "source": "fixture",
+     "ref": "എന്റെ അടുത്ത അപ്പോയിന്റ്മെന്റ് എന്നാണ്?",
+     "audioSeconds": 2.668,
+     "production": {
+      "cer": 1.0,
+      "wer": 1.0,
+      "cerMean": 1.0,
+      "script": null,
+      "wantScript": "malayalam",
+      "scriptOk": 0,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 0.363,
+      "maxS": 0.431,
+      "rtfMedian": 0.136
+     },
+     "temp0": {
+      "cer": 1.0,
+      "wer": 1.0,
+      "cerMean": 1.0,
+      "script": null,
+      "wantScript": "malayalam",
+      "scriptOk": 0,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 0.334,
+      "maxS": 0.334,
+      "rtfMedian": 0.125
+     },
+     "texts": {
+      "production": [
+       "",
+       "",
+       ""
+      ],
+      "temp0": [
+       ""
+      ]
+     },
+     "seconds": {
+      "production": [
+       0.431,
+       0.354,
+       0.363
+      ],
+      "temp0": [
+       0.334
+      ]
+     }
+    },
+    {
+     "id": "ml-intent-appointment.mms",
+     "group": "ml",
+     "voice": "mms",
+     "locale": "ml-IN",
+     "source": "fixture",
+     "ref": "എന്റെ അടുത്ത അപ്പോയിന്റ്മെന്റ് എന്നാണ്?",
+     "audioSeconds": 2.08,
+     "production": {
+      "cer": 0.2105,
+      "wer": 0.5,
+      "cerMean": 0.2105,
+      "script": "malayalam",
+      "wantScript": "malayalam",
+      "scriptOk": 3,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 0.297,
+      "maxS": 0.315,
+      "rtfMedian": 0.143
+     },
+     "temp0": {
+      "cer": 0.2105,
+      "wer": 0.5,
+      "cerMean": 0.2105,
+      "script": "malayalam",
+      "wantScript": "malayalam",
+      "scriptOk": 1,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 0.29,
+      "maxS": 0.29,
+      "rtfMedian": 0.14
+     },
+     "texts": {
+      "production": [
+       "അടുത്ത അപ്പോയിന്റ്മെന്റ് എ എന്നാണ്",
+       "അടുത്ത അപ്പോയിന്റ്മെന്റ് എ എന്നാണ്",
+       "അടുത്ത അപ്പോയിന്റ്മെന്റ് എ എന്നാണ്"
+      ],
+      "temp0": [
+       "അടുത്ത അപ്പോയിന്റ്മെന്റ് എ എന്നാണ്"
+      ]
+     },
+     "seconds": {
+      "production": [
+       0.315,
+       0.297,
+       0.28
+      ],
+      "temp0": [
+       0.29
+      ]
+     }
+    },
+    {
+     "id": "ml-intent-symptom",
+     "group": "ml",
+     "voice": "espeak",
+     "locale": "ml-IN",
+     "source": "fixture",
+     "ref": "എനിക്ക് ഇന്നലെ മുതൽ തലവേദന ഉണ്ട്.",
+     "audioSeconds": 2.591,
+     "production": {
+      "cer": 0.625,
+      "wer": 1.0,
+      "cerMean": 0.625,
+      "script": "malayalam",
+      "wantScript": "malayalam",
+      "scriptOk": 3,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 0.326,
+      "maxS": 0.597,
+      "rtfMedian": 0.126
+     },
+     "temp0": {
+      "cer": 0.625,
+      "wer": 1.0,
+      "cerMean": 0.625,
+      "script": "malayalam",
+      "wantScript": "malayalam",
+      "scriptOk": 1,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 0.351,
+      "maxS": 0.351,
+      "rtfMedian": 0.135
+     },
+     "texts": {
+      "production": [
+       "മുഗ തല വേദനണ്ട്",
+       "മുഗ തല വേദനണ്ട്",
+       "മുഗ തല വേദനണ്ട്"
+      ],
+      "temp0": [
+       "മുഗ തല വേദനണ്ട്"
+      ]
+     },
+     "seconds": {
+      "production": [
+       0.597,
+       0.326,
+       0.325
+      ],
+      "temp0": [
+       0.351
+      ]
+     }
+    },
+    {
+     "id": "ml-intent-symptom.mms",
+     "group": "ml",
+     "voice": "mms",
+     "locale": "ml-IN",
+     "source": "fixture",
+     "ref": "എനിക്ക് ഇന്നലെ മുതൽ തലവേദന ഉണ്ട്.",
+     "audioSeconds": 2.4,
+     "production": {
+      "cer": 0.25,
+      "wer": 0.2,
+      "cerMean": 0.25,
+      "script": "malayalam",
+      "wantScript": "malayalam",
+      "scriptOk": 3,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 0.323,
+      "maxS": 0.344,
+      "rtfMedian": 0.134
+     },
+     "temp0": {
+      "cer": 0.25,
+      "wer": 0.2,
+      "cerMean": 0.25,
+      "script": "malayalam",
+      "wantScript": "malayalam",
+      "scriptOk": 1,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 0.312,
+      "maxS": 0.312,
+      "rtfMedian": 0.13
+     },
+     "texts": {
+      "production": [
+       "ഇന്നലെ മുതൽ തലവേദന ഉണ്ട്",
+       "ഇന്നലെ മുതൽ തലവേദന ഉണ്ട്",
+       "ഇന്നലെ മുതൽ തലവേദന ഉണ്ട്"
+      ],
+      "temp0": [
+       "ഇന്നലെ മുതൽ തലവേദന ഉണ്ട്"
+      ]
+     },
+     "seconds": {
+      "production": [
+       0.32,
+       0.344,
+       0.323
+      ],
+      "temp0": [
+       0.312
+      ]
+     }
+    },
+    {
+     "id": "ml-codemix-dose",
+     "group": "codemix",
+     "voice": "espeak",
+     "locale": "ml-IN",
+     "source": "fixture",
+     "ref": "Morning tablet kazhichu.",
+     "audioSeconds": 2.036,
+     "production": {
+      "cer": 0.913,
+      "wer": 1.0,
+      "cerMean": 0.913,
+      "script": "malayalam",
+      "wantScript": "latin",
+      "scriptOk": 0,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 0.288,
+      "maxS": 0.405,
+      "rtfMedian": 0.141
+     },
+     "temp0": {
+      "cer": 0.913,
+      "wer": 1.0,
+      "cerMean": 0.913,
+      "script": "malayalam",
+      "wantScript": "latin",
+      "scriptOk": 0,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 0.278,
+      "maxS": 0.278,
+      "rtfMedian": 0.136
+     },
+     "texts": {
+      "production": [
+       "മോജിൻ ച്ല കാശച്ച",
+       "മോജിൻ ച്ല കാശച്ച",
+       "മോജിൻ ച്ല കാശച്ച"
+      ],
+      "temp0": [
+       "മോജിൻ ച്ല കാശച്ച"
+      ]
+     },
+     "seconds": {
+      "production": [
+       0.288,
+       0.405,
+       0.275
+      ],
+      "temp0": [
+       0.278
+      ]
+     }
+    },
+    {
+     "id": "ml-IN-appointment",
+     "group": "ml",
+     "voice": "human",
+     "locale": "ml-IN",
+     "source": "human",
+     "ref": "എന്റെ അടുത്ത അപ്പോയിന്റ്മെന്റ് എന്നാണ്?",
+     "audioSeconds": 2.773,
+     "production": {
+      "cer": 0.1579,
+      "wer": 0.5,
+      "cerMean": 0.1579,
+      "script": "malayalam",
+      "wantScript": "malayalam",
+      "scriptOk": 3,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 0.362,
+      "maxS": 0.368,
+      "rtfMedian": 0.13
+     },
+     "temp0": {
+      "cer": 0.1579,
+      "wer": 0.5,
+      "cerMean": 0.1579,
+      "script": "malayalam",
+      "wantScript": "malayalam",
+      "scriptOk": 1,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 0.391,
+      "maxS": 0.391,
+      "rtfMedian": 0.141
+     },
+     "texts": {
+      "production": [
+       "എന്റെ അടുത്ത അപ്പോയിൻറ്മെൻറ് എ എന്നാണ്",
+       "എന്റെ അടുത്ത അപ്പോയിൻറ്മെൻറ് എ എന്നാണ്",
+       "എന്റെ അടുത്ത അപ്പോയിൻറ്മെൻറ് എ എന്നാണ്"
+      ],
+      "temp0": [
+       "എന്റെ അടുത്ത അപ്പോയിൻറ്മെൻറ് എ എന്നാണ്"
+      ]
+     },
+     "seconds": {
+      "production": [
+       0.368,
+       0.362,
+       0.318
+      ],
+      "temp0": [
+       0.391
+      ]
+     }
+    },
+    {
+     "id": "ml-IN-consult",
+     "group": "ml",
+     "voice": "human",
+     "locale": "ml-IN",
+     "source": "human",
+     "ref": "മെറ്റ്ഫോർമിൻ 500 മില്ലിഗ്രാം ഗുളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിനു ശേഷം ഒന്ന് കഴിക്കണം. രണ്ടാഴ്ച കഴിഞ്ഞ് വീണ്ടും വരണം.",
+     "audioSeconds": 7.553,
+     "production": {
+      "cer": 0.1622,
+      "wer": 0.5714,
+      "cerMean": 0.1622,
+      "script": "malayalam",
+      "wantScript": "malayalam",
+      "scriptOk": 3,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 0.83,
+      "maxS": 0.922,
+      "rtfMedian": 0.11
+     },
+     "temp0": {
+      "cer": 0.1622,
+      "wer": 0.5714,
+      "cerMean": 0.1622,
+      "script": "malayalam",
+      "wantScript": "malayalam",
+      "scriptOk": 1,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 0.793,
+      "maxS": 0.793,
+      "rtfMedian": 0.105
+     },
+     "texts": {
+      "production": [
+       "മെറ്റ്മോര്ഫന് അഞ്ഞൂറ് മിലിഗ്രാം ഗുളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിനുശേഷം ഒന്ന കഴിക്കണം രണ്ടാഴ്ചകഴിഞ്ഞ് വീണ്ടും വരണം",
+       "മെറ്റ്മോര്ഫന് അഞ്ഞൂറ് മിലിഗ്രാം ഗുളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിനുശേഷം ഒന്ന കഴിക്കണം രണ്ടാഴ്ചകഴിഞ്ഞ് വീണ്ടും വരണം",
+       "മെറ്റ്മോര്ഫന് അഞ്ഞൂറ് മിലിഗ്രാം ഗുളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിനുശേഷം ഒന്ന കഴിക്കണം രണ്ടാഴ്ചകഴിഞ്ഞ് വീണ്ടും വരണം"
+      ],
+      "temp0": [
+       "മെറ്റ്മോര്ഫന് അഞ്ഞൂറ് മിലിഗ്രാം ഗുളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിനുശേഷം ഒന്ന കഴിക്കണം രണ്ടാഴ്ചകഴിഞ്ഞ് വീണ്ടും വരണം"
+      ]
+     },
+     "seconds": {
+      "production": [
+       0.922,
+       0.83,
+       0.785
+      ],
+      "temp0": [
+       0.793
+      ]
+     }
+    },
+    {
+     "id": "ml-IN-today",
+     "group": "ml",
+     "voice": "human",
+     "locale": "ml-IN",
+     "source": "human",
+     "ref": "ഇന്ന് ഏതൊക്കെ മരുന്ന് കഴിക്കണം?",
+     "audioSeconds": 2.773,
+     "production": {
+      "cer": 0.0,
+      "wer": 0.0,
+      "cerMean": 0.0,
+      "script": "malayalam",
+      "wantScript": "malayalam",
+      "scriptOk": 3,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 0.331,
+      "maxS": 0.456,
+      "rtfMedian": 0.119
+     },
+     "temp0": {
+      "cer": 0.0,
+      "wer": 0.0,
+      "cerMean": 0.0,
+      "script": "malayalam",
+      "wantScript": "malayalam",
+      "scriptOk": 1,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 0.378,
+      "maxS": 0.378,
+      "rtfMedian": 0.136
+     },
+     "texts": {
+      "production": [
+       "ഇന്ന് ഏതൊക്കെ മരുന്ന് കഴിക്കണം",
+       "ഇന്ന് ഏതൊക്കെ മരുന്ന് കഴിക്കണം",
+       "ഇന്ന് ഏതൊക്കെ മരുന്ന് കഴിക്കണം"
+      ],
+      "temp0": [
+       "ഇന്ന് ഏതൊക്കെ മരുന്ന് കഴിക്കണം"
+      ]
+     },
+     "seconds": {
+      "production": [
+       0.331,
+       0.326,
+       0.456
+      ],
+      "temp0": [
+       0.378
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "indicconformer-hi",
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-hi-onnx",
+   "revision": "8960b8611af5b8c375d442d52907360176410c8b",
+   "license": "MIT (model card)",
+   "dir": "indicconformer-hi",
+   "langs": [
+    "hi-IN"
+   ],
+   "converted": false,
+   "noEnglish": true,
+   "loadSeconds": 1.44,
+   "rssBeforeLoadMiB": 65.6,
+   "rssAfterLoadMiB": 351.8,
+   "peakRssMiB": 548.1,
+   "diskMiB": 131.3,
+   "rows": [
+    {
+     "id": "hi-intent-dose",
+     "group": "hi",
+     "voice": "espeak",
+     "locale": "hi-IN",
+     "source": "fixture",
+     "ref": "आज सुबह की दवा ले ली।",
+     "audioSeconds": 2.19,
+     "production": {
+      "cer": 0.3,
+      "wer": 0.5,
+      "cerMean": 0.3,
+      "script": "devanagari",
+      "wantScript": "devanagari",
+      "scriptOk": 3,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 1.573,
+      "maxS": 1.645,
+      "rtfMedian": 0.718
+     },
+     "temp0": {
+      "cer": 0.3,
+      "wer": 0.5,
+      "cerMean": 0.3,
+      "script": "devanagari",
+      "wantScript": "devanagari",
+      "scriptOk": 1,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 0.411,
+      "maxS": 0.411,
+      "rtfMedian": 0.188
+     },
+     "texts": {
+      "production": [
+       "ह सुबह की बमाने ली",
+       "ह सुबह की बमाने ली",
+       "ह सुबह की बमाने ली"
+      ],
+      "temp0": [
+       "ह सुबह की बमाने ली"
+      ]
+     },
+     "seconds": {
+      "production": [
+       1.645,
+       1.573,
+       1.271
+      ],
+      "temp0": [
+       0.411
+      ]
+     }
+    },
+    {
+     "id": "hi-intent-dose.mms",
+     "group": "hi",
+     "voice": "mms",
+     "locale": "hi-IN",
+     "source": "fixture",
+     "ref": "आज सुबह की दवा ले ली।",
+     "audioSeconds": 2.08,
+     "production": {
+      "cer": 0.0,
+      "wer": 0.0,
+      "cerMean": 0.0,
+      "script": "devanagari",
+      "wantScript": "devanagari",
+      "scriptOk": 3,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 0.365,
+      "maxS": 0.401,
+      "rtfMedian": 0.176
+     },
+     "temp0": {
+      "cer": 0.0,
+      "wer": 0.0,
+      "cerMean": 0.0,
+      "script": "devanagari",
+      "wantScript": "devanagari",
+      "scriptOk": 1,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 0.37,
+      "maxS": 0.37,
+      "rtfMedian": 0.178
+     },
+     "texts": {
+      "production": [
+       "आज सुबह की दवा ले ली",
+       "आज सुबह की दवा ले ली",
+       "आज सुबह की दवा ले ली"
+      ],
+      "temp0": [
+       "आज सुबह की दवा ले ली"
+      ]
+     },
+     "seconds": {
+      "production": [
+       0.355,
+       0.365,
+       0.401
+      ],
+      "temp0": [
+       0.37
+      ]
+     }
+    },
+    {
+     "id": "hi-intent-observation",
+     "group": "hi",
+     "voice": "espeak",
+     "locale": "hi-IN",
+     "source": "fixture",
+     "ref": "मेरी फास्टिंग शुगर आज 130 थी।",
+     "audioSeconds": 3.094,
+     "production": {
+      "cer": 0.6429,
+      "wer": 1.1667,
+      "cerMean": 0.6429,
+      "script": "devanagari",
+      "wantScript": "devanagari",
+      "scriptOk": 3,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 0.421,
+      "maxS": 0.547,
+      "rtfMedian": 0.136
+     },
+     "temp0": {
+      "cer": 0.6429,
+      "wer": 1.1667,
+      "cerMean": 0.6429,
+      "script": "devanagari",
+      "wantScript": "devanagari",
+      "scriptOk": 1,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 0.654,
+      "maxS": 0.654,
+      "rtfMedian": 0.211
+     },
+     "texts": {
+      "production": [
+       "मैरीफा सीन शो जगा य सौ कीी",
+       "मैरीफा सीन शो जगा य सौ कीी",
+       "मैरीफा सीन शो जगा य सौ कीी"
+      ],
+      "temp0": [
+       "मैरीफा सीन शो जगा य सौ कीी"
+      ]
+     },
+     "seconds": {
+      "production": [
+       0.421,
+       0.421,
+       0.547
+      ],
+      "temp0": [
+       0.654
+      ]
+     }
+    },
+    {
+     "id": "hi-intent-observation.mms",
+     "group": "hi",
+     "voice": "mms",
+     "locale": "hi-IN",
+     "source": "fixture",
+     "ref": "मेरी फास्टिंग शुगर आज एक सौ तीस थी",
+     "audioSeconds": 3.28,
+     "production": {
+      "cer": 0.0294,
+      "wer": 0.125,
+      "cerMean": 0.0294,
+      "script": "devanagari",
+      "wantScript": "devanagari",
+      "scriptOk": 3,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 0.576,
+      "maxS": 0.588,
+      "rtfMedian": 0.176
+     },
+     "temp0": {
+      "cer": 0.0294,
+      "wer": 0.125,
+      "cerMean": 0.0294,
+      "script": "devanagari",
+      "wantScript": "devanagari",
+      "scriptOk": 1,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 0.477,
+      "maxS": 0.477,
+      "rtfMedian": 0.146
+     },
+     "texts": {
+      "production": [
+       "मेरी फ़ास्टिंग शुगर आज एक सौ तीस थी",
+       "मेरी फ़ास्टिंग शुगर आज एक सौ तीस थी",
+       "मेरी फ़ास्टिंग शुगर आज एक सौ तीस थी"
+      ],
+      "temp0": [
+       "मेरी फ़ास्टिंग शुगर आज एक सौ तीस थी"
+      ]
+     },
+     "seconds": {
+      "production": [
+       0.588,
+       0.521,
+       0.576
+      ],
+      "temp0": [
+       0.477
+      ]
+     }
+    },
+    {
+     "id": "hi-consult-01",
+     "group": "hi",
+     "voice": "espeak",
+     "locale": "hi-IN",
+     "source": "fixture",
+     "ref": "मेटफॉर्मिन 500 मिलीग्राम की एक गोली रोज़ नाश्ते के बाद लेनी है। दो हफ़्ते बाद फिर से दिखाइए।",
+     "audioSeconds": 7.522,
+     "production": {
+      "cer": 0.7444,
+      "wer": 0.9444,
+      "cerMean": 0.7444,
+      "script": "devanagari",
+      "wantScript": "devanagari",
+      "scriptOk": 3,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 0.985,
+      "maxS": 1.014,
+      "rtfMedian": 0.131
+     },
+     "temp0": {
+      "cer": 0.7444,
+      "wer": 0.9444,
+      "cerMean": 0.7444,
+      "script": "devanagari",
+      "wantScript": "devanagari",
+      "scriptOk": 1,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 0.927,
+      "maxS": 0.927,
+      "rtfMedian": 0.123
+     },
+     "texts": {
+      "production": [
+       "मिल्र की ले ल हैसे दिखा",
+       "मिल्र की ले ल हैसे दिखा",
+       "मिल्र की ले ल हैसे दिखा"
+      ],
+      "temp0": [
+       "मिल्र की ले ल हैसे दिखा"
+      ]
+     },
+     "seconds": {
+      "production": [
+       1.014,
+       0.985,
+       0.936
+      ],
+      "temp0": [
+       0.927
+      ]
+     }
+    },
+    {
+     "id": "hi-consult-01.mms",
+     "group": "hi",
+     "voice": "mms",
+     "locale": "hi-IN",
+     "source": "fixture",
+     "ref": "मेटफॉर्मिन पाँच सौ मिलीग्राम की एक गोली रोज़ नाश्ते के बाद लेनी है दो हफ़्ते बाद फिर से दिखाइए",
+     "audioSeconds": 7.344,
+     "production": {
+      "cer": 0.0638,
+      "wer": 0.2632,
+      "cerMean": 0.0638,
+      "script": "devanagari",
+      "wantScript": "devanagari",
+      "scriptOk": 3,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 0.812,
+      "maxS": 0.962,
+      "rtfMedian": 0.111
+     },
+     "temp0": {
+      "cer": 0.0638,
+      "wer": 0.2632,
+      "cerMean": 0.0638,
+      "script": "devanagari",
+      "wantScript": "devanagari",
+      "scriptOk": 1,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 0.819,
+      "maxS": 0.819,
+      "rtfMedian": 0.111
+     },
+     "texts": {
+      "production": [
+       "मेट फ़र्मिन पांच सौ मिलीग्राम की एक कोरी रोज़ नाश्ते के बाद लेनी है दो हफ़्ते बाद फिर से दिखाए",
+       "मेट फ़र्मिन पांच सौ मिलीग्राम की एक कोरी रोज़ नाश्ते के बाद लेनी है दो हफ़्ते बाद फिर से दिखाए",
+       "मेट फ़र्मिन पांच सौ मिलीग्राम की एक कोरी रोज़ नाश्ते के बाद लेनी है दो हफ़्ते बाद फिर से दिखाए"
+      ],
+      "temp0": [
+       "मेट फ़र्मिन पांच सौ मिलीग्राम की एक कोरी रोज़ नाश्ते के बाद लेनी है दो हफ़्ते बाद फिर से दिखाए"
+      ]
+     },
+     "seconds": {
+      "production": [
+       0.962,
+       0.729,
+       0.812
+      ],
+      "temp0": [
+       0.819
+      ]
+     }
+    },
+    {
+     "id": "hi-codemix-consult",
+     "group": "codemix",
+     "voice": "espeak",
+     "locale": "hi-IN",
+     "source": "fixture",
+     "ref": "Metformin 500 mg roz breakfast ke baad ek tablet lena hai.",
+     "audioSeconds": 5.129,
+     "production": {
+      "cer": 1.0,
+      "wer": 1.0,
+      "cerMean": 1.0,
+      "script": null,
+      "wantScript": "latin",
+      "scriptOk": 0,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 0.679,
+      "maxS": 0.756,
+      "rtfMedian": 0.132
+     },
+     "temp0": {
+      "cer": 1.0,
+      "wer": 1.0,
+      "cerMean": 1.0,
+      "script": null,
+      "wantScript": "latin",
+      "scriptOk": 0,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 0.553,
+      "maxS": 0.553,
+      "rtfMedian": 0.108
+     },
+     "texts": {
+      "production": [
+       "",
+       "",
+       ""
+      ],
+      "temp0": [
+       ""
+      ]
+     },
+     "seconds": {
+      "production": [
+       0.756,
+       0.679,
+       0.618
+      ],
+      "temp0": [
+       0.553
+      ]
+     }
+    },
+    {
+     "id": "hi-IN-codemix",
+     "group": "codemix",
+     "voice": "human",
+     "locale": "hi-IN",
+     "source": "human",
+     "ref": "Metformin 500 mg roz breakfast ke baad ek tablet lena hai.",
+     "audioSeconds": 5.713,
+     "production": {
+      "cer": 1.0702,
+      "wer": 1.1818,
+      "cerMean": 1.0702,
+      "script": "devanagari",
+      "wantScript": "latin",
+      "scriptOk": 0,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 0.808,
+      "maxS": 0.822,
+      "rtfMedian": 0.141
+     },
+     "temp0": {
+      "cer": 1.0702,
+      "wer": 1.1818,
+      "cerMean": 1.0702,
+      "script": "devanagari",
+      "wantScript": "latin",
+      "scriptOk": 0,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 1.044,
+      "maxS": 1.044,
+      "rtfMedian": 0.183
+     },
+     "texts": {
+      "production": [
+       "मेटफॉर्म इन फाइव हंड्रेड एमजी रोज ब्रेकफास्ट के बाद एक टैबलेट लेना है",
+       "मेटफॉर्म इन फाइव हंड्रेड एमजी रोज ब्रेकफास्ट के बाद एक टैबलेट लेना है",
+       "मेटफॉर्म इन फाइव हंड्रेड एमजी रोज ब्रेकफास्ट के बाद एक टैबलेट लेना है"
+      ],
+      "temp0": [
+       "मेटफॉर्म इन फाइव हंड्रेड एमजी रोज ब्रेकफास्ट के बाद एक टैबलेट लेना है"
+      ]
+     },
+     "seconds": {
+      "production": [
+       0.822,
+       0.808,
+       0.639
+      ],
+      "temp0": [
+       1.044
+      ]
+     }
+    },
+    {
+     "id": "hi-IN-consult",
+     "group": "hi",
+     "voice": "human",
+     "locale": "hi-IN",
+     "source": "human",
+     "ref": "मेटफॉर्मिन 500 मिलीग्राम की एक गोली रोज़ नाश्ते के बाद लेनी है। दो हफ़्ते बाद फिर से दिखाइए।",
+     "audioSeconds": 10.114,
+     "production": {
+      "cer": 0.2,
+      "wer": 0.2778,
+      "cerMean": 0.2,
+      "script": "devanagari",
+      "wantScript": "devanagari",
+      "scriptOk": 3,
+      "n": 3,
+      "distinct": 1,
+      "medianS": 1.424,
+      "maxS": 1.575,
+      "rtfMedian": 0.141
+     },
+     "temp0": {
+      "cer": 0.2,
+      "wer": 0.2778,
+      "cerMean": 0.2,
+      "script": "devanagari",
+      "wantScript": "devanagari",
+      "scriptOk": 1,
+      "n": 1,
+      "distinct": 1,
+      "medianS": 1.208,
+      "maxS": 1.208,
+      "rtfMedian": 0.119
+     },
+     "texts": {
+      "production": [
+       "मेथमोर्फिन फाइव हंड्रेड मिलीग्राम की एक गोली रोज नाश्ते के बाद लेनी है दो हफ्ते बाद फिर से दिखाइए",
+       "मेथमोर्फिन फाइव हंड्रेड मिलीग्राम की एक गोली रोज नाश्ते के बाद लेनी है दो हफ्ते बाद फिर से दिखाइए",
+       "मेथमोर्फिन फाइव हंड्रेड मिलीग्राम की एक गोली रोज नाश्ते के बाद लेनी है दो हफ्ते बाद फिर से दिखाइए"
+      ],
+      "temp0": [
+       "मेथमोर्फिन फाइव हंड्रेड मिलीग्राम की एक गोली रोज नाश्ते के बाद लेनी है दो हफ्ते बाद फिर से दिखाइए"
+      ]
+     },
+     "seconds": {
+      "production": [
+       1.198,
+       1.575,
+       1.424
+      ],
+      "temp0": [
+       1.208
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
