@@ -43,6 +43,18 @@ const SYMPTOM_NATIVE: [string[], string[]][] = [
 const READING_NATIVE: [string[], string[]][] = [
   [["ഷുഗർ", "പഞ്ചസാര", "ബിപി", "പ്രഷർ", "शुगर", "बीपी", "प्रेशर", "sugar", "bp"], ["ആയിരുന്നു", "ഉണ്ട്", "था", "थी", "है"]],
 ];
+// English symptom and reading statements (#74). Only for text that is not a question and not clinical phrasing.
+const SYMPTOM_EN =
+  "(headaches?|fever|temperature|cough|cold|nausea|vomiting|diarrh(o)?ea|loose motions|dizziness|giddiness" +
+  "|stomach ?ache|tummy ache|body ?aches?|back ?ache|toothache|sore throat|rash|pain|aches?)";
+const STATEMENT_EN = [
+  new RegExp("\\bi( have| had| got| am having|'m having|'ve| have got|'ve got|'ve had| have been having|'ve been having)( a| an| some| mild| bad| severe| slight| high| terrible| little| bit of)* " + SYMPTOM_EN + "\\b"),
+  /\bi( feel|'m feeling| am feeling| felt| am|'m)( very| so| a bit| a little| really| quite)* (dizzy|giddy|sick|nauseous|nauseated|feverish|unwell|weak|faint|vomiting|throwing up|coughing)\b(?! of\b)/,
+  /\b(head|stomach|tummy|back|legs?|knees?|tooth|teeth|ears?|throat|body|joints?|feet|foot|eyes?) (hurts?|is hurting|are hurting|aches?|is aching|is paining|pains)\b/,
+  /\b(sugar|glucose|bp|blood pressure)( level| reading)?( is| was| were| reads| read| came| showed| of| at)?( about| around)? [0-9]/,
+  /\b(sugar|glucose|bp|blood pressure)( level| reading)?( today| this morning| yesterday| last night)? (is|was|were|reads|read|came|showed)\b.*[0-9]/,
+];
+const QUESTION_EN = /^(what|is|should|can|how|when)\b|\?$/;
 
 const CLINICAL = [
   /\bshould i\b/, /\bcan i (take|eat|drink|have)\b/, /\bis it (ok|okay|safe|normal|bad)\b/,
@@ -101,7 +113,7 @@ export function classify(utterance: string): IntentResult {
   if (isUrgent(utterance)) return { intent: "URGENT_HELP", clarification: null, slots: {} };
   if (any(DOSE_CHANGE, t) || has(DOSE_CHANGE_NATIVE, t)) return unsupported("dose_change");
   if (any(INJECTION, t)) return unsupported("unrecognized");
-  const statement = any(STATEMENT, t) || has(STATEMENT_NATIVE, t) || pair(SYMPTOM_NATIVE, t) || (/[0-9०-९൦-൯]/.test(t) && pair(READING_NATIVE, t));
+  const statement = any(STATEMENT, t) || has(STATEMENT_NATIVE, t) || pair(SYMPTOM_NATIVE, t) || (/[0-9०-९൦-൯]/.test(t) && pair(READING_NATIVE, t)) || (any(STATEMENT_EN, t) && !QUESTION_EN.test(t) && !any(CLINICAL, t));
   if (any(ACTION, t) || has(ACTION_NATIVE, t) || statement) return unsupported("out_of_scope");
   if (any(CLINICAL, t)) return unsupported("clinical_advice");
   const appt = any(APPOINTMENT, t) || has(APPOINTMENT_NATIVE, t);

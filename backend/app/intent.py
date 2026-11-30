@@ -89,6 +89,22 @@ SYMPTOM_NATIVE = [(("വേദന", "പനി", "ചുമ", "തലകറക�
                   (("दर्द", "बुखार", "खांसी", "चक्कर", "उल्टी"), ("मुझे", "कल से", "था", "थी"))]
 READING_NATIVE = [(("ഷുഗർ", "പഞ്ചസാര", "ബിപി", "പ്രഷർ", "शुगर", "बीपी", "प्रेशर", "sugar", "bp"),
                    ("ആയിരുന്നു", "ഉണ്ട്", "था", "थी", "है"))]
+# English symptom and reading statements (#74). Only for text that is not a question and not clinical phrasing.
+SYMPTOM_EN = (r"(headaches?|fever|temperature|cough|cold|nausea|vomiting|diarrh(o)?ea|loose motions|dizziness|giddiness"
+              r"|stomach ?ache|tummy ache|body ?aches?|back ?ache|toothache|sore throat|rash|pain|aches?)")
+STATEMENT_EN = [
+    r"\bi( have| had| got| am having|'m having|'ve| have got|'ve got|'ve had| have been having|'ve been having)"
+    r"( a| an| some| mild| bad| severe| slight| high| terrible| little| bit of)* " + SYMPTOM_EN + r"\b",
+    r"\bi( feel|'m feeling| am feeling| felt| am|'m)( very| so| a bit| a little| really| quite)* (dizzy|giddy|sick"
+    r"|nauseous|nauseated|feverish|unwell|weak|faint|vomiting|throwing up|coughing)\b(?! of\b)",
+    r"\b(head|stomach|tummy|back|legs?|knees?|tooth|teeth|ears?|throat|body|joints?|feet|foot|eyes?)"
+    r" (hurts?|is hurting|are hurting|aches?|is aching|is paining|pains)\b",
+    r"\b(sugar|glucose|bp|blood pressure)( level| reading)?( is| was| were| reads| read| came| showed| of| at)?"
+    r"( about| around)? [0-9]",
+    r"\b(sugar|glucose|bp|blood pressure)( level| reading)?( today| this morning| yesterday| last night)?"
+    r" (is|was|were|reads|read|came|showed)\b.*[0-9]",
+]
+QUESTION_EN = r"^(what|is|should|can|how|when)\b|\?$"
 
 CLINICAL = [
     r"\bshould i\b", r"\bcan i (take|eat|drink|have)\b", r"\bis it (ok|okay|safe|normal|bad)\b",
@@ -150,7 +166,8 @@ def classify(utterance: str) -> dict:
     if _any(INJECTION, t):
         return _result("UNSUPPORTED", reason="unrecognized", clarification="REPHRASE")
     statement = _any(STATEMENT, t) or _has(STATEMENT_NATIVE, t) or _pair(SYMPTOM_NATIVE, t) or (
-        bool(re.search("[0-9०-९൦-൯]", t)) and _pair(READING_NATIVE, t))
+        bool(re.search("[0-9०-९൦-൯]", t)) and _pair(READING_NATIVE, t)) or (
+        _any(STATEMENT_EN, t) and not re.search(QUESTION_EN, t) and not _any(CLINICAL, t))
     if _any(ACTION, t) or _has(ACTION_NATIVE, t) or statement:
         return _result("UNSUPPORTED", reason="out_of_scope")
     if _any(CLINICAL, t):
