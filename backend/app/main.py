@@ -111,6 +111,9 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
     async def local_transcribe(audio, media_type, max_seconds, locale_hint, deadline) -> TranscribeResponse:
         if locale_hint in INDIC_LOCALES and indic.state() == "ready":
             return await indic.transcribe(audio, media_type, max_seconds, locale_hint, deadline)
+        if locale_hint in INDIC_LOCALES and indic.state() == "starting":
+            # Whisper base returns the wrong script for ml/hi, so ask for a retry instead of a bad transcript.
+            raise SpeechFailure("MODEL_UNAVAILABLE", "The speech model is still loading. Try again in a moment.", 503, True)
         if not isinstance(stt, LocalWhisper):
             raise SpeechFailure("MODEL_UNAVAILABLE", "The local speech model is unavailable.", 503, True)
         return await stt.transcribe(audio, media_type, max_seconds, locale_hint, deadline)

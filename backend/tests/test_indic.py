@@ -146,3 +146,18 @@ def test_real_malayalam_clip_yields_malayalam_script():
     result = indic._transcribe(models, clip, "audio/ogg", 120, "ml-IN", time.monotonic() + 60)
     text = "".join(segment.text for segment in result.segments)
     assert any("ഀ" <= char <= "ൿ" for char in text), text
+
+
+def test_ml_request_while_indic_loads_asks_for_retry(tmp_path, monkeypatch):
+    import threading
+
+    gate = threading.Event()
+    monkeypatch.setattr(whisper, "_load_model", lambda path: WhisperModel())
+    monkeypatch.setattr(indic, "_load_models", lambda base: gate.wait(10) and None)
+    settings = Settings("local", "local", "rules", False, str(tmp_path), indic_model_dir=str(tmp_path))
+    with TestClient(main.create_app(settings)) as client:
+        wait_for(lambda: client.get("/health").json()["stt"]["state"] == "ready")
+        response = upload(client, locale="ml-IN")
+        gate.set()
+    assert response.status_code == 503
+    assert ErrorEnvelope.model_validate(response.json()).error.code == "MODEL_UNAVAILABLE"
