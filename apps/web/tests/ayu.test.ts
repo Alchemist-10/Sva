@@ -11,10 +11,12 @@ import {
   loadRecords,
   NOT_CONFIRMED,
   NOT_KEPT,
+  type Answer,
   type PendingChoice,
   pickConsultation,
   type Records,
   resolveChoice,
+  SUPPORTED,
 } from "../lib/ayu/answer";
 import { askAyu, checkQuestion, commandText, typedQuestion, voiceQuestion } from "../lib/ayu/ask";
 import { classify } from "../lib/ayu/rules";
@@ -137,7 +139,7 @@ describe("bounded rules (client copy)", () => {
 
 describe("answer resolver", () => {
   it("lists today's doses with their real states, never 'missed', for the active profile only", () => {
-    const a = answer(Q("QUERY_TODAY"), records(), "Meera", NOON, TZ);
+    const a = answer(Q("QUERY_TODAY"), records(), "Meera", NOON, TZ, "en-IN");
     expect(a.kind).toBe("today");
     if (a.kind !== "today") return;
     const byMed = Object.fromEntries(a.lines.map((l) => [`${l.medicine} ${l.when}`, l.state]));
@@ -157,41 +159,41 @@ describe("answer resolver", () => {
 
   it("excludes another profile's plans even if they are passed in", () => {
     const r = { ...records(), plans: PLANS };
-    const a = answer(Q("QUERY_TODAY"), r, "Meera", NOON, TZ);
+    const a = answer(Q("QUERY_TODAY"), r, "Meera", NOON, TZ, "en-IN");
     expect(a.kind === "today" && a.lines.some((l) => l.medicine.startsWith("Losartan"))).toBe(false);
-    const arjun = answer(Q("QUERY_TODAY"), records(ARJUN), "Arjun", NOON, TZ);
+    const arjun = answer(Q("QUERY_TODAY"), records(ARJUN), "Arjun", NOON, TZ, "en-IN");
     expect(arjun.kind === "today" && arjun.lines.map((l) => l.medicine)).toEqual(["Losartan 500 mg, 1 tablet"]);
   });
 
   it("says plainly when no doses are scheduled", () => {
-    const a = answer(Q("QUERY_TODAY"), { ...records(), plans: [] }, "Meera", NOON, TZ);
+    const a = answer(Q("QUERY_TODAY"), { ...records(), plans: [] }, "Meera", NOON, TZ, "en-IN");
     expect(a).toMatchObject({ kind: "today", lines: [], caption: "No doses are scheduled today for Meera in the verified care plan." });
   });
 
   it("reads the next follow-up and says when time and booking are unknown", () => {
-    const a = answer(Q("QUERY_NEXT_APPOINTMENT"), records(), "Meera", NOON, TZ);
+    const a = answer(Q("QUERY_NEXT_APPOINTMENT"), records(), "Meera", NOON, TZ, "en-IN");
     expect(a.kind).toBe("follow_up");
     if (a.kind === "urgent") return;
     expect(a.caption).toBe(
       "Next follow-up for Meera: Monday, 14 Dec 2026. No time was given. No place was given. This is a reminder. The booking is not confirmed. From a consultation whose transcript was not kept (instructions applied on Sunday, 29 Nov 2026). No quote was saved.",
     );
-    const b = answer(Q("QUERY_NEXT_APPOINTMENT"), records(ARJUN), "Arjun", NOON, TZ);
+    const b = answer(Q("QUERY_NEXT_APPOINTMENT"), records(ARJUN), "Arjun", NOON, TZ, "en-IN");
     expect(b.kind !== "urgent" && b.caption).toContain("Tuesday, 1 Dec 2026. Time 09:00. No place was given.");
   });
 
   it("says when there is no follow-up", () => {
-    const a = answer(Q("QUERY_NEXT_APPOINTMENT"), { ...records(), followUps: [followUp("old", MEERA, "2026-11-01", null)] }, "Meera", NOON, TZ);
+    const a = answer(Q("QUERY_NEXT_APPOINTMENT"), { ...records(), followUps: [followUp("old", MEERA, "2026-11-01", null)] }, "Meera", NOON, TZ, "en-IN");
     expect(a).toMatchObject({ kind: "follow_up", caption: "No upcoming follow-up is recorded for Meera." });
   });
 
   it("refuses dose changes and advice, asks to rephrase unknown requests, and treats other proposals as out of scope", () => {
     const r = records();
-    const say = (t: string) => answer(classify(t), r, "Meera", NOON, TZ);
+    const say = (t: string) => answer(classify(t), r, "Meera", NOON, TZ, "en-IN");
     expect(say("double my dose")).toMatchObject({ kind: "refusal", caption: expect.stringContaining("can't change a dose") });
     expect(say("Can I take paracetamol?")).toMatchObject({ kind: "refusal", caption: expect.stringContaining("can't give medical advice") });
     expect(say("hello")).toMatchObject({ kind: "clarify", caption: expect.stringContaining("What is due today?") });
     const logDose: IntentResult = { intent: "LOG_DOSE", clarification: null, slots: { ref: "d1", daySlot: "morning", medicationRaw: null } };
-    expect(answer(logDose, r, "Meera", NOON, TZ)).toMatchObject({ kind: "refusal", caption: expect.stringContaining("nothing was changed") });
+    expect(answer(logDose, r, "Meera", NOON, TZ, "en-IN")).toMatchObject({ kind: "refusal", caption: expect.stringContaining("nothing was changed") });
   });
 });
 
@@ -250,7 +252,7 @@ const QC: IntentResult = { intent: "QUERY_CONSULTATION", clarification: null, sl
 
 describe("follow-up and what the doctor said (#20)", () => {
   it("reads the follow-up time, place and quote, and says the booking is not confirmed", () => {
-    const a = answer(Q("QUERY_NEXT_APPOINTMENT"), consultRecords(), "Meera", NOON, TZ);
+    const a = answer(Q("QUERY_NEXT_APPOINTMENT"), consultRecords(), "Meera", NOON, TZ, "en-IN");
     expect(a).toMatchObject({ kind: "follow_up", quotes: ["Come back on 14 December at 10:30 in Ward 3 OPD."] });
     expect(a.kind !== "urgent" && a.caption).toBe(
       `Next follow-up for Meera: Monday, 14 Dec 2026. Time 10:30. Place: Ward 3 OPD. ${NOT_CONFIRMED} From the consultation on Saturday, 28 Nov 2026. The doctor's words: "Come back on 14 December at 10:30 in Ward 3 OPD."`,
@@ -259,17 +261,17 @@ describe("follow-up and what the doctor said (#20)", () => {
 
   it("says when no time or place was given", () => {
     const r = { ...consultRecords(), followUps: [{ ...consultRecords().followUps[0], localTime: null, facility: null }] };
-    const a = answer(Q("QUERY_NEXT_APPOINTMENT"), r, "Meera", NOON, TZ);
+    const a = answer(Q("QUERY_NEXT_APPOINTMENT"), r, "Meera", NOON, TZ, "en-IN");
     expect(a.kind !== "urgent" && a.caption).toContain(`Monday, 14 Dec 2026. No time was given. No place was given. ${NOT_CONFIRMED}`);
   });
 
   it("says when there is no follow-up at all", () => {
-    const a = answer(Q("QUERY_NEXT_APPOINTMENT"), { ...consultRecords(), followUps: [] }, "Meera", NOON, TZ);
+    const a = answer(Q("QUERY_NEXT_APPOINTMENT"), { ...consultRecords(), followUps: [] }, "Meera", NOON, TZ, "en-IN");
     expect(a).toEqual({ kind: "follow_up", caption: "No upcoming follow-up is recorded for Meera.", spoken: "No upcoming follow-up is recorded for Meera.", quotes: [] });
   });
 
   it("lists every consultation of the profile only, most recent first", () => {
-    const list = consultationsOf(consultRecords(), TZ);
+    const list = consultationsOf(consultRecords(), TZ, "en-IN");
     expect(list.map((c) => [c.id, c.label, c.kept])).toEqual([
       [C_NEW, "Saturday, 28 Nov 2026, 10:15", true],
       [C_OLD, "Wednesday, 25 Nov 2026, 09:30", true],
@@ -279,8 +281,8 @@ describe("follow-up and what the doctor said (#20)", () => {
 
   it("answers a retained consultation in verified and unverified parts, quoting exactly", () => {
     const r = consultRecords();
-    const c = consultationsOf(r, TZ)[0];
-    const a = consultationAnswer(r, c, "Meera");
+    const c = consultationsOf(r, TZ, "en-IN")[0];
+    const a = consultationAnswer(r, c, "Meera", "en-IN");
     if (a.kind !== "consultation") throw new Error(a.kind);
     expect(a.verified.map((v) => [v.title, v.detail, v.quotes])).toEqual([
       ["Medicine: Metformin 500 mg, 1 tablet", "Daily, after breakfast", ["Take metformin 500 mg after breakfast."]],
@@ -298,7 +300,7 @@ describe("follow-up and what the doctor said (#20)", () => {
 
   it("says when the transcript was not kept and shows only verified items with quotes", () => {
     const r = consultRecords();
-    const a = consultationAnswer(r, consultationsOf(r, TZ)[2], "Meera");
+    const a = consultationAnswer(r, consultationsOf(r, TZ, "en-IN")[2], "Meera", "en-IN");
     if (a.kind !== "consultation") throw new Error(a.kind);
     expect(a.caption).toBe(`A consultation with instructions applied on Friday, 20 Nov 2026, for Meera. ${NOT_KEPT} Verified instructions: 1.`);
     expect(a.heard).toBeNull();
@@ -306,16 +308,16 @@ describe("follow-up and what the doctor said (#20)", () => {
   });
 
   it("says when there are no consultations, and answers directly when there is exactly one", () => {
-    const none = answer(QC, { ...records(), plans: [], followUps: [] }, "Meera", NOON, TZ);
+    const none = answer(QC, { ...records(), plans: [], followUps: [] }, "Meera", NOON, TZ, "en-IN");
     expect(none).toMatchObject({ kind: "consultation", caption: "No consultation is recorded for Meera." });
     const r = consultRecords();
     const one = { ...r, plans: [], followUps: [], tasks: [], drafts: [r.drafts[0]] };
-    expect(answer(QC, one, "Meera", NOON, TZ)).toMatchObject({ kind: "consultation", consultationId: C_OLD, heard: ["Your sugar is a little high."] });
+    expect(answer(QC, one, "Meera", NOON, TZ, "en-IN")).toMatchObject({ kind: "consultation", consultationId: C_OLD, heard: ["Your sugar is a little high."] });
   });
 
   it("asks which consultation when several match, then resolves the reply locally", () => {
     const r = consultRecords();
-    const a = answer(QC, r, "Meera", NOON, TZ, "What did the doctor say?");
+    const a = answer(QC, r, "Meera", NOON, TZ, "en-IN", "What did the doctor say?");
     if (a.kind !== "choose") throw new Error(a.kind);
     expect(a.options.map((o) => o.id)).toEqual([C_NEW, C_OLD, C_GONE]);
     expect(a.caption).toMatch(/^Meera has 3 consultations\. Which one\? 1: Saturday, 28 Nov 2026, 10:15, the most recent\./);
@@ -331,35 +333,35 @@ describe("follow-up and what the doctor said (#20)", () => {
     expect(pick("1 December")).toBeNull();
     expect(pick("hello")).toBeNull();
     // A date named in the question itself picks directly; a bare number in a question does not.
-    expect(answer(QC, r, "Meera", NOON, TZ, "What did the doctor say on 25 Nov?")).toMatchObject({ kind: "consultation", consultationId: C_OLD });
-    expect(answer(QC, r, "Meera", NOON, TZ, "What did the doctor say at my last visit?")).toMatchObject({ kind: "consultation", consultationId: C_NEW });
-    expect(answer(QC, r, "Meera", NOON, TZ, "What did the doctor say 2 days ago?").kind).toBe("choose");
+    expect(answer(QC, r, "Meera", NOON, TZ, "en-IN", "What did the doctor say on 25 Nov?")).toMatchObject({ kind: "consultation", consultationId: C_OLD });
+    expect(answer(QC, r, "Meera", NOON, TZ, "en-IN", "What did the doctor say at my last visit?")).toMatchObject({ kind: "consultation", consultationId: C_NEW });
+    expect(answer(QC, r, "Meera", NOON, TZ, "en-IN", "What did the doctor say 2 days ago?").kind).toBe("choose");
     // Two consultations on the same day stay ambiguous for a date reply.
     const twin = { ...r, drafts: [...r.drafts, retained("c0000005-0b7d-4e57-9a43-3c5f1d2b8e10", MEERA, "2026-11-28T09:00:00Z", [seg("Later that day.", "doctor")])] };
-    const opts = consultationsOf(twin, TZ);
+    const opts = consultationsOf(twin, TZ, "en-IN");
     expect(pickConsultation("28 November", opts, true)).toBeNull();
     expect(pickConsultation("2", opts, true)?.id).toBe(C_NEW);
   });
 
   it("never shows another profile's consultations, even if they are passed in", () => {
     const r = consultRecords();
-    expect(consultationsOf(r, TZ).map((c) => c.id)).not.toContain(C_ARJUN);
+    expect(consultationsOf(r, TZ, "en-IN").map((c) => c.id)).not.toContain(C_ARJUN);
     const arjun = { ...r, profileId: ARJUN };
-    const list = consultationsOf(arjun, TZ);
+    const list = consultationsOf(arjun, TZ, "en-IN");
     expect(list.map((c) => c.id)).toEqual([C_ARJUN]);
-    const a = answer(QC, arjun, "Arjun", NOON, TZ);
+    const a = answer(QC, arjun, "Arjun", NOON, TZ, "en-IN");
     if (a.kind !== "consultation") throw new Error(a.kind);
     expect(a.heard).toEqual(["Arjun only line."]);
     expect(a.verified.map((v) => v.title)).toEqual(["Medicine: Losartan 500 mg, 1 tablet"]);
     // A Meera consultation id asked for under Arjun's records has no Meera content.
-    const leak = consultationAnswer(arjun, consultationsOf(r, TZ)[0], "Arjun");
+    const leak = consultationAnswer(arjun, consultationsOf(r, TZ, "en-IN")[0], "Arjun", "en-IN");
     expect(JSON.stringify(leak)).not.toMatch(/Metformin|sweets|Ward 3/);
   });
 
   it("drops a pending clarification after a session switch", () => {
     const m = new SessionManager(MEERA);
     const s = m.current();
-    const a = answer(QC, consultRecords(), "Meera", NOON, TZ);
+    const a = answer(QC, consultRecords(), "Meera", NOON, TZ, "en-IN");
     if (a.kind !== "choose") throw new Error(a.kind);
     const pending: PendingChoice = { sessionId: s.id, profileId: MEERA, options: a.options };
     expect(resolveChoice(pending, m.current(), "2")?.id).toBe(C_OLD);
@@ -533,9 +535,9 @@ describe("zero record mutations", () => {
         const asked = await askAyu(t, "en-IN", SESSION, new AbortController().signal, { fetch });
         if (asked.kind !== "result") continue;
         const r = await loadRecords(MEERA, plans, doses, consultations);
-        const a = answer(asked.result, r, "Meera", NOON, TZ, t);
+        const a = answer(asked.result, r, "Meera", NOON, TZ, "en-IN", t);
         // Follow the clarification through: every option is answered too.
-        if (a.kind === "choose") for (const o of a.options) consultationAnswer(r, o, "Meera");
+        if (a.kind === "choose") for (const o of a.options) consultationAnswer(r, o, "Meera", "en-IN");
         if (a.kind === "choose") chose += 1;
         answered += 1;
       }
@@ -599,5 +601,31 @@ describe("POST /api/intent", () => {
     const r = await POST(post(body));
     expect(r.status).toBe(503);
     expect(ErrorEnvelope.parse(await r.json()).error.code).toBe("PROVIDER_UNAVAILABLE");
+  });
+});
+
+describe("Ayu answers in the profile language (#63)", () => {
+  const ML = /[ഀ-ൿ]/;
+  const HI = /[ऀ-ॿ]/;
+  const text = (a: Answer) => (a.kind === "urgent" ? "" : a.caption);
+
+  it("answers in Malayalam and Hindi script, keeping medicine names as recorded", () => {
+    const en = answer(Q("QUERY_TODAY"), records(), "Meera", NOON, TZ, "en-IN");
+    const ml = answer(Q("QUERY_TODAY"), records(), "Meera", NOON, TZ, "ml-IN");
+    const hi = answer(Q("QUERY_TODAY"), records(), "Meera", NOON, TZ, "hi-IN");
+    expect(text(ml)).toMatch(ML);
+    expect(text(hi)).toMatch(HI);
+    expect(ml.kind === "today" && ml.lines.length > 0).toBe(true);
+    if (en.kind === "today" && en.lines.length > 0) expect(text(ml)).toContain(en.lines[0].medicine);
+  });
+
+  it("localizes the rephrase prompt and keeps the supported questions as typed", () => {
+    const unclear = classify("asdf qwer");
+    const ml = answer(unclear, records(), "Meera", NOON, TZ, "ml-IN");
+    const hi = answer(unclear, records(), "Meera", NOON, TZ, "hi-IN");
+    expect(text(ml)).toMatch(ML);
+    expect(text(hi)).toMatch(HI);
+    expect(text(ml)).toContain(`"${SUPPORTED[0]}"`);
+    expect(text(hi)).toContain(`"${SUPPORTED[0]}"`);
   });
 });

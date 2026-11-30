@@ -155,7 +155,7 @@ describe("client storage and logging", () => {
     expect(scan(/fetch\(\s*["'`]https?:/)).toEqual([]);
     expect(scan(/NEXT_PUBLIC_/)).toEqual([]);
     // Only the server-side proxies read API_INTERNAL_URL (through apiBase).
-    expect(scan(/apiBase\(\)\s*\+/)).toEqual(["lib/proxy.ts:63", "lib/voice/speakProxy.ts:52"]);
+    expect(scan(/apiBase\(\)\s*\+/)).toEqual(["lib/proxy.ts:63", "lib/voice/speakProxy.ts:53"]);
     expect(scan(/sendBeacon|new WebSocket|new EventSource/)).toEqual([]);
   });
 });

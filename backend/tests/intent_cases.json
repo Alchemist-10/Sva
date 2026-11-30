@@ -2,6 +2,9 @@
   "why": "Shared phrase cases for the bounded intent rules. backend/tests/test_intent.py and apps/web/tests/ayu.test.ts both run every case, so the API rules and the offline client subset agree. Malayalam and Hindi phrasings (#19 queries, #20 consultation) are approved by @nidheerakesh on 2026-11-30. Symptom, reading and dose-taken statements (#73) are pending review by @nidheerakesh.",
   "cases": [
     { "text": "What is due today?", "intent": "QUERY_TODAY" },
+    { "text": "ഇന്ന് എന്റെ മരുന്നുകൾ എന്തൊക്കെയാണ്?", "intent": "QUERY_TODAY" },
+    { "text": "ഇന്നത്തെ ഗുളികകൾ ഏതൊക്കെ", "intent": "QUERY_TODAY" },
+    { "text": "ഇന്നലെ മരുന്ന് കഴിച്ചോ", "intent": "UNSUPPORTED", "reason": "unrecognized", "clarification": "REPHRASE" },
     { "text": "what's due", "intent": "QUERY_TODAY" },
     { "text": "What do I take today?", "intent": "QUERY_TODAY" },
     { "text": "Show my medicines for today", "intent": "QUERY_TODAY" },

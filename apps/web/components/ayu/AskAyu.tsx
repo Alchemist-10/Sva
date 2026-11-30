@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   type Answer,
   answer,
+  askCopy,
   chooseConsultation,
   type Consult,
   consultationAnswer,
@@ -16,6 +17,7 @@ import {
   resolveChoice,
   SUPPORTED,
 } from "@/lib/ayu/answer";
+import { cloudAvailable, cloudSpeechActive, cloudSpeechHeaders } from "@/lib/voice/cloudSpeech";
 import { askAyu, checkQuestion, commandText, MAX_QUESTION_CHARS, typedQuestion, voiceQuestion } from "@/lib/ayu/ask";
 import { isUrgent } from "@/lib/plan/urgent";
 import { type PlayerState, SpeechPlayer } from "@/lib/voice/player";
@@ -45,11 +47,6 @@ const MIC_FAILURE: Record<Failure, string> = {
   invalid_reply: "The voice service sent an unexpected reply. Nothing was changed.",
 };
 
-const FAILED = "Ayu couldn't check that just now. Nothing was changed. Try again.";
-const TOO_LONG = `Ask a shorter question (up to ${MAX_QUESTION_CHARS} characters).`;
-const READ_FAILED = "Couldn't read your care plan on this device. Nothing was changed.";
-const GONE = "That consultation is no longer on this device. Nothing was changed.";
-
 const clock = (ms: number) => {
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -76,10 +73,16 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
   // Set when the box is edited after Speak; a late voice result then does not replace it.
   const edited = useRef(false);
   const locale = active?.locale ?? "en-IN";
+  // Same opt-in as consultations: cloud only when this tab opted in and the server has a provider.
   const [rec] = useState(() => {
     const deps = browserDeps();
-    return deps ? new ConsultationRecorder(session, (s) => manager.isCurrent(s), locale, deps, COMMAND) : null;
+    return deps ? new ConsultationRecorder(session, (s) => manager.isCurrent(s), locale, deps, COMMAND, cloudSpeechActive) : null;
   });
+  useEffect(() => {
+    const ac = new AbortController();
+    void cloudAvailable(fetch, ac.signal);
+    return () => ac.abort();
+  }, []);
   const [player] = useState(
     () =>
       new SpeechPlayer({
@@ -88,6 +91,7 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
         createUrl: (b) => URL.createObjectURL(b),
         revokeUrl: (u) => URL.revokeObjectURL(u),
         onState: (state, message) => setPlaying({ state, message: message ?? "" }),
+        speechHeaders: cloudSpeechHeaders,
       }),
   );
   const snap = useSyncExternalStore(
@@ -142,7 +146,7 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
       if (!live()) return;
       a = make(records);
     } catch {
-      if (live()) setStep({ kind: "error", message: READ_FAILED });
+      if (live()) setStep({ kind: "error", message: askCopy(locale).readFailed });
       return;
     }
     if (a.kind === "urgent") return interrupt();
@@ -150,7 +154,7 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
     setPending(a.kind === "choose" ? { sessionId: session.id, profileId: active.id, options: a.options } : null);
     setStep({ kind: "answered", question, answer: a, offline });
     // Started by the user's Ask, Stop or option press. Captions are English, so the voice is too.
-    if (ttsReady) void player.speak(a.spoken, "en-IN", session.signal);
+    if (ttsReady) void player.speak(a.spoken, locale, session.signal);
   };
 
   // A tapped option, or a typed or spoken reply that names exactly one, is resolved here without any request.
@@ -159,8 +163,8 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
     const { live } = begin();
     setStep({ kind: "thinking", question });
     void show(question, false, live, (r) => {
-      const now = consultationsOf(r, active.timezone).find((x) => x.id === c.id);
-      return now ? consultationAnswer(r, now, active.displayName) : { kind: "clarify", caption: GONE, spoken: GONE };
+      const now = consultationsOf(r, active.timezone, locale).find((x) => x.id === c.id);
+      return now ? consultationAnswer(r, now, active.displayName, locale) : { kind: "clarify", caption: askCopy(locale).gone, spoken: askCopy(locale).gone };
     });
   };
 
@@ -182,13 +186,13 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
     }
     if (!live()) return;
     if (asked.kind === "aborted") return;
-    if (asked.kind === "invalid") return setStep(asked.reason === "empty" ? { kind: "ready" } : { kind: "error", message: TOO_LONG });
-    if (asked.kind === "failed") return setStep({ kind: "error", message: FAILED });
+    if (asked.kind === "invalid") return setStep(asked.reason === "empty" ? { kind: "ready" } : { kind: "error", message: askCopy(locale).tooLong(MAX_QUESTION_CHARS) });
+    if (asked.kind === "failed") return setStep({ kind: "error", message: askCopy(locale).failed });
     const q = checked.ok ? checked.text : question;
     // An unclear reply to "which one?" asks again instead of dropping the question.
     const unclear = asked.result.intent === "UNSUPPORTED" && asked.result.slots.reason === "unrecognized";
-    if (waiting && unclear) return void show(q, asked.offline, live, () => chooseConsultation(waiting.options, active.displayName, true));
-    await show(q, asked.offline, live, (r) => answer(asked.result, r, active.displayName, new Date(), active.timezone, q));
+    if (waiting && unclear) return void show(q, asked.offline, live, () => chooseConsultation(waiting.options, active.displayName, locale, true));
+    await show(q, asked.offline, live, (r) => answer(asked.result, r, active.displayName, new Date(), active.timezone, locale, q));
   };
 
   // A finished command transcript is asked once, then the recorder goes back to idle.
@@ -424,9 +428,8 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
                 </ul>
               )}
               {step.offline && <p className="hint">The Sva server could not be reached, so Sva answered on this device with the same basic rules.</p>}
-              {locale !== "en-IN" && <p className="hint">Ayu&apos;s answers are in English for now.</p>}
-              {ttsReady && !speaking && playing.state !== "blocked" && (
-                <button type="button" className="link-button" onClick={() => void player.speak(step.answer.spoken, "en-IN", session.signal)}>
+                            {ttsReady && !speaking && playing.state !== "blocked" && (
+                <button type="button" className="link-button" onClick={() => void player.speak(step.answer.spoken, locale, session.signal)}>
                   Hear again
                 </button>
               )}

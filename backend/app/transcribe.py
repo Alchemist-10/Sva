@@ -59,8 +59,6 @@ async def read_upload(request: Request) -> tuple[TranscribeMetadata, str, bytes]
             metadata = TranscribeMetadata.model_validate(data)
         except ValidationError as exc:
             raise SpeechFailure("INVALID_INPUT", "The transcription metadata is invalid.", 400) from exc
-        if metadata.processing != "local":
-            raise SpeechFailure("PROVIDER_UNAVAILABLE", "External voice processing is unavailable.", 503)
 
         media_type = (clip.content_type or "").split(";", 1)[0].strip().lower()
         if media_type not in MEDIA_FORMATS:

@@ -7,6 +7,7 @@ import { Capabilities } from "@sva/contracts";
 import type { MedicationProposal } from "@/lib/plan/medication";
 import { type Readback, readback, type ReadbackLocale, tooLong } from "@/lib/plan/readback";
 import type { Session } from "@/lib/session/session";
+import { cloudSpeechHeaders } from "./cloudSpeech";
 import { type PlayerDeps, type PlayerState, SpeechPlayer } from "./player";
 
 export type ReadAloudView = {
@@ -37,7 +38,11 @@ export class ReadAloud {
   private key: string | null = null;
 
   constructor(private readonly d: ReadAloudDeps) {
-    this.player = new SpeechPlayer({ ...d, onState: (state, message) => this.set({ state, message: message ?? "" }) });
+    this.player = new SpeechPlayer({
+      ...d,
+      speechHeaders: cloudSpeechHeaders,
+      onState: (state, message) => this.set({ state, message: message ?? "" }),
+    });
   }
 
   current(): ReadAloudView {

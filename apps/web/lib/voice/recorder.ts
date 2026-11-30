@@ -9,6 +9,7 @@ import { MAX_SEGMENTS, type NewDraft } from "@/lib/consultation/model";
 import { cleanText } from "@/lib/consultation/segments";
 import type { LocaleCode } from "@/lib/db/profiles";
 import type { Session } from "@/lib/session/session";
+import { sarvamKeyHeaders } from "./cloudSpeech";
 
 export const LIMIT_MS = 120_000;
 // The API rejects decoded audio over 120 s; stopping slightly early keeps encoder padding inside the limit.
@@ -126,6 +127,8 @@ export class ConsultationRecorder {
     private readonly locale: LocaleCode,
     private readonly deps: Deps,
     private readonly mode: Mode = CONSULTATION,
+    // Read at upload time: true only when the user opted in and the server has a cloud provider.
+    private readonly cloud: () => boolean = () => false,
   ) {
     session.signal.addEventListener("abort", () => this.cancel(), { once: true });
   }
@@ -265,21 +268,23 @@ export class ConsultationRecorder {
     const form = new FormData();
     const essence = clip.type.split(";")[0].trim().toLowerCase();
     form.set("audio", clip, `${this.mode.purpose}.${EXTENSIONS[essence] ?? "audio"}`);
+    const cloud = this.cloud();
     form.set(
       "metadata",
       JSON.stringify({
         purpose: this.mode.purpose,
         sessionId: this.deps.uuid(),
         localeHint: this.locale,
-        processing: "local",
+        processing: cloud ? "cloud" : "local",
         participantAttestation: this.snap.attested,
-        externalProcessingConsent: false,
+        externalProcessingConsent: cloud,
       }),
     );
     let status: number;
     let body: unknown;
     try {
-      const r = await this.deps.fetch("/api/transcribe", { method: "POST", body: form, signal: AbortSignal.any([this.session.signal, ctl.signal]) });
+      const headers = cloud ? sarvamKeyHeaders() : {};
+      const r = await this.deps.fetch("/api/transcribe", { method: "POST", headers, body: form, signal: AbortSignal.any([this.session.signal, ctl.signal]) });
       status = r.status;
       body = await r.json().catch(() => null);
     } catch {
@@ -290,7 +295,9 @@ export class ConsultationRecorder {
     this.ctl = null;
     if (status === 200) {
       const ok = TranscribeResponse.safeParse(body);
-      if (!ok.success || ok.data.source !== "local") return this.fail("invalid_reply", true);
+      // Cloud requested may fall back to local; local requested must be local.
+      const accepted: string[] = cloud ? ["cloud", "local"] : ["local"];
+      if (!ok.success || !accepted.includes(ok.data.source)) return this.fail("invalid_reply", true);
       if (ok.data.segments.length === 0) return this.fail("no_speech", false);
       this.clip = null;
       this.set({ phase: "done", result: ok.data });
@@ -389,5 +396,5 @@ export function browserDeps(): Deps | null {
 export function draftFromTranscript(t: Transcript, profileId: string, locale: LocaleCode): NewDraft | null {
   const segments = t.segments.map((s) => ({ ...s, text: cleanText(s.text) })).filter((s) => s.text.length > 0);
   if (segments.length === 0 || segments.length > MAX_SEGMENTS) return null;
-  return { profileId, source: "local", fixtureId: null, locale, segments };
+  return { profileId, source: t.source === "cloud" ? "cloud" : "local", fixtureId: null, locale, segments };
 }

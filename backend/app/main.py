@@ -13,21 +13,26 @@ from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException
 from starlette.requests import ClientDisconnect
 
-from sva_contracts import Capabilities, ErrorEnvelope, Health, Limits, SpeechCapability
+from sva_contracts import Capabilities, ErrorEnvelope, Health, Limits, SpeechCapability, TranscribeResponse
 
 from . import config
 from .extract import add_extract_route
 from .providers.espeak import LocalEspeak, SpeakFailure
+from .providers.indic import LocalIndic
 from .providers.registry import Provider, resolve, status
+from .providers.sarvam import SarvamSTT, SarvamTTS, request_key
 from .providers.whisper import LocalWhisper, SpeechFailure, busy, timed_out
 from .intent import IntentFailure, read_intent_request, respond
 from .speak import read_speak_request
 from .transcribe import MAX_COMMAND_SECONDS, MAX_CONSULTATION_SECONDS, MAX_UPLOAD_BYTES, REQUEST_TIMEOUT_SECONDS, read_upload
 
 LOCALES = ["en-IN", "ml-IN", "hi-IN"]
+INDIC_LOCALES = ("ml-IN", "hi-IN")
 LIMITS = Limits(maxUploadBytes=MAX_UPLOAD_BYTES, maxConsultationSeconds=MAX_CONSULTATION_SECONDS,
                 maxCommandSeconds=MAX_COMMAND_SECONDS, maxSpeakChars=500)
 NO_STORE = {"Cache-Control": "no-store"}
+CONSENT_HEADER = "x-sva-external-consent"
+VOICE_HEADER = "X-Sva-Voice"  # engine that spoke: "sarvam" or "espeak"
 HTTP_CODES = {400: "INVALID_INPUT", 404: "INVALID_INPUT", 405: "INVALID_INPUT", 413: "AUDIO_TOO_LONG", 415: "UNSUPPORTED_MEDIA", 422: "INVALID_INPUT", 429: "BUSY"}
 
 
@@ -62,14 +67,17 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
     tts = resolve("tts", s)
     extraction = resolve("extraction", s)
     upload_slot = asyncio.Lock()
+    indic = LocalIndic(s.indic_model_dir)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         if isinstance(stt, LocalWhisper):
             stt.start()
+        indic.start()
         try:
             yield
         finally:
+            indic.close()
             if isinstance(stt, LocalWhisper):
                 stt.close()
 
@@ -100,18 +108,36 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
     def capabilities() -> JSONResponse:
         return JSONResponse(build_capabilities(build_health(stt, tts, extraction), s).model_dump(), headers=NO_STORE)
 
+    async def local_transcribe(audio, media_type, max_seconds, locale_hint, deadline) -> TranscribeResponse:
+        if locale_hint in INDIC_LOCALES and indic.state() == "ready":
+            return await indic.transcribe(audio, media_type, max_seconds, locale_hint, deadline)
+        if locale_hint in INDIC_LOCALES and indic.state() == "starting":
+            # Whisper base returns the wrong script for ml/hi, so ask for a retry instead of a bad transcript.
+            raise SpeechFailure("MODEL_UNAVAILABLE", "The speech model is still loading. Try again in a moment.", 503, True)
+        if not isinstance(stt, LocalWhisper):
+            raise SpeechFailure("MODEL_UNAVAILABLE", "The local speech model is unavailable.", 503, True)
+        return await stt.transcribe(audio, media_type, max_seconds, locale_hint, deadline)
+
     @app.post("/v1/transcribe")
     async def transcribe(request: Request) -> JSONResponse:
         deadline = monotonic() + REQUEST_TIMEOUT_SECONDS
         try:
-            if upload_slot.locked() or (isinstance(stt, LocalWhisper) and stt.is_busy()):
+            if upload_slot.locked() or indic.is_busy() or (isinstance(stt, LocalWhisper) and stt.is_busy()):
                 raise busy()
             async with upload_slot, asyncio.timeout(REQUEST_TIMEOUT_SECONDS):
+                key = request_key(request.headers, s.sarvam_api_key)
                 metadata, media_type, audio = await read_upload(request)
-                if not isinstance(stt, LocalWhisper):
-                    raise SpeechFailure("MODEL_UNAVAILABLE", "The local speech model is unavailable.", 503, True)
                 max_seconds = MAX_COMMAND_SECONDS if metadata.purpose == "command" else MAX_CONSULTATION_SECONDS
-                result = await stt.transcribe(audio, media_type, max_seconds, metadata.localeHint, deadline)
+                result = None
+                if metadata.processing == "cloud" and s.allow_external and key:
+                    try:
+                        result = await SarvamSTT(key).transcribe(audio, media_type, max_seconds, metadata.localeHint, deadline)
+                    except SpeechFailure as failure:
+                        # Auth, credit, rate-limit and outage errors fall back to local; other failures are returned.
+                        if failure.code != "PROVIDER_UNAVAILABLE":
+                            raise
+                if result is None:
+                    result = await local_transcribe(audio, media_type, max_seconds, metadata.localeHint, deadline)
         except TimeoutError:
             failure = timed_out()
             return error(failure.code, str(failure), failure.status, failure.retryable)
@@ -128,12 +154,20 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
     async def speak(request: Request) -> Response:
         try:
             req = await read_speak_request(request)
+            key = request_key(request.headers, s.sarvam_api_key)
+            # Sarvam voice needs this request's consent header; any Sarvam failure falls back to local eSpeak.
+            if request.headers.get(CONSENT_HEADER) == "true" and s.allow_external and key:
+                try:
+                    wav = await SarvamTTS(key).synthesize(req.text, req.locale)
+                    return Response(wav, media_type="audio/wav", headers={**NO_STORE, VOICE_HEADER: "sarvam"})
+                except SpeechFailure:
+                    pass
             if not isinstance(tts, LocalEspeak):
                 raise SpeakFailure("PROVIDER_UNAVAILABLE", "Local speech is unavailable.", 503, True)
             wav = await tts.synthesize(req.text, req.locale)
-        except SpeakFailure as f:
+        except (SpeakFailure, SpeechFailure) as f:
             return error(f.code, str(f), f.status, f.retryable)
-        return Response(wav, media_type="audio/wav", headers=NO_STORE)
+        return Response(wav, media_type="audio/wav", headers={**NO_STORE, VOICE_HEADER: "espeak"})
 
     @app.post("/v1/intent")
     async def intent(request: Request) -> JSONResponse:

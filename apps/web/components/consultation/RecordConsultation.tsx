@@ -10,9 +10,11 @@ import type { LocaleCode } from "@/lib/db/profiles";
 import type { Session } from "@/lib/session/session";
 import { summary } from "@/lib/status/capability";
 import { useCapability } from "@/lib/status/useCapability";
+import { cloudAvailable, readCloudSpeech } from "@/lib/voice/cloudSpeech";
 import {
   attachLifecycle,
   browserDeps,
+  CONSULTATION,
   ConsultationRecorder,
   draftFromTranscript,
   type Failure,
@@ -66,10 +68,22 @@ const clock = (ms: number) => {
 };
 
 export function RecordConsultation({ profileId, profileName, locale, session, isCurrent, onCreate }: Props) {
+  // Cloud is used only when this tab opted in and the server has a key; until that check resolves, it stays local.
+  const [cloudBox] = useState(() => ({ on: false }));
+  const [cloud, setCloud] = useState(false);
   const [rec] = useState(() => {
     const deps = browserDeps();
-    return deps ? new ConsultationRecorder(session, isCurrent, locale, deps) : null;
+    return deps ? new ConsultationRecorder(session, isCurrent, locale, deps, CONSULTATION, () => cloudBox.on) : null;
   });
+  useEffect(() => {
+    const ctl = new AbortController();
+    void cloudAvailable(fetch, ctl.signal).then((ok) => {
+      if (ctl.signal.aborted) return;
+      cloudBox.on = ok && readCloudSpeech();
+      setCloud(cloudBox.on);
+    });
+    return () => ctl.abort();
+  }, [cloudBox]);
   const cap = useCapability();
   const checkAgain = cap.recheck;
   const [retain, setRetain] = useState(false);
@@ -226,7 +240,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
               </div>
               <div>
                 <dt>Where audio goes</dt>
-                <dd>Sent once to {processingPlace(hosted)}. Not to any other service.</dd>
+                <dd>{cloud ? "Sent once to Sarvam cloud (Sarvam AI, India). Not to any other service." : `Sent once to ${processingPlace(hosted)}. Not to any other service.`}</dd>
               </div>
               <div>
                 <dt>Audio</dt>

@@ -5,6 +5,9 @@ uvicorn==0.54.0
 pydantic==2.14.4
 python-multipart==0.0.34
 faster-whisper==1.2.1
+# IndicConformer ONNX STT; onnx-asr cpu extra needs onnxruntime >=1.18.1 excluding 1.24.1, 1.25.*, 1.26.0.
+onnx-asr==0.12.0
+onnxruntime==1.32.0
 ctranslate2==4.9.1
 numpy==2.5.5
 # faster-whisper 1.2.1 passes a metadata_errors argument removed in later PyAV.

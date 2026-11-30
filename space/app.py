@@ -19,15 +19,29 @@ from huggingface_hub import snapshot_download
 ROOT = Path(__file__).parent
 MODEL_DIR = ROOT / "models" / "whisper-base"
 MODEL_SHA256 = "d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9"
+INDIC_MODELS = {
+    "indicconformer-ml": ("OpenVoiceOS/ai4bharat-indicconformer-ml-onnx", "e3c79c0a33835432119fd27bf7d53a40138a6401",
+                          "e1d1bfd48ecc92d3731b40f14e4ed68741b7365d42835ae0fab87ea2fdb9a415"),
+    "indicconformer-hi": ("OpenVoiceOS/ai4bharat-indicconformer-hi-onnx", "8960b8611af5b8c375d442d52907360176410c8b",
+                          "c2044177b6d44494fe40be755466845a4c7bd1b5a5d1f6a15b33b2b4ba6011cd"),
+}
 
 snapshot_download("Systran/faster-whisper-base", revision="ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66",
                   local_dir=MODEL_DIR, allow_patterns=["config.json", "model.bin", "tokenizer.json", "vocabulary.txt"])
 with open(MODEL_DIR / "model.bin", "rb") as f:
     if hashlib.file_digest(f, "sha256").hexdigest() != MODEL_SHA256:
         raise SystemExit("Whisper model checksum mismatch")
+for name, (repo, revision, sha256) in INDIC_MODELS.items():
+    local_dir = ROOT / "models" / name
+    snapshot_download(repo, revision=revision, local_dir=local_dir, allow_patterns=["config.json", "model.int8.onnx", "vocab.txt"])
+    with open(local_dir / "model.int8.onnx", "rb") as f:
+        if hashlib.file_digest(f, "sha256").hexdigest() != sha256:
+            raise SystemExit(f"{name} checksum mismatch")
 
+# Cloud speech is opt-in: users may bring their own key, and each request still needs the user's separate consent.
 os.environ.update(STT_PROVIDER="local", TTS_PROVIDER="local", EXTRACTION_PROVIDER="rules",
-                  ALLOW_EXTERNAL_PROVIDERS="false", WHISPER_MODEL_DIR=str(MODEL_DIR))
+                  ALLOW_EXTERNAL_PROVIDERS="true",
+                  WHISPER_MODEL_DIR=str(MODEL_DIR), INDIC_MODEL_DIR=str(ROOT / "models"))
 sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "contracts" / "python")]
 from app.main import create_app  # noqa: E402
 
