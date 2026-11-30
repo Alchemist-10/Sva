@@ -23,7 +23,7 @@ export class ExtractUnavailable extends Error {
   }
 }
 
-// The rules are English only and run whatever the transcript's locale tag says.
+// English and native-script Malayalam/Hindi rules run whatever the locale tag says; romanized code-mix follows the tag.
 export function extractRequest(t: TranscriptRevision, sessionId: string, consultationAt: string, timezone: string): z.infer<typeof ExtractRequest> {
   return ExtractRequest.parse({
     sessionId,

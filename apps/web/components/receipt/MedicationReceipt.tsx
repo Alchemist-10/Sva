@@ -209,7 +209,7 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
               <Wand size={16} strokeWidth={1.75} aria-hidden="true" />
               {suggesting ? "Reading the transcript" : "Suggest from transcript"}
             </button>
-            <span className="hint">{canSuggest ? "English phrases only." : "Suggestions are not available right now."} You can always select the words yourself.</span>
+            <span className="hint">{canSuggest ? "Understands common English, Malayalam and Hindi phrasings." : "Suggestions are not available right now."} You can always select the words yourself.</span>
           </div>
           {suggestError && (
             <p className="notice" role="alert">

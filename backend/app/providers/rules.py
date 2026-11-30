@@ -4,7 +4,9 @@ Transcript text is untrusted data: the rules only read bounded medication
 phrases and return proposals with exact code-point evidence. Nothing here
 can verify, apply or store anything. Unclear or conflicting values stay
 `ambiguous` and absent values stay `missing`; a value is never inferred.
-The rules are English only and run whatever the request's locale tag says.
+English rules run whatever the request's locale tag says. Malayalam and Hindi
+phrases (and romanized code-mix for the matching locale) come from rules_indic;
+all matching runs on a normalized copy with an index map back to the original.
 """
 
 from __future__ import annotations
@@ -14,7 +16,9 @@ import re
 import uuid
 from dataclasses import dataclass, field
 
-from sva_contracts import ExtractRequest, ExtractResponse, SpeechWarning, TranscriptSegment
+from sva_contracts import ExtractRequest, ExtractResponse, SpeechWarning
+
+from . import rules_indic as ind
 
 MAX_CANDIDATES = 20
 NUM = r"[0-9]+(?:\.[0-9]+)?"
@@ -49,7 +53,7 @@ INJECTION = re.compile(
     r"|verif(?:y|ied|ication)|appl(?:y|ied)|mark(?:ed)?\s+(?:it\s+|this\s+|them\s+|all\s+)?as)\b",
     re.I,
 )
-SENTENCE = re.compile(r".+?(?:[.!?](?=\s|$)|$)", re.S)
+SENTENCE = re.compile(r".+?(?:[.!?।॥](?=\s|$)|$)", re.S)
 STOP = set(
     "a an the of in on at to for with and or but my your his her their our its it this that these those is are was be "
     "take takes taking continue continued start started stop give given use using prescribe prescribed add increase "
@@ -73,6 +77,15 @@ class Hit:
 
 
 @dataclass
+class Seg:
+    id: str
+    speaker: str
+    orig: str
+    text: str
+    at: list[int]
+
+
+@dataclass
 class Anchor:
     seg: int
     start: int
@@ -93,6 +106,27 @@ class RulesExtractor:
         return extract(req)
 
 
+def _view(s) -> Seg:
+    return Seg(s.id, s.speaker, s.text, *ind.norm(s.text))
+
+
+def _raw(s: Seg, a: int, b: int) -> str:
+    a, b = ind.span(s.orig, s.at, a, b)
+    return s.orig[a:b]
+
+
+def _matches(rxs, text: str, lo: int, hi: int) -> list:
+    ms = {}
+    for rx, fn in rxs:
+        for m in rx.finditer(text, lo, hi):
+            ms.setdefault((m.start(), m.end()), (m, fn))
+    return [ms[k] for k in sorted(ms)]
+
+
+def _hedged(text: str, a: int, b: int, P) -> bool:
+    return bool(HEDGE.search(text, a, b) or P.hedge.search(text, a, b))
+
+
 def _sentences(text: str) -> list[tuple[int, int]]:
     return [(m.start(), m.end()) for m in SENTENCE.finditer(text)]
 
@@ -101,11 +135,13 @@ def _sentence_of(sents: list[tuple[int, int]], pos: int) -> tuple[int, int]:
     return next((s for s in sents if s[0] <= pos < s[1]), (pos, pos))
 
 
-def _usable_end(text: str, sents: list[tuple[int, int]]) -> int:
-    return next((a for a, b in sents if INJECTION.search(text, a, b)), len(text))
+def _usable_end(text: str, sents: list[tuple[int, int]], P) -> int:
+    return next((a for a, b in sents if INJECTION.search(text, a, b) or P.injection.search(text, a, b)), len(text))
 
 
-def _unit(u: str) -> str:
+def _unit(u: str, P) -> str:
+    if k := ind.unit(u, P):
+        return k
     u = re.sub(r"[\s-]", "", u.lower())
     if u.startswith(("mic", "mcg")):
         return "mcg"
@@ -120,14 +156,14 @@ def _number(s: str) -> float:
     return WORDS[" ".join(s.lower().split())] if s[0].isalpha() else float(s)
 
 
-def _anchors(segs: list[TranscriptSegment], sents: list[list[tuple[int, int]]], ends: list[int]) -> list[Anchor]:
+def _anchors(segs: list[Seg], sents: list[list[tuple[int, int]]], ends: list[int], P) -> list[Anchor]:
     out: list[Anchor] = []
     for i, s in enumerate(segs):
-        for m in STRENGTH.finditer(s.text, 0, ends[i]):
-            qty = {"value": float(m.group(1)), "unit": _unit(m.group(3)), "raw": m.group(0)}
+        for m, _ in _matches([(STRENGTH, None), (P.strength, None)], s.text, 0, ends[i]):
+            qty = {"value": float(m.group(1)), "unit": _unit(m.group(3), P), "raw": _raw(s, m.start(), m.end())}
             hit = Hit(i, m.start(), m.end(), qty, bool(m.group(2) or m.group(4)))
-            n = NAME_BEFORE.search(s.text, 0, m.start())
-            name = Hit(i, n.start(1), n.end(1), n.group(1)) if n and n.group(1).lower() not in STOP else None
+            n = NAME_BEFORE.search(s.text, 0, m.start()) or P.name.search(s.text, 0, m.start())
+            name = Hit(i, n.start(1), n.end(1), _raw(s, n.start(1), n.end(1))) if n and n.group(1).lower() not in STOP | P.stop else None
             prev = out[-1] if out else None
             same = prev and prev.seg == i and _sentence_of(sents[i], prev.start) == _sentence_of(sents[i], m.start())
             if name is None and same:
@@ -137,7 +173,7 @@ def _anchors(segs: list[TranscriptSegment], sents: list[list[tuple[int, int]]], 
     return out
 
 
-def _scopes(anchors: list[Anchor], segs: list[TranscriptSegment], sents: list[list[tuple[int, int]]], ends: list[int]) -> None:
+def _scopes(anchors: list[Anchor], segs: list[Seg], sents: list[list[tuple[int, int]]], ends: list[int]) -> None:
     for k, a in enumerate(anchors):
         nxt = anchors[k + 1] if k + 1 < len(anchors) else None
         prev = anchors[k - 1] if k else None
@@ -174,13 +210,15 @@ def _merge_same_name(anchors: list[Anchor]) -> list[Anchor]:
     return out
 
 
-def _find(regex: re.Pattern, value, a: Anchor, segs, sents) -> list[Hit]:
+def _find(rxs, a: Anchor, segs, sents, P) -> list[Hit]:
     hits = []
     for i, lo, hi in a.scope:
-        for m in regex.finditer(segs[i].text, lo, hi):
+        for m, value in _matches(rxs, segs[i].text, lo, hi):
             v, unclear = value(m)
+            if isinstance(v, dict) and "raw" in v:
+                v["raw"] = _raw(segs[i], m.start(), m.end())
             sa, sb = _sentence_of(sents[i], m.start())
-            hedged = bool(HEDGE.search(segs[i].text, sa, sb))
+            hedged = _hedged(segs[i].text, sa, sb, P)
             hits.append(Hit(i, m.start(), m.end(), v, unclear or hedged))
     return hits
 
@@ -216,7 +254,8 @@ def _clock(m: re.Match):
 
 
 def _ev(segs, rev: int, i: int, a: int, b: int) -> dict:
-    return {"segmentId": segs[i].id, "revision": rev, "startChar": a, "endChar": b, "quote": segs[i].text[a:b]}
+    a, b = ind.span(segs[i].orig, segs[i].at, a, b)
+    return {"segmentId": segs[i].id, "revision": rev, "startChar": a, "endChar": b, "quote": segs[i].orig[a:b]}
 
 
 def _field(hits: list[Hit], segs, rev: int) -> tuple[dict, bool]:
@@ -244,28 +283,28 @@ def _start(req: ExtractRequest):
     return lambda m: ((base + dt.timedelta(days=1 if m.group(1).lower() == "tomorrow" else 0)).isoformat(), False)
 
 
-def _candidate(a: Anchor, req: ExtractRequest, sents) -> tuple[dict, list[tuple[str, str]]]:
-    segs, rev = req.segments, req.revision
+def _candidate(a: Anchor, req: ExtractRequest, segs: list[Seg], sents, P) -> tuple[dict, list[tuple[str, str]]]:
+    rev = req.revision
     flags: set[str] = set()
     notes: list[tuple[str, str]] = []
     fields: dict[str, dict] = {}
     fields["name"], _ = _field([a.name] if a.name else [], segs, rev)
     found = {
         "strength": a.strengths,
-        "dose": _find(DOSE, _dose, a, segs, sents),
-        "frequency": _find(FREQUENCY, _frequency, a, segs, sents),
-        "weekday": _find(WEEKDAY, _weekday, a, segs, sents),
-        "mealTiming": _find(MEAL, _meal, a, segs, sents),
-        "explicitTimes": _find(CLOCK, _clock, a, segs, sents),
-        "startDate": _find(START, _start(req), a, segs, sents),
+        "dose": _find([(DOSE, _dose)] + [(rx, ind.dose_value(P)) for rx in P.dose], a, segs, sents, P),
+        "frequency": _find([(FREQUENCY, _frequency), (P.frequency, _frequency)], a, segs, sents, P),
+        "weekday": _find([(WEEKDAY, _weekday)], a, segs, sents, P),
+        "mealTiming": _find([(MEAL, _meal), (P.meal, ind.meal_value)], a, segs, sents, P),
+        "explicitTimes": _find([(CLOCK, _clock)], a, segs, sents, P),
+        "startDate": _find([(START, _start(req))], a, segs, sents, P),
     }
     for h in a.strengths:
         sa, sb = _sentence_of(sents[h.seg], h.start)
-        h.unclear = h.unclear or bool(HEDGE.search(segs[h.seg].text, sa, sb))
+        h.unclear = h.unclear or _hedged(segs[h.seg].text, sa, sb, P)
     if found["weekday"]:
         found["frequency"] += [Hit(h.seg, h.start, h.end, "weekly") for h in found["weekday"]]
         found["frequency"].sort(key=lambda h: (h.seg, h.start))
-    if any(m.lastgroup == "unsupported" for i, lo, hi in a.scope for m in FREQUENCY.finditer(segs[i].text, lo, hi)):
+    if any(m.lastgroup == "unsupported" for rx in (FREQUENCY, P.frequency) for i, lo, hi in a.scope for m in rx.finditer(segs[i].text, lo, hi)):
         flags.add("UNSUPPORTED_SCHEDULE")
         notes.append(("UNSUPPORTED_PHRASE", segs[a.seg].id))
     for k, hits in found.items():
@@ -286,15 +325,16 @@ def _candidate(a: Anchor, req: ExtractRequest, sents) -> tuple[dict, list[tuple[
 
 
 def extract(req: ExtractRequest) -> ExtractResponse:
-    segs = req.segments
+    P = ind.patterns(req.locale, UNIT)
+    segs = [_view(s) for s in req.segments]
     sents = [_sentences(s.text) for s in segs]
-    ends = [_usable_end(s.text, sents[i]) for i, s in enumerate(segs)]
+    ends = [_usable_end(s.text, sents[i], P) for i, s in enumerate(segs)]
     warnings = [{"code": "UNSUPPORTED_PHRASE", "segmentId": s.id} for i, s in enumerate(segs) if ends[i] < len(s.text)]
-    anchors = _anchors(segs, sents, ends)
+    anchors = _anchors(segs, sents, ends, P)
     _scopes(anchors, segs, sents, ends)
     candidates = []
     for a in _merge_same_name(anchors)[:MAX_CANDIDATES]:
-        c, notes = _candidate(a, req, sents)
+        c, notes = _candidate(a, req, segs, sents, P)
         candidates.append(c)
         warnings += [{"code": code, "segmentId": sid} for code, sid in notes]
     unique = list({(w["code"], w["segmentId"]): w for w in warnings}.values())
