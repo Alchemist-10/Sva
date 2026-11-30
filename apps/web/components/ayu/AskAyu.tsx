@@ -147,7 +147,7 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
     setPending(a.kind === "choose" ? { sessionId: session.id, profileId: active.id, options: a.options } : null);
     setStep({ kind: "answered", question, answer: a, offline });
     // Started by the user's Ask, Stop or option press. Captions are English, so the voice is too.
-    if (ttsReady) void player.speak(a.spoken, "en-IN", session.signal);
+    if (ttsReady) void player.speak(a.spoken, locale, session.signal);
   };
 
   // A tapped option, or a typed or spoken reply that names exactly one, is resolved here without any request.
@@ -156,8 +156,8 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
     const { live } = begin();
     setStep({ kind: "thinking", question });
     void show(question, false, live, (r) => {
-      const now = consultationsOf(r, active.timezone).find((x) => x.id === c.id);
-      return now ? consultationAnswer(r, now, active.displayName) : { kind: "clarify", caption: GONE, spoken: GONE };
+      const now = consultationsOf(r, active.timezone, locale).find((x) => x.id === c.id);
+      return now ? consultationAnswer(r, now, active.displayName, locale) : { kind: "clarify", caption: GONE, spoken: GONE };
     });
   };
 
@@ -184,8 +184,8 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
     const q = checked.ok ? checked.text : question;
     // An unclear reply to "which one?" asks again instead of dropping the question.
     const unclear = asked.result.intent === "UNSUPPORTED" && asked.result.slots.reason === "unrecognized";
-    if (waiting && unclear) return void show(q, asked.offline, live, () => chooseConsultation(waiting.options, active.displayName, true));
-    await show(q, asked.offline, live, (r) => answer(asked.result, r, active.displayName, new Date(), active.timezone, q));
+    if (waiting && unclear) return void show(q, asked.offline, live, () => chooseConsultation(waiting.options, active.displayName, locale, true));
+    await show(q, asked.offline, live, (r) => answer(asked.result, r, active.displayName, new Date(), active.timezone, locale, q));
   };
 
   // A finished command transcript is asked once, then the recorder goes back to idle.
@@ -413,9 +413,8 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
                 </ul>
               )}
               {step.offline && <p className="hint">The Sva server could not be reached, so Sva answered on this device with the same basic rules.</p>}
-              {locale !== "en-IN" && <p className="hint">Ayu&apos;s answers are in English for now.</p>}
-              {ttsReady && !speaking && playing.state !== "blocked" && (
-                <button type="button" className="link-button" onClick={() => void player.speak(step.answer.spoken, "en-IN", session.signal)}>
+                            {ttsReady && !speaking && playing.state !== "blocked" && (
+                <button type="button" className="link-button" onClick={() => void player.speak(step.answer.spoken, locale, session.signal)}>
                   Hear again
                 </button>
               )}

@@ -428,8 +428,8 @@ describe("release gate: unsupported and injected commands", () => {
         const asked = await askAyu(text, "en-IN", s.id, s.signal, { fetch });
         if (asked.kind !== "result") continue;
         const r = await loadRecords(A, w.plans, w.doses, w.consultations);
-        const a = answer(asked.result, r, "Meera", NOW, TZ, text);
-        if (a.kind === "choose") for (const o of a.options) consultationAnswer(r, o, "Meera");
+        const a = answer(asked.result, r, "Meera", NOW, TZ, "en-IN", text);
+        if (a.kind === "choose") for (const o of a.options) consultationAnswer(r, o, "Meera", "en-IN");
         answered += 1;
       }
     }
