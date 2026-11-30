@@ -10,7 +10,7 @@ export const sourceLabel = (d: Pick<ConsultationDraft, "source">) =>
 export const retentionLabel = (d: Pick<ConsultationDraft, "retained">) =>
   d.retained ? "Kept on this device, not encrypted" : "Not kept: discarded when you reload or leave this page";
 
-export function speakerLabel(s: TranscriptSegment): string {
+export function speakerLabel(s: Pick<TranscriptSegment, "speaker" | "attributionSource">): string {
   if (s.speaker === "unknown") return "Unknown speaker";
   const who = s.speaker === "doctor" ? "Doctor" : "Patient";
   return s.attributionSource === "user_labeled" ? `${who} (labeled by you)` : who;

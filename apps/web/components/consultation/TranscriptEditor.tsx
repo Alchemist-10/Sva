@@ -7,6 +7,7 @@ import { editSegment, sameSegments } from "@/lib/consultation/segments";
 import { FollowUpReceipt } from "../receipt/FollowUpReceipt";
 import { MeasurementReceipt } from "../receipt/MeasurementReceipt";
 import { MedicationReceipt } from "../receipt/MedicationReceipt";
+import { KeptNotes, NoteReceipt } from "../receipt/NoteReceipt";
 import { formatTime, LANG, LOCALE_NAMES, retentionLabel, sourceLabel, speakerLabel } from "./labels";
 
 type Props = { store: DraftStore; draft: ConsultationDraft; onChanged: () => void; onDiscarded: () => void };
@@ -19,7 +20,8 @@ export function TranscriptEditor({ store, draft, onChanged, onDiscarded }: Props
   const [edit, setEdit] = useState<TranscriptSegment[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [adding, setAdding] = useState<"medication" | "follow_up" | "measurement_task">("medication");
+  const [adding, setAdding] = useState<"medication" | "follow_up" | "measurement_task" | "note">("medication");
+  const [notesVersion, setNotesVersion] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -183,6 +185,9 @@ export function TranscriptEditor({ store, draft, onChanged, onDiscarded }: Props
             <label className="choice">
               <input type="radio" name="adding" checked={adding === "measurement_task"} onChange={() => setAdding("measurement_task")} /> Measurement task
             </label>
+            <label className="choice">
+              <input type="radio" name="adding" checked={adding === "note"} onChange={() => setAdding("note")} /> Note
+            </label>
           </fieldset>
           <MedicationReceipt
             hidden={!!edit || confirmDiscard || adding !== "medication"}
@@ -206,6 +211,15 @@ export function TranscriptEditor({ store, draft, onChanged, onDiscarded }: Props
             retained={draft.retained}
             lang={lang}
           />
+          <NoteReceipt
+            hidden={!!edit || confirmDiscard || adding !== "note"}
+            key={`n:${draft.id}`}
+            transcript={current}
+            retained={draft.retained}
+            lang={lang}
+            onKept={() => setNotesVersion((v) => v + 1)}
+          />
+          <KeptNotes hidden={!!edit || confirmDiscard} transcript={current} lang={lang} version={notesVersion} />
         </>
       )}
 
