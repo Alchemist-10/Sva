@@ -53,7 +53,7 @@ const TODAY_NATIVE: [string, string[]][] = [
   ["aaj", ["dawa", "dava", "dawai", "goli", "leni"]],
 ];
 
-// "What did the doctor say?" (#20). Malayalam and Hindi phrasings are pending fluent review by @nidheerakesh.
+// "What did the doctor say?" (#20). Malayalam and Hindi phrasings are approved by @nidheerakesh on 2026-11-30.
 const CONSULTATION = [
   /\bwhat (did|has) (the |my )?doctor (say|said|tell|told|advise)\b/,
   /\bwhat (the |my )?doctor (said|told|advised)\b/,

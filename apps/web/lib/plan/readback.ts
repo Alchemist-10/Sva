@@ -2,7 +2,7 @@
 // The medicine name is copied exactly as in the source (never translated or
 // transliterated); numbers, units, clock times and dates are read as displayed.
 // Missing fields are read as "not given". No advice, no interpretation.
-// Malayalam and Hindi templates: pending fluent review by @nidheerakesh.
+// Malayalam and Hindi templates: approved by @nidheerakesh on 2026-11-30.
 import { cpLen } from "@sva/contracts";
 import { fieldValue, fmtMeal, fmtQty } from "./format";
 import { type MedField, MED_FIELDS, type MedicationProposal } from "./medication";
