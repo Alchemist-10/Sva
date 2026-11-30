@@ -58,11 +58,13 @@ type Upstream = { path: `/${string}`; init?: RequestInit; okStatuses?: number[];
 export async function proxyJson<T extends z.ZodType>(schema: T, up: Upstream): Promise<Response> {
   let r: Response;
   try {
+    const timeout = AbortSignal.timeout(up.timeoutMs ?? TIMEOUT_MS);
+    const signal = up.init?.signal ? AbortSignal.any([timeout, up.init.signal]) : timeout;
     r = await fetch(apiBase() + up.path, {
       ...up.init,
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(up.timeoutMs ?? TIMEOUT_MS),
+      signal,
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === "TimeoutError")
