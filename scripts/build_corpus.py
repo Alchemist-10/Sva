@@ -43,6 +43,33 @@ def speak(text, voice, tmp):
     return to_pcm(raw, tmp)
 
 
+_MMS = {}
+PUNCT = str.maketrans("", "", ".,?!;:\u0964\u0965")
+
+
+def mms_speak(model_id, revision, text, tmp):
+    import numpy as np
+    import torch
+    from transformers import AutoTokenizer, VitsModel
+
+    if model_id not in _MMS:
+        torch.set_num_threads(1)
+        tok = AutoTokenizer.from_pretrained(model_id, revision=revision)
+        model = VitsModel.from_pretrained(model_id, revision=revision).eval()
+        _MMS[model_id] = (tok, model)
+    tok, model = _MMS[model_id]
+    torch.manual_seed(0)
+    with torch.no_grad():
+        wav = model(**tok(text.translate(PUNCT), return_tensors="pt")).waveform[0].numpy()
+    raw = tmp / "mms.wav"
+    with wave.open(str(raw), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(model.config.sampling_rate)
+        w.writeframes((np.clip(wav, -1, 1) * 32767).astype("<i2").tobytes())
+    return to_pcm(raw, tmp)
+
+
 def silence(ms):
     return array.array("h", bytes(2 * RATE * ms // 1000))
 
@@ -113,9 +140,53 @@ def provenance(item, versions):
     }
 
 
+def entry(item, dest, pcm, prov, transcript):
+    data = dest.read_bytes()
+    return {
+        "id": item["id"] if prov["kind"] != "synthetic_neural_tts" else f"{item['id']}.mms",
+        "sourceId": item["id"],
+        "file": f"clips/{dest.name}",
+        "mime": "audio/ogg; codecs=opus",
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "bytes": len(data),
+        "durationMs": len(pcm) * 1000 // RATE,
+        "group": item["group"],
+        "purpose": item["purpose"],
+        "locale": item["locale"],
+        "synthetic": True,
+        "provenance": prov,
+        "script": item["segments"],
+        "expectedTranscript": transcript,
+        "expected": item["expected"],
+        "tags": item["tags"],
+        "limitations": item["limitations"],
+        "review": {"fluentReview": "pending", "reviewer": None, "reviewedAt": None},
+    }
+
+
+def mms_provenance(item, revisions, versions):
+    m = item["mms"]["model"]
+    return {
+        "kind": "synthetic_neural_tts",
+        "humanVoice": False,
+        "consent": "not applicable: synthetic speech, no person recorded",
+        "engine": f"{m}@{revisions[m]}",
+        "runtime": f"torch {versions['torch']}, transformers {versions['transformers']}, seed 0, 1 thread",
+        "ffmpeg": versions["ffmpeg"],
+        "license": "CC-BY-NC-4.0 (Meta MMS-TTS); see fixtures/audio/LICENSES.md",
+        "spokenText": item["mms"]["spokenText"],
+        "generator": GENERATOR,
+    }
+
+
 def main():
     corpus = json.loads((AUDIO / "corpus.json").read_text(encoding="utf-8"))
     versions = {p: pkg_version(p) for p in ("espeak-ng", "ffmpeg")}
+    import torch
+    import transformers
+
+    versions.update(torch=torch.__version__, transformers=transformers.__version__)
+    revisions = corpus["mmsModels"]
     clips = AUDIO / "clips"
     clips.mkdir(exist_ok=True)
     clean, entries = {}, []
@@ -126,26 +197,14 @@ def main():
             clean[item["id"]] = pcm
             dest = clips / f"{item['id']}.ogg"
             encode(pcm, dest, tmp)
-            data = dest.read_bytes()
-            entries.append({
-                "id": item["id"],
-                "file": f"clips/{dest.name}",
-                "mime": "audio/ogg; codecs=opus",
-                "sha256": hashlib.sha256(data).hexdigest(),
-                "bytes": len(data),
-                "durationMs": len(pcm) * 1000 // RATE,
-                "group": item["group"],
-                "purpose": item["purpose"],
-                "locale": item["locale"],
-                "synthetic": True,
-                "provenance": provenance(item, versions),
-                "script": item["segments"],
-                "expectedTranscript": " ".join(s["text"] for s in item["segments"]),
-                "expected": item["expected"],
-                "tags": item["tags"],
-                "limitations": item["limitations"],
-                "review": {"fluentReview": "pending", "reviewer": None, "reviewedAt": None},
-            })
+            text = " ".join(s["text"] for s in item["segments"])
+            entries.append(entry(item, dest, pcm, provenance(item, versions), text))
+            if "mms" in item:
+                spoken = item["mms"]["spokenText"] or text
+                mpcm = mms_speak(item["mms"]["model"], revisions[item["mms"]["model"]], spoken, tmp)
+                mdest = clips / f"{item['id']}.mms.ogg"
+                encode(mpcm, mdest, tmp)
+                entries.append(entry(item, mdest, mpcm, mms_provenance(item, revisions, versions), spoken))
     manifest = {
         "version": corpus["version"],
         "note": corpus["note"],

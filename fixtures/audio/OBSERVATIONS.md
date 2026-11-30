@@ -33,3 +33,25 @@ Per-clip transcription time was 1.6 to 5.5 s after a 1.8 s model load (warm cach
 - Synthetic Malayalam and Hindi clips cannot evaluate Indic recognition. Staged human recordings (see `RECORDING.md`) are required for T04 and #32.
 - With the `ml` hint, Whisper `base` emitted Tamil script for every Malayalam clip. #8 should test real Malayalam recordings with `base` and `small` before choosing a model, and must not present this output as Malayalam.
 - English clips are usable for pipeline and safety tests (injection, urgent, overlap, silence, noise), not for accuracy claims.
+
+## Second run: neural TTS (Meta MMS-TTS) for Malayalam and Hindi
+
+Same machine and settings, comparing Whisper `base` and `small` (int8, language hint `ml` / `hi`). `.mms` clips are MMS-TTS renderings of the same scripts with numbers spelled out.
+
+| Clip | `base` | `small` |
+| --- | --- | --- |
+| ml-consult-01.mms | Tamil-script output | "sorry, I forgot that it was in the last video..." (hallucination), 49 s |
+| ml-intent-appointment.mms | Tamil-script output | "My next appointment is N." (English translation, not transcript) |
+| ml-intent-symptom.mms | Tamil-script output | इनिक इगिन्नाले मुदल तलावेदने हूंद (Malayalam sounds in Devanagari) |
+| ml-codemix-dose (eSpeak) | Tamil-script output | morning tablet kajitu |
+| hi-intent-dose.mms | آج سوبا کی دوال ایلی (correct words, Urdu script) | आज सुबा की दवा लेली (close) |
+| hi-intent-observation.mms | میری فاستینشگر آج ایک سو تیس تی (Urdu script) | मेरी पास्टिंट शुगर आज एक सोटीस थी (close; "130" as words) |
+| hi-consult-01.mms | Urdu script, words mostly right | मेट्वर्मिन पाज्सो मिली गाम्त की एक कोरी रोस नाथे के बात लेनी है... |
+
+`small` on eSpeak Malayalam clips took 27 to 55 s each and produced garbage or repetition loops; on other clips 5 to 8 s.
+
+### Consequences
+
+- **P0 risk for the Malayalam voice path (T04):** neither Whisper `base` nor `small` produced a usable Malayalam transcript even from clean neural speech, and `small` hallucinated unrelated English. #8 must test real Malayalam recordings before relying on Whisper for Malayalam, and should evaluate alternatives (larger or Malayalam-tuned Whisper weights, or the optional consented Sarvam adapter) and disclose the limitation if unresolved.
+- Hindi is recognizable with `small` in Devanagari; `base` returns Urdu script for Hindi audio. Script normalization or `small` is needed for a usable Hindi transcript.
+- These are synthetic clips; human speech may do better or worse. No accuracy claim follows from this table.

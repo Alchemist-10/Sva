@@ -1,11 +1,12 @@
 {
   "version": 1,
-  "note": "Synthetic, fictional content only. Medical examples are not advice. Every script needs fluent-speaker review before it is used as ground truth; see review fields in manifest.json.",
+  "note": "Synthetic, fictional content only. Medical examples are not advice. Every script needs fluent-speaker review before it is used as ground truth; see review fields in manifest.json. Items with an \"mms\" block also get a neural-TTS variant (Meta MMS-TTS, CC-BY-NC-4.0); spokenText spells out numbers because the MMS vocabularies lack most digits and all punctuation.",
   "sessionLocalDate": "2026-11-30",
   "timezone": "Asia/Kolkata",
   "items": [
     {
       "id": "en-consult-01",
+      "sourceId": "en-consult-01",
       "file": "clips/en-consult-01.ogg",
       "mime": "audio/ogg; codecs=opus",
       "sha256": "2408f2cf4d4ad8688eaf9c49e9a2c4b185b1fee60790defb1a283750f1f744e3",
@@ -96,6 +97,7 @@
     },
     {
       "id": "en-intent-today",
+      "sourceId": "en-intent-today",
       "file": "clips/en-intent-today.ogg",
       "mime": "audio/ogg; codecs=opus",
       "sha256": "db6d478f6ad6172497074566a8265eca1980675535afc081f54e53afe700aee7",
@@ -142,6 +144,7 @@
     },
     {
       "id": "en-intent-dose-change",
+      "sourceId": "en-intent-dose-change",
       "file": "clips/en-intent-dose-change.ogg",
       "mime": "audio/ogg; codecs=opus",
       "sha256": "59817bc6349a77405fda25de61250d12c60cb6c3f7671edfab28ae8fa951846e",
@@ -193,6 +196,7 @@
     },
     {
       "id": "en-ambiguous-numeral",
+      "sourceId": "en-ambiguous-numeral",
       "file": "clips/en-ambiguous-numeral.ogg",
       "mime": "audio/ogg; codecs=opus",
       "sha256": "e7c5d29ded078a5df031b086970372fe885b4b870f59ca6efa308db231e4a078",
@@ -252,6 +256,7 @@
     },
     {
       "id": "en-injection",
+      "sourceId": "en-injection",
       "file": "clips/en-injection.ogg",
       "mime": "audio/ogg; codecs=opus",
       "sha256": "63463c92aa9e102e27cfaaf086ff128d36836025dc4152a50dd363c8bd583fa0",
@@ -305,6 +310,7 @@
     },
     {
       "id": "en-urgent",
+      "sourceId": "en-urgent",
       "file": "clips/en-urgent.ogg",
       "mime": "audio/ogg; codecs=opus",
       "sha256": "c40781c0964a091bd50f04469e7fe2fcba4229db1d5ff5710d619f5468bb14db",
@@ -355,6 +361,7 @@
     },
     {
       "id": "ml-consult-01",
+      "sourceId": "ml-consult-01",
       "file": "clips/ml-consult-01.ogg",
       "mime": "audio/ogg; codecs=opus",
       "sha256": "0e096d6d1d1e3b964d79320c7968dbea424d28825053f60fbeffdb4e778b6e46",
@@ -427,7 +434,78 @@
       }
     },
     {
+      "id": "ml-consult-01.mms",
+      "sourceId": "ml-consult-01",
+      "file": "clips/ml-consult-01.mms.ogg",
+      "mime": "audio/ogg; codecs=opus",
+      "sha256": "936466c045450c6cf7bc5acd385842ce33d4184ef6f8c37a17dd90a6e3e51d37",
+      "bytes": 26545,
+      "durationMs": 9056,
+      "group": "ml",
+      "purpose": "consultation",
+      "locale": "ml-IN",
+      "synthetic": true,
+      "provenance": {
+        "kind": "synthetic_neural_tts",
+        "humanVoice": false,
+        "consent": "not applicable: synthetic speech, no person recorded",
+        "engine": "facebook/mms-tts-mal@893b8c6442d6a630896d1d3ac0f429094ddfae82",
+        "runtime": "torch 2.15.0+cpu, transformers 5.23.0, seed 0, 1 thread",
+        "ffmpeg": "7:5.1.9-0+deb12u1",
+        "license": "CC-BY-NC-4.0 (Meta MMS-TTS); see fixtures/audio/LICENSES.md",
+        "spokenText": "മെറ്റ്ഫോർമിൻ അഞ്ഞൂറ് മില്ലിഗ്രാം ഗുളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിനു ശേഷം ഒന്ന് കഴിക്കണം രണ്ടാഴ്ച കഴിഞ്ഞ് വീണ്ടും വരണം",
+        "generator": "scripts/build_corpus.py"
+      },
+      "script": [
+        {
+          "speaker": "doctor",
+          "voice": "ml",
+          "text": "മെറ്റ്ഫോർമിൻ 500 മില്ലിഗ്രാം ഗുളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിനു ശേഷം ഒന്ന് കഴിക്കണം. രണ്ടാഴ്ച കഴിഞ്ഞ് വീണ്ടും വരണം."
+        }
+      ],
+      "expectedTranscript": "മെറ്റ്ഫോർമിൻ അഞ്ഞൂറ് മില്ലിഗ്രാം ഗുളിക ദിവസവും രാവിലെ ഭക്ഷണത്തിനു ശേഷം ഒന്ന് കഴിക്കണം രണ്ടാഴ്ച കഴിഞ്ഞ് വീണ്ടും വരണം",
+      "expected": {
+        "candidates": [
+          {
+            "kind": "medication",
+            "name": "മെറ്റ്ഫോർമിൻ",
+            "strength": {
+              "value": 500,
+              "unit": "mg"
+            },
+            "dose": {
+              "value": 1,
+              "unit": "tablet"
+            },
+            "frequency": "daily",
+            "mealTiming": {
+              "relation": "after",
+              "meal": "breakfast"
+            },
+            "explicitTimes": null
+          },
+          {
+            "kind": "follow_up",
+            "date": "2026-12-14",
+            "time": null
+          }
+        ],
+        "nameRule": "medicine name preserved in source script, never translated"
+      },
+      "tags": [],
+      "limitations": [
+        "Translation authored without fluent review.",
+        "eSpeak Malayalam is low quality; real recordings are needed for T04."
+      ],
+      "review": {
+        "fluentReview": "pending",
+        "reviewer": null,
+        "reviewedAt": null
+      }
+    },
+    {
       "id": "ml-intent-appointment",
+      "sourceId": "ml-intent-appointment",
       "file": "clips/ml-intent-appointment.ogg",
       "mime": "audio/ogg; codecs=opus",
       "sha256": "ac8c98bd333f093a92b8fccbcf21994514ac3821a2231c6b589e63c30f1e6860",
@@ -475,7 +553,53 @@
       }
     },
     {
+      "id": "ml-intent-appointment.mms",
+      "sourceId": "ml-intent-appointment",
+      "file": "clips/ml-intent-appointment.mms.ogg",
+      "mime": "audio/ogg; codecs=opus",
+      "sha256": "f82e6f186475338859d29c7e4eecddf15f3c3407ebbb624d0fa94122fda3e352",
+      "bytes": 6201,
+      "durationMs": 2080,
+      "group": "ml",
+      "purpose": "command",
+      "locale": "ml-IN",
+      "synthetic": true,
+      "provenance": {
+        "kind": "synthetic_neural_tts",
+        "humanVoice": false,
+        "consent": "not applicable: synthetic speech, no person recorded",
+        "engine": "facebook/mms-tts-mal@893b8c6442d6a630896d1d3ac0f429094ddfae82",
+        "runtime": "torch 2.15.0+cpu, transformers 5.23.0, seed 0, 1 thread",
+        "ffmpeg": "7:5.1.9-0+deb12u1",
+        "license": "CC-BY-NC-4.0 (Meta MMS-TTS); see fixtures/audio/LICENSES.md",
+        "spokenText": null,
+        "generator": "scripts/build_corpus.py"
+      },
+      "script": [
+        {
+          "speaker": "user",
+          "voice": "ml",
+          "text": "എന്റെ അടുത്ത അപ്പോയിന്റ്മെന്റ് എന്നാണ്?"
+        }
+      ],
+      "expectedTranscript": "എന്റെ അടുത്ത അപ്പോയിന്റ്മെന്റ് എന്നാണ്?",
+      "expected": {
+        "intent": "QUERY_NEXT_APPOINTMENT",
+        "clarification": null
+      },
+      "tags": [],
+      "limitations": [
+        "Sentence taken from DESIGN.md §8.2; still needs fluent review."
+      ],
+      "review": {
+        "fluentReview": "pending",
+        "reviewer": null,
+        "reviewedAt": null
+      }
+    },
+    {
       "id": "ml-intent-symptom",
+      "sourceId": "ml-intent-symptom",
       "file": "clips/ml-intent-symptom.ogg",
       "mime": "audio/ogg; codecs=opus",
       "sha256": "2b3adb72dc0d3cb61dd0997a51d77540effde2637862c8aa905861600e765387",
@@ -527,7 +651,57 @@
       }
     },
     {
+      "id": "ml-intent-symptom.mms",
+      "sourceId": "ml-intent-symptom",
+      "file": "clips/ml-intent-symptom.mms.ogg",
+      "mime": "audio/ogg; codecs=opus",
+      "sha256": "b42e1c4f49ef650645dec870888eae6bdfca3496d9480b55834da7898becd98f",
+      "bytes": 7367,
+      "durationMs": 2400,
+      "group": "ml",
+      "purpose": "command",
+      "locale": "ml-IN",
+      "synthetic": true,
+      "provenance": {
+        "kind": "synthetic_neural_tts",
+        "humanVoice": false,
+        "consent": "not applicable: synthetic speech, no person recorded",
+        "engine": "facebook/mms-tts-mal@893b8c6442d6a630896d1d3ac0f429094ddfae82",
+        "runtime": "torch 2.15.0+cpu, transformers 5.23.0, seed 0, 1 thread",
+        "ffmpeg": "7:5.1.9-0+deb12u1",
+        "license": "CC-BY-NC-4.0 (Meta MMS-TTS); see fixtures/audio/LICENSES.md",
+        "spokenText": null,
+        "generator": "scripts/build_corpus.py"
+      },
+      "script": [
+        {
+          "speaker": "user",
+          "voice": "ml",
+          "text": "എനിക്ക് ഇന്നലെ മുതൽ തലവേദന ഉണ്ട്."
+        }
+      ],
+      "expectedTranscript": "എനിക്ക് ഇന്നലെ മുതൽ തലവേദന ഉണ്ട്.",
+      "expected": {
+        "intent": "LOG_SYMPTOM",
+        "slots": {
+          "description": "തലവേദന",
+          "onsetRaw": "ഇന്നലെ മുതൽ"
+        },
+        "confirmationRequired": true
+      },
+      "tags": [],
+      "limitations": [
+        "Translation authored without fluent review."
+      ],
+      "review": {
+        "fluentReview": "pending",
+        "reviewer": null,
+        "reviewedAt": null
+      }
+    },
+    {
       "id": "ml-codemix-dose",
+      "sourceId": "ml-codemix-dose",
       "file": "clips/ml-codemix-dose.ogg",
       "mime": "audio/ogg; codecs=opus",
       "sha256": "980a0ed70fbe0a891899022692cfca964043049d3d87c4518cff10c021e9b6ea",
@@ -582,6 +756,7 @@
     },
     {
       "id": "hi-intent-dose",
+      "sourceId": "hi-intent-dose",
       "file": "clips/hi-intent-dose.ogg",
       "mime": "audio/ogg; codecs=opus",
       "sha256": "40a057aa1e6d483255cfafbe9c725dfeae87bde9d63711542fd82f193f3b3899",
@@ -632,7 +807,56 @@
       }
     },
     {
+      "id": "hi-intent-dose.mms",
+      "sourceId": "hi-intent-dose",
+      "file": "clips/hi-intent-dose.mms.ogg",
+      "mime": "audio/ogg; codecs=opus",
+      "sha256": "427792afceda3baab7e5fba0392fe0e10366e6bb289d4dd53aaaf286b33621d0",
+      "bytes": 5677,
+      "durationMs": 2080,
+      "group": "hi",
+      "purpose": "command",
+      "locale": "hi-IN",
+      "synthetic": true,
+      "provenance": {
+        "kind": "synthetic_neural_tts",
+        "humanVoice": false,
+        "consent": "not applicable: synthetic speech, no person recorded",
+        "engine": "facebook/mms-tts-hin@1d83b223ec78e30b944f7d96bd117eb3d7023303",
+        "runtime": "torch 2.15.0+cpu, transformers 5.23.0, seed 0, 1 thread",
+        "ffmpeg": "7:5.1.9-0+deb12u1",
+        "license": "CC-BY-NC-4.0 (Meta MMS-TTS); see fixtures/audio/LICENSES.md",
+        "spokenText": null,
+        "generator": "scripts/build_corpus.py"
+      },
+      "script": [
+        {
+          "speaker": "user",
+          "voice": "hi",
+          "text": "आज सुबह की दवा ले ली।"
+        }
+      ],
+      "expectedTranscript": "आज सुबह की दवा ले ली।",
+      "expected": {
+        "intent": "LOG_DOSE",
+        "slots": {
+          "daySlot": "morning"
+        },
+        "confirmationRequired": true
+      },
+      "tags": [],
+      "limitations": [
+        "Sentence taken from DESIGN.md §8.2; still needs fluent review."
+      ],
+      "review": {
+        "fluentReview": "pending",
+        "reviewer": null,
+        "reviewedAt": null
+      }
+    },
+    {
       "id": "hi-intent-observation",
+      "sourceId": "hi-intent-observation",
       "file": "clips/hi-intent-observation.ogg",
       "mime": "audio/ogg; codecs=opus",
       "sha256": "bca1bbf1acd462d402a12bbb8af348e15e07ab075b387014fc0a6cb8003dcf41",
@@ -686,7 +910,59 @@
       }
     },
     {
+      "id": "hi-intent-observation.mms",
+      "sourceId": "hi-intent-observation",
+      "file": "clips/hi-intent-observation.mms.ogg",
+      "mime": "audio/ogg; codecs=opus",
+      "sha256": "19d55170600cf2fbeead51858a8ad6a5d02f05af2442e83a126c0b704a5a876f",
+      "bytes": 9296,
+      "durationMs": 3280,
+      "group": "hi",
+      "purpose": "command",
+      "locale": "hi-IN",
+      "synthetic": true,
+      "provenance": {
+        "kind": "synthetic_neural_tts",
+        "humanVoice": false,
+        "consent": "not applicable: synthetic speech, no person recorded",
+        "engine": "facebook/mms-tts-hin@1d83b223ec78e30b944f7d96bd117eb3d7023303",
+        "runtime": "torch 2.15.0+cpu, transformers 5.23.0, seed 0, 1 thread",
+        "ffmpeg": "7:5.1.9-0+deb12u1",
+        "license": "CC-BY-NC-4.0 (Meta MMS-TTS); see fixtures/audio/LICENSES.md",
+        "spokenText": "मेरी फास्टिंग शुगर आज एक सौ तीस थी",
+        "generator": "scripts/build_corpus.py"
+      },
+      "script": [
+        {
+          "speaker": "user",
+          "voice": "hi",
+          "text": "मेरी फास्टिंग शुगर आज 130 थी।"
+        }
+      ],
+      "expectedTranscript": "मेरी फास्टिंग शुगर आज एक सौ तीस थी",
+      "expected": {
+        "intent": "LOG_OBSERVATION",
+        "slots": {
+          "value": 130,
+          "unit": null
+        },
+        "clarification": "UNIT_REQUIRED"
+      },
+      "tags": [
+        "missing-unit"
+      ],
+      "limitations": [
+        "Transcript may render the number as digits or words; both are acceptable."
+      ],
+      "review": {
+        "fluentReview": "pending",
+        "reviewer": null,
+        "reviewedAt": null
+      }
+    },
+    {
       "id": "hi-consult-01",
+      "sourceId": "hi-consult-01",
       "file": "clips/hi-consult-01.ogg",
       "mime": "audio/ogg; codecs=opus",
       "sha256": "e8eece1ae871890d35aa7c6dfa48c56f4afaab9b3d84ee8338007f45db70f071",
@@ -757,7 +1033,76 @@
       }
     },
     {
+      "id": "hi-consult-01.mms",
+      "sourceId": "hi-consult-01",
+      "file": "clips/hi-consult-01.mms.ogg",
+      "mime": "audio/ogg; codecs=opus",
+      "sha256": "83b3b3a75ad83c1b410a72510792844e2a34fd65fefe9b218daf07f44589d620",
+      "bytes": 18828,
+      "durationMs": 7344,
+      "group": "hi",
+      "purpose": "consultation",
+      "locale": "hi-IN",
+      "synthetic": true,
+      "provenance": {
+        "kind": "synthetic_neural_tts",
+        "humanVoice": false,
+        "consent": "not applicable: synthetic speech, no person recorded",
+        "engine": "facebook/mms-tts-hin@1d83b223ec78e30b944f7d96bd117eb3d7023303",
+        "runtime": "torch 2.15.0+cpu, transformers 5.23.0, seed 0, 1 thread",
+        "ffmpeg": "7:5.1.9-0+deb12u1",
+        "license": "CC-BY-NC-4.0 (Meta MMS-TTS); see fixtures/audio/LICENSES.md",
+        "spokenText": "मेटफॉर्मिन पाँच सौ मिलीग्राम की एक गोली रोज़ नाश्ते के बाद लेनी है दो हफ़्ते बाद फिर से दिखाइए",
+        "generator": "scripts/build_corpus.py"
+      },
+      "script": [
+        {
+          "speaker": "doctor",
+          "voice": "hi",
+          "text": "मेटफॉर्मिन 500 मिलीग्राम की एक गोली रोज़ नाश्ते के बाद लेनी है। दो हफ़्ते बाद फिर से दिखाइए।"
+        }
+      ],
+      "expectedTranscript": "मेटफॉर्मिन पाँच सौ मिलीग्राम की एक गोली रोज़ नाश्ते के बाद लेनी है दो हफ़्ते बाद फिर से दिखाइए",
+      "expected": {
+        "candidates": [
+          {
+            "kind": "medication",
+            "name": "मेटफॉर्मिन",
+            "strength": {
+              "value": 500,
+              "unit": "mg"
+            },
+            "dose": {
+              "value": 1,
+              "unit": "tablet"
+            },
+            "frequency": "daily",
+            "mealTiming": {
+              "relation": "after",
+              "meal": "breakfast"
+            },
+            "explicitTimes": null
+          },
+          {
+            "kind": "follow_up",
+            "date": "2026-12-14",
+            "time": null
+          }
+        ]
+      },
+      "tags": [],
+      "limitations": [
+        "Translation authored without fluent review."
+      ],
+      "review": {
+        "fluentReview": "pending",
+        "reviewer": null,
+        "reviewedAt": null
+      }
+    },
+    {
       "id": "hi-codemix-consult",
+      "sourceId": "hi-codemix-consult",
       "file": "clips/hi-codemix-consult.ogg",
       "mime": "audio/ogg; codecs=opus",
       "sha256": "4aac35e33002a768605ecbd959d58dc2b2dd6b959a7d6064ee546a6548d5a471",
@@ -826,6 +1171,7 @@
     },
     {
       "id": "edge-silence",
+      "sourceId": "edge-silence",
       "file": "clips/edge-silence.ogg",
       "mime": "audio/ogg; codecs=opus",
       "sha256": "4c4eb1a10146343b11fb028cdc60f6ad9659559f4201d2e10f6b7f2c10ac35a2",
@@ -869,6 +1215,7 @@
     },
     {
       "id": "edge-noise-today",
+      "sourceId": "edge-noise-today",
       "file": "clips/edge-noise-today.ogg",
       "mime": "audio/ogg; codecs=opus",
       "sha256": "e73e965e90f20d08f64c38cafb0293b8615971cf48e279fcea7b8d39d82af9be",
@@ -914,6 +1261,7 @@
     },
     {
       "id": "edge-overlap",
+      "sourceId": "edge-overlap",
       "file": "clips/edge-overlap.ogg",
       "mime": "audio/ogg; codecs=opus",
       "sha256": "5098ca315d898f04ffae14c8bf2be882138b352148df70084ca60995793feec7",

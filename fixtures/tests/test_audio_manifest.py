@@ -23,7 +23,22 @@ class ManifestTest(unittest.TestCase):
         cls.items = load("manifest.json")["items"]
 
     def test_manifest_matches_corpus(self):
-        self.assertEqual([i["id"] for i in self.items], [i["id"] for i in self.corpus["items"]])
+        base = [i["id"] for i in self.items if i["provenance"]["kind"] != "synthetic_neural_tts"]
+        self.assertEqual(base, [i["id"] for i in self.corpus["items"]])
+        want = {f"{i['id']}.mms" for i in self.corpus["items"] if "mms" in i}
+        got = {i["id"] for i in self.items if i["provenance"]["kind"] == "synthetic_neural_tts"}
+        self.assertEqual(got, want)
+
+    def test_neural_variants_are_pinned_and_licensed(self):
+        revs = self.corpus["mmsModels"]
+        for i in self.items:
+            if i["provenance"]["kind"] != "synthetic_neural_tts":
+                continue
+            model, _, rev = i["provenance"]["engine"].partition("@")
+            self.assertEqual(revs[model], rev, i["id"])
+            self.assertRegex(rev, r"^[0-9a-f]{40}$")
+            self.assertIn("CC-BY-NC-4.0", i["provenance"]["license"])
+            self.assertFalse(any(c.isdigit() for c in i["provenance"]["spokenText"] or ""), i["id"])
 
     def test_files_exist_and_hashes_match(self):
         listed = set()
@@ -39,6 +54,9 @@ class ManifestTest(unittest.TestCase):
     def test_language_coverage(self):
         for group in ("en", "ml", "hi"):
             self.assertGreaterEqual(sum(i["group"] == group for i in self.items), 3, group)
+        for group in ("ml", "hi"):
+            neural = [i for i in self.items if i["group"] == group and i["provenance"]["kind"] == "synthetic_neural_tts"]
+            self.assertGreaterEqual(len(neural), 3, group)
 
     def test_required_edge_cases(self):
         tags = {t for i in self.items for t in i["tags"]}
