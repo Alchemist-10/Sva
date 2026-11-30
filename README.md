@@ -16,7 +16,7 @@ Built for **India Runs on Voice** (healthcare access, Kerala).
   &nbsp;·&nbsp;
   <a href="https://moneytosms.github.io/Sva/"><b>Project site and guide</b></a>
   &nbsp;·&nbsp;
-  <a href="./docs/pitch/sva-pitch-deck.pdf"><b>Pitch deck (PDF)</b></a>
+  <a href="https://github.com/moneytosms/Sva/blob/main/docs/pitch/sva-pitch-deck.pdf"><b>Pitch deck (PDF)</b></a>
 </p>
 
 <p align="center">

@@ -22,7 +22,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 const all = await getCollection("guide");
 const titleOf = (e: CollectionEntry<"guide">) =>
-  (e.body?.match(/^#\s+(.+)$/m)?.[1] ?? e.id).replace(/[`*]/g, "").trim();
+  (e.body?.replace(/^```[\s\S]*?^```/gm, "").match(/^#\s+(.+)$/m)?.[1] ?? (e.id === "readme" ? "Overview" : e.id)).replace(/[`*]/g, "").trim();
 const title = titleOf(entry);
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 
