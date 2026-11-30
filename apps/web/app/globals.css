@@ -1563,8 +1563,8 @@ h3.section-heading {
   position: relative;
   margin: 6px 0 0;
   padding: 10px 14px 10px 16px;
-  border-radius: 0 12px 12px 0;
-  border-left: 3px solid var(--sva-primary);
+  border-radius: 12px;
+  border: 1px solid rgba(46, 74, 103, 0.22);
   background: var(--sva-primary-soft);
   overflow-wrap: anywhere;
 }
@@ -1632,7 +1632,7 @@ h3.section-heading {
   gap: 8px;
   padding: 16px;
   border-radius: 14px;
-  border-left: 3px solid var(--sva-danger);
+  border: 1px solid rgba(176, 58, 62, 0.3);
   background: var(--sva-danger-soft);
 }
 
@@ -1675,7 +1675,7 @@ h3.section-heading {
   gap: 4px;
   padding: 12px 16px;
   border-radius: 14px;
-  border-left: 3px solid var(--sva-primary);
+  border: 1px solid rgba(46, 74, 103, 0.22);
   background: var(--sva-primary-soft);
 }
 
@@ -1721,8 +1721,8 @@ h3.section-heading {
 .delete-preview {
   margin-top: 12px;
   padding: 12px 14px;
-  border-left: 3px solid var(--sva-danger);
-  border-radius: 0 12px 12px 0;
+  border: 1px solid rgba(176, 58, 62, 0.3);
+  border-radius: 12px;
   background: var(--sva-danger-soft);
   color: var(--sva-ink);
 }
