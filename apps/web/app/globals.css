@@ -684,3 +684,29 @@ a.wordmark {
 .readback-stale .ayu-caption {
   color: var(--sva-muted);
 }
+
+.delete-group {
+  margin-top: 20px;
+}
+
+.delete-action + .delete-action {
+  margin-top: 12px;
+}
+
+.delete-preview {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--sva-danger);
+  background: var(--sva-danger-soft);
+  color: var(--sva-ink);
+}
+
+.delete-preview .row-title {
+  margin: 0;
+}
+
+.delete-kept {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  font-size: 14px;
+}

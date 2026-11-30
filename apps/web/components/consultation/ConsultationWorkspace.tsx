@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { MemoryDraftStore } from "@/lib/consultation/memoryStore";
 import type { ConsultationDraft, DraftStore, NewDraft } from "@/lib/consultation/model";
 import type { Session } from "@/lib/session/session";
+import { DeleteAction, DeletedNotice } from "../DeleteData";
 import { useProfiles, useSession } from "../ProfileProvider";
 import { formatTime, LOCALE_NAMES, retentionLabel, sourceLabel } from "./labels";
 import { NewTranscriptForm } from "./NewTranscriptForm";
@@ -87,6 +88,7 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent }:
           {error}
         </p>
       )}
+      <DeletedNotice />
       {current ? (
         <>
           <div className="actions">
@@ -121,6 +123,11 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent }:
                     <span className="row-meta">
                       {retentionLabel(d)} · Updated {formatTime(d.updatedAt)}
                     </span>
+                    {d.retained && (
+                      <div className="row-meta">
+                        <DeleteAction scope={{ kind: "consultation", profileId, consultationId: d.id }} label="Delete this consultation" />
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
