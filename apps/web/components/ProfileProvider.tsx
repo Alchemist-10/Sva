@@ -6,6 +6,7 @@ import { openDb } from "@/lib/db/idb";
 import { PlanRepository } from "@/lib/db/plans";
 import { DoseRepository } from "@/lib/db/doses";
 import { NoteRepository } from "@/lib/db/notes";
+import { ObservationRepository } from "@/lib/db/observations";
 import { ExportRepository } from "@/lib/db/export";
 import { SymptomRepository } from "@/lib/db/symptoms";
 import { type LocaleCode, type Profile, ProfileRepository } from "@/lib/db/profiles";
@@ -23,6 +24,7 @@ type ProfileState = {
   plans: PlanRepository | null;
   doses: DoseRepository | null;
   notes: NoteRepository | null;
+  observations: ObservationRepository | null;
   exporter: ExportRepository | null;
   symptoms: SymptomRepository | null;
   openDemo: () => Promise<void>;
@@ -38,7 +40,7 @@ async function load() {
   const db = await openDb();
   const repo = new ProfileRepository(db);
   const [profiles, active] = await Promise.all([repo.list(), repo.getActive()]);
-  return { repo, consultations: new ConsultationRepository(db), plans: new PlanRepository(db), doses: new DoseRepository(db), notes: new NoteRepository(db), exporter: new ExportRepository(db), symptoms: new SymptomRepository(db), profiles, active };
+  return { repo, consultations: new ConsultationRepository(db), plans: new PlanRepository(db), doses: new DoseRepository(db), notes: new NoteRepository(db), observations: new ObservationRepository(db), exporter: new ExportRepository(db), symptoms: new SymptomRepository(db), profiles, active };
 }
 
 export function ProfileProvider({ children }: { children: React.ReactNode }) {
@@ -48,6 +50,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const [plans, setPlans] = useState<PlanRepository | null>(null);
   const [doses, setDoses] = useState<DoseRepository | null>(null);
   const [notes, setNotes] = useState<NoteRepository | null>(null);
+  const [observations, setObservations] = useState<ObservationRepository | null>(null);
   const [exporter, setExporter] = useState<ExportRepository | null>(null);
   const [symptoms, setSymptoms] = useState<SymptomRepository | null>(null);
   const [status, setStatus] = useState<Status>("loading");
@@ -65,6 +68,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         setPlans(r.plans);
         setDoses(r.doses);
         setNotes(r.notes);
+        setObservations(r.observations);
         setExporter(r.exporter);
         setSymptoms(r.symptoms);
         setProfiles(r.profiles);
@@ -103,6 +107,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     plans,
     doses,
     notes,
+    observations,
     exporter,
     symptoms,
     openDemo: () =>

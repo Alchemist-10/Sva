@@ -4,6 +4,7 @@ import { ExportProfile } from "@/components/ExportProfile";
 import { NextFollowUp } from "@/components/FollowUps";
 import { ProfileSection, ProfileSwitcher } from "@/components/ProfileControls";
 import { RecordSymptom } from "@/components/RecordSymptom";
+import { RecordMeasurement } from "@/components/RecordMeasurement";
 import { ServiceStatus } from "@/components/ServiceStatus";
 import { TodayDate } from "@/components/TodayDate";
 import { TodayDoses } from "@/components/TodayDoses";
@@ -33,6 +34,7 @@ export default function TodayPage() {
           <TodayDoses />
           <TodayMedications />
           <TodayMeasurements />
+          <RecordMeasurement />
           <NextFollowUp />
           <TodayNotes />
           <RecordSymptom />
