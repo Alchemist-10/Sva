@@ -2,6 +2,7 @@
 
 import type { Evidence, TranscriptRevision } from "@sva/contracts";
 import { useState } from "react";
+import { type Checked, ExtractUnavailable, type Suggestion, suggestMedications } from "@/lib/consultation/extract";
 import { ApplyRejected } from "@/lib/db/plans";
 import { fieldValue } from "@/lib/plan/format";
 import {
@@ -18,13 +19,14 @@ import {
   type Method,
 } from "@/lib/plan/medication";
 import { speakerLabel } from "../consultation/labels";
-import { useProfiles } from "../ProfileProvider";
+import { useProfiles, useSession } from "../ProfileProvider";
 import { selectionIn } from "./selection";
 
-type Props = { transcript: TranscriptRevision; retained: boolean; lang: string; hidden?: boolean };
+type Props = { transcript: TranscriptRevision; retained: boolean; lang: string; consultationAt: string; hidden?: boolean };
 
-export function MedicationReceipt({ transcript, retained, lang, hidden = false }: Props) {
-  const { active, plans } = useProfiles();
+export function MedicationReceipt({ transcript, retained, lang, consultationAt, hidden = false }: Props) {
+  const { active, plans, session: manager } = useProfiles();
+  const session = useSession();
   const [id] = useState(() => crypto.randomUUID());
   const [form, setForm] = useState<MedForm>(EMPTY_FORM);
   const [evidence, setEvidence] = useState<Partial<Record<MedField, Evidence>>>({});
@@ -39,6 +41,11 @@ export function MedicationReceipt({ transcript, retained, lang, hidden = false }
   // Version stored for this candidate once applied; a correction saves the next version.
   const [applied, setApplied] = useState<number | null>(null);
   const [correcting, setCorrecting] = useState(false);
+  // Suggestions from the transcript (#13): values and evidence only, never a method or checks.
+  const [found, setFound] = useState<Checked | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestError, setSuggestError] = useState<string | null>(null);
+  const [filled, setFilled] = useState<Suggestion | null>(null);
 
   // Any change to values or evidence invalidates earlier field checks.
   const change = (patch: Partial<MedForm>) => {
@@ -57,6 +64,37 @@ export function MedicationReceipt({ transcript, retained, lang, hidden = false }
   const unlink = (k: MedField) => {
     setEvidence((ev) => Object.fromEntries(Object.entries(ev).filter(([f]) => f !== k)));
     setAttested(new Set());
+  };
+
+  const fill = (sug: Suggestion) => {
+    setForm(sug.form);
+    setEvidence(sug.evidence);
+    setMethod("");
+    setAttested(new Set());
+    setResult(null);
+    setFilled(sug);
+  };
+  const suggest = async () => {
+    const s = session;
+    setSuggesting(true);
+    setSuggestError(null);
+    try {
+      const r = await suggestMedications(transcript, {
+        sessionId: crypto.randomUUID(),
+        consultationAt,
+        timezone: active?.timezone ?? "Asia/Kolkata",
+        signal: s.signal,
+      });
+      if (!manager.isCurrent(s)) return;
+      setFound(r);
+      if (r.suggestions[0]) fill(r.suggestions[0]);
+    } catch (e) {
+      if (!manager.isCurrent(s)) return;
+      setFound(null);
+      setSuggestError(e instanceof ExtractUnavailable ? e.message : "Suggestions are unavailable right now.");
+    } finally {
+      if (manager.isCurrent(s)) setSuggesting(false);
+    }
   };
 
   const linked = rebaseEvidence(evidence, transcript);
@@ -129,6 +167,50 @@ export function MedicationReceipt({ transcript, retained, lang, hidden = false }
         Type what the doctor said. For each value, select the exact words in the transcript above and press Use selected words.
         Nothing is added to the care plan until you verify it.
       </p>
+      <div className="actions">
+        <button type="button" className="button" disabled={suggesting || (applied !== null && !correcting)} onClick={() => void suggest()}>
+          {suggesting ? "Reading the transcript" : "Suggest from transcript"}
+        </button>
+        <span className="hint">Suggestions understand English phrases only. You can always select the words yourself.</span>
+      </div>
+      {suggestError && (
+        <p className="notice" role="alert">
+          {suggestError} Select the words in the transcript yourself.
+        </p>
+      )}
+      {found && (
+        <div role="status">
+          {found.dropped > 0 && (
+            <p className="notice">
+              {found.dropped === 1 ? "1 suggestion was" : `${found.dropped} suggestions were`} left out because the quoted words do not match this revision of the transcript.
+            </p>
+          )}
+          {found.suggestions.length === 0 ? (
+            <p className="hint">No medication instruction was found. Select the words in the transcript yourself.</p>
+          ) : (
+            <p className="notice">Suggested from the transcript. Check every field.</p>
+          )}
+          {found.suggestions.length > 1 && (
+            <div className="actions">
+              {found.suggestions.map((sug, i) => (
+                <button key={sug.id} type="button" className="button" aria-pressed={filled?.id === sug.id} onClick={() => fill(sug)}>
+                  Use suggestion {i + 1}: {sug.form.name || "name not heard"}
+                </button>
+              ))}
+            </div>
+          )}
+          {filled && filled.ambiguous.length > 0 && (
+            <ul className="problems">
+              {filled.ambiguous.map((a) => (
+                <li key={a.field}>
+                  {FIELD_LABELS[a.field]} is unclear in the transcript (
+                  <q lang={lang}>{a.quote}</q>). It was left empty. Check the prescription.
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <div className="form">
         <div className="field">
