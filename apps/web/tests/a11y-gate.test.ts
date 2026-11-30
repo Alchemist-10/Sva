@@ -136,3 +136,34 @@ describe("lang on Malayalam and Hindi text (static)", () => {
     expect(readFileSync(join(WEB, "app/layout.tsx"), "utf-8")).toMatch(/<html lang="en-IN"/);
   });
 });
+
+describe("skip link and focus return (static, #70)", () => {
+  const FOCUSABLE = new Set(["a", "button", "input", "select", "textarea", "Link", "Wordmark", "ProfileButton"]);
+  const shell = SOURCES.find((s) => s.file === "components/shell/AppShell.tsx")!;
+
+  it("the first focusable element of the shell is a skip link to the main landmark", () => {
+    const fn = shell.sf.statements.find((n): n is ts.FunctionDeclaration => ts.isFunctionDeclaration(n) && n.name?.text === "AppShell")!;
+    const ret = fn.body!.statements.find(ts.isReturnStatement)!;
+    const first = elements(ret as unknown as ts.SourceFile).find((e) => FOCUSABLE.has(tag(e)))!;
+    expect(tag(first)).toBe("a");
+    expect(attrText(attr(first, "href"))).toBe("#main");
+    expect(attrText(attr(first, "className"))).toBe("skip-link");
+    const main = elements(shell.sf).find((e) => tag(e) === "main")!;
+    expect(attrText(attr(main, "id"))).toBe("main");
+    expect(attrText(attr(main, "tabIndex"))).toBe("-1");
+    // Off screen until focused, then visible.
+    const css = readFileSync(join(WEB, "app/globals.css"), "utf-8");
+    expect(css).toMatch(/\.skip-link \{[^}]*transform: translateY\(-200%\)/);
+    expect(css).toMatch(/\.skip-link:focus \{\s*transform: none;/);
+  });
+
+  it("every dialog, sheet and inline preview returns focus to its opener", () => {
+    const dialogs = SOURCES.filter((s) => /role="dialog"|aria-modal/.test(s.text)).map((s) => s.file);
+    expect(dialogs.sort()).toEqual(["components/consultation/RecordConsultation.tsx", "components/shell/AppShell.tsx", "components/ui/Sheet.tsx"]);
+    for (const f of [...dialogs, "components/DeleteData.tsx", "components/ExportProfile.tsx"]) expect(SOURCES.find((s) => s.file === f)!.text, f).toMatch(/useReturnFocus\(/);
+    // Every other sheet is the shared Sheet, which restores focus itself.
+    const sheets = SOURCES.filter((s) => /<Sheet\b/.test(s.text));
+    expect(sheets.map((s) => s.file).sort()).toEqual(["components/RecordMeasurement.tsx", "components/RecordSymptom.tsx", "components/TodayDoses.tsx"]);
+    for (const s of sheets) expect(s.text, s.file).toMatch(/import \{[^}]*\bSheet\b[^}]*\} from "\.\/ui\/Sheet"/);
+  });
+});

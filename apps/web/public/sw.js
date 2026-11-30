@@ -1,7 +1,9 @@
 const CACHE_PREFIX = "sva-public-shell-";
 const CACHE_FAMILY = `${CACHE_PREFIX}v1-`;
 const HOME = new URL("/", self.location.origin).href;
-const STATIC_FILE = /^\/_next\/static\/[A-Za-z0-9._/-]+\.(?:css|js|woff2?)$/;
+const STATIC_FILE = /^\/_next\/static\/[A-Za-z0-9._/-]+\.(?:css|js|woff2?)$|^\/fonts\/[A-Za-z0-9._-]+\.woff2$/;
+// Bundled Indic fallback fonts load from CSS only when a page needs them, so the shell keeps them for offline use.
+const FONTS = ["/fonts/NotoSansMalayalam-v2.104.woff2", "/fonts/NotoSansDevanagari-v2.007.woff2"];
 const PUBLIC_REQUEST = { credentials: "omit", cache: "reload", redirect: "error" };
 let refreshing;
 
@@ -32,6 +34,7 @@ async function storeShell() {
   const html = await response.clone().text();
   const assets = linkedAssets(html);
   if (assets.length === 0) throw new Error("The public shell assets are unavailable.");
+  for (const path of FONTS) assets.push(new URL(path, HOME).href);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(html));
   const version = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   const name = CACHE_FAMILY + version;

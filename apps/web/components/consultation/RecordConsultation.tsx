@@ -1,9 +1,10 @@
 "use client";
 
 import { Mic, Pause, Play, Square, X } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
+import { useReturnFocus } from "@/lib/a11y/focusReturn";
 import { processingPlace, useHostedDemo } from "@/lib/hosting";
 import type { NewDraft } from "@/lib/consultation/model";
 import type { LocaleCode } from "@/lib/db/profiles";
@@ -129,6 +130,8 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
   const hosted = useHostedDemo();
   const sttReady = cap.stt;
   const phase = snap?.phase ?? "idle";
+  const startRef = useRef<HTMLButtonElement>(null);
+  useReturnFocus(phase === "attesting", startRef);
   const working = phase === "stopping" || phase === "transcribing";
   useEffect(() => {
     if (!working || !hosted) return;
@@ -196,6 +199,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
               </button>
             )}
             <button
+              ref={startRef}
               type="button"
               className={phase === "error" && snap?.canRetry ? "button button-glass" : "button button-primary button-large"}
               onClick={() => {

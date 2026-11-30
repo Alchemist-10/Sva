@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useReturnFocus } from "@/lib/a11y/focusReturn";
 
 type Props = {
   title: string;
@@ -19,6 +20,8 @@ export function Sheet({ title, icon, onClose, children }: Props) {
   useEffect(() => {
     close.current = onClose;
   });
+  // Declared before the focus effect so it records the opening control first; restores it on close.
+  useReturnFocus(true);
   // Runs once on open: focus the first control and close on Escape.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();

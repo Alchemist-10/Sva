@@ -1,9 +1,11 @@
 "use client";
 
+import "@/lib/zodConfig";
 import { AudioLines, CalendarDays, History, House, Info, Mic, Pill, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useReturnFocus } from "@/lib/a11y/focusReturn";
 import { useCapability } from "@/lib/status/useCapability";
 import { AskAyu } from "../ayu/AskAyu";
 import { useProfiles, useSession } from "../ProfileProvider";
@@ -54,6 +56,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const session = useSession();
   const cap = useCapability();
   const [ayuOpen, setAyuOpen] = useState(false);
+  useReturnFocus(ayuOpen && !!active);
 
   useEffect(() => {
     if (!ayuOpen) return;
@@ -78,6 +81,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="app">
+      <a href="#main" className="skip-link">
+        Skip to main content
+      </a>
       <div className="ambient" aria-hidden="true" />
       <aside className="sidebar glass" aria-label="Main">
         <Wordmark />
@@ -114,7 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <ProfileButton />
       </header>
 
-      <main className="content" id="main">
+      <main className="content" id="main" tabIndex={-1}>
         {children}
       </main>
 

@@ -93,8 +93,28 @@ describe("every /api route is no-store", () => {
     expect(api?.headers).toContainEqual({ key: "Cache-Control", value: "no-store" });
     const all = rules.find((r) => r.source === "/:path*")?.headers.map((h) => h.key) ?? [];
     expect(all).toEqual(expect.arrayContaining(["X-Content-Type-Options", "Referrer-Policy", "Permissions-Policy"]));
-    // Gap recorded in docs/release-gate.md: no Content-Security-Policy header is configured.
-    expect(rules.flatMap((r) => r.headers.map((h) => h.key.toLowerCase()))).not.toContain("content-security-policy");
+  });
+
+  it("next.config sets a Content-Security-Policy on every route with no third-party host", async () => {
+    const rules = await config.headers!();
+    const csp = rules.find((r) => r.source === "/:path*")?.headers.find((h) => h.key === "Content-Security-Policy")?.value ?? "";
+    const dir = new Map(csp.split(";").map((d) => d.trim().split(/\s+/)).map(([k, ...v]) => [k, v] as const));
+    expect(dir.get("default-src")).toEqual(["'self'"]);
+    expect(dir.get("script-src")).toEqual(["'self'", "'unsafe-inline'"]);
+    expect(dir.get("connect-src")).toEqual(["'self'"]);
+    expect(dir.get("media-src")).toEqual(["'self'", "blob:"]);
+    expect(dir.get("img-src")).toEqual(["'self'", "data:", "blob:"]);
+    expect(dir.get("font-src")).toEqual(["'self'"]);
+    expect(dir.get("worker-src")).toEqual(["'self'"]);
+    expect(dir.get("object-src")).toEqual(["'none'"]);
+    expect(dir.get("base-uri")).toEqual(["'self'"]);
+    expect(dir.get("frame-ancestors")).toEqual(["'none'"]);
+    expect(dir.get("form-action")).toEqual(["'self'"]);
+    for (const v of dir.values()) for (const s of v) expect(s, csp).toMatch(/^('self'|'none'|'unsafe-inline'|data:|blob:)$/);
+    // No 'unsafe-eval': zod must skip its `new Function` probe in the browser or every parse reports a violation.
+    expect(readFileSync(join(WEB, "lib/zodConfig.ts"), "utf-8")).toMatch(/z\.config\(\{ jitless: true \}\)/);
+    for (const f of ["components/ProfileProvider.tsx", "components/shell/AppShell.tsx"])
+      expect(readFileSync(join(WEB, f), "utf-8").split("\n").find((l) => l.startsWith("import ")), f).toBe('import "@/lib/zodConfig";');
   });
 });
 

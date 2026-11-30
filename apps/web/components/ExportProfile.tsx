@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useReturnFocus } from "@/lib/a11y/focusReturn";
 import { EXPORT_STORES, type ExportStore, exportFileName, type ProfileExport } from "@/lib/db/export";
 import { useProfiles, useSession } from "./ProfileProvider";
 
@@ -27,6 +28,8 @@ export function ExportProfile() {
   const [preview, setPreview] = useState<{ sid: string; data: ProfileExport } | null>(null);
   const [msg, setMsg] = useState<{ sid: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const startRef = useRef<HTMLButtonElement>(null);
+  useReturnFocus(preview?.sid === s.id && preview.data.profile.id === active?.id, startRef);
   if (!active || !exporter) return null;
   const open = preview && preview.sid === s.id && preview.data.profile.id === active.id ? preview.data : null;
   const note = msg && msg.sid === s.id ? msg.text : null;
@@ -69,7 +72,7 @@ export function ExportProfile() {
         <>
           <p className="hint">Download this profile&apos;s saved records as a JSON file. You will see what is included first.</p>
           <div className="actions">
-            <button type="button" className="button" disabled={busy} onClick={start}>
+            <button ref={startRef} type="button" className="button" disabled={busy} onClick={start}>
               Export this profile
             </button>
           </div>
