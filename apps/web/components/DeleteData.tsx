@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useReturnFocus } from "@/lib/a11y/focusReturn";
 import { DELETION_STORES, DeletionRejected, type DeletionPreview, type DeletionScope, type DeletionStore } from "@/lib/db/deletion";
 import { StaleSessionError } from "@/lib/session/session";
 import { formatTime, sourceLabel } from "./consultation/labels";
@@ -65,6 +66,8 @@ export function DeleteAction({ scope, label, hint }: { scope: DeletionScope; lab
   const [preview, setPreview] = useState<{ sid: string; data: DeletionPreview } | null>(null);
   const [msg, setMsg] = useState<{ sid: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const startRef = useRef<HTMLButtonElement>(null);
+  useReturnFocus(preview?.sid === s.id, startRef);
   if (!deletion) return null;
   const open = preview && preview.sid === s.id ? preview.data : null;
   const note = msg && msg.sid === s.id ? msg.text : null;
@@ -104,7 +107,7 @@ export function DeleteAction({ scope, label, hint }: { scope: DeletionScope; lab
       <div className="delete-action">
         {hint && <p className="hint">{hint}</p>}
         <div className="actions">
-          <button type="button" className="button" disabled={busy} onClick={start}>
+          <button ref={startRef} type="button" className="button" disabled={busy} onClick={start}>
             {label}
           </button>
         </div>

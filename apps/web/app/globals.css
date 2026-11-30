@@ -23,7 +23,26 @@
   --sva-glass: rgba(255, 255, 255, 0.6);
   --sva-glass-strong: rgba(255, 255, 255, 0.78);
   --sva-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 0 0 1px rgba(23, 43, 64, 0.05), 0 16px 40px -20px rgba(23, 43, 64, 0.28);
-  --sva-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Malayalam", "Noto Sans Devanagari", sans-serif;
+  --sva-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Malayalam", "Noto Sans Devanagari", "Sva Noto Sans Malayalam", "Sva Noto Sans Devanagari", sans-serif;
+}
+
+/* Bundled Noto (OFL, public/fonts/README.md): used only when the device has no Noto for the script. */
+@font-face {
+  font-family: "Sva Noto Sans Malayalam";
+  src: url("/fonts/NotoSansMalayalam-v2.104.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0D00-0D7F, U+200C-200D, U+25CC;
+}
+
+@font-face {
+  font-family: "Sva Noto Sans Devanagari";
+  src: url("/fonts/NotoSansDevanagari-v2.007.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CFF, U+200C-200D, U+25CC, U+A830-A839, U+A8E0-A8FF;
 }
 
 *,
@@ -60,6 +79,27 @@ a {
 :focus-visible {
   outline: 3px solid var(--sva-primary);
   outline-offset: 3px;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 8px;
+  left: 8px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--sva-surface);
+  color: var(--sva-primary);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.content:focus {
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2330,12 +2370,13 @@ h3.section-heading {
 }
 
 /* ---------- Print ---------- */
-@media print {
-  @page {
-    size: A4;
-    margin: 16mm;
-  }
+/* @page sits at the top level: nested in @media print the CSS minifier drops it (build warning, #70). It only applies when printing. */
+@page {
+  size: A4;
+  margin: 16mm;
+}
 
+@media print {
   body {
     background: #ffffff;
     font-size: 11pt;

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/lib/zodConfig";
 import { createContext, useContext, useEffect, useState } from "react";
 import { ConsultationRepository } from "@/lib/db/consultations";
 import { openDb } from "@/lib/db/idb";
