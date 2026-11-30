@@ -22,7 +22,7 @@ const summary = (p: DeletionPreview) => {
 
 const keptText = (p: DeletionPreview) =>
   p.keptInstructions > 0
-    ? `${plural(p.keptInstructions, "verified instruction")} from this consultation stay in the care plan with their quoted words.`
+    ? `${plural(p.keptInstructions, "verified instruction")} from this consultation ${p.keptInstructions === 1 ? "stays" : "stay"} in the care plan with ${p.keptInstructions === 1 ? "its" : "their"} quoted words.`
     : "No verified instructions came from this consultation.";
 
 function title(p: DeletionPreview): { confirm: string; question: string; done: string } {
