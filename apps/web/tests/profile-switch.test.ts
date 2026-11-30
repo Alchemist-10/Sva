@@ -254,6 +254,49 @@ describe("pending confirmations prepared under A (#26)", () => {
   });
 });
 
+// #71: these writes are called with A's id (the consultation UI calls the store
+// directly from a session-keyed workspace), held until after the switch to B,
+// then run. The repository itself must refuse them and leave every store as it was.
+describe("consultation and reminder writes started under A (#71)", () => {
+  const writes = (w: Awaited<ReturnType<typeof world>>) => {
+    const c = new ConsultationRepository(w.db);
+    const id = w.t.consultationId;
+    return {
+      setReminder: () => w.doses.setReminder(A, PLAN.id, "after-breakfast", "08:45"),
+      create: () => c.create({ profileId: A, source: "manual", fixtureId: null, locale: "en-IN", segments: [newSegment("A late draft.")] }),
+      addRevision: () => c.addRevision(A, id, 2, [editSegment(w.t.segments[0], `${DOCTOR} Daily.`, "doctor")]),
+      discard: () => c.discard(A, id),
+    };
+  };
+
+  it.each(["setReminder", "create", "addRevision", "discard"] as const)("%s delayed past the switch to B is refused and changes no store", async (k) => {
+    const w = await world();
+    const before = await dump(w.db);
+    const gate = deferred<void>();
+    const late = (async () => {
+      await gate.promise;
+      return writes(w)[k]();
+    })();
+    await w.switchToB();
+    gate.resolve();
+    await expect(late).rejects.toThrow("profile is not the active profile");
+    expect(await dump(w.db)).toEqual(before);
+  });
+
+  it("each write still works while A is the active profile", async () => {
+    const w = await world();
+    const c = new ConsultationRepository(w.db);
+    const run = writes(w);
+    await run.setReminder();
+    expect(await w.doses.reminderPrefs(A)).toEqual({ [`${PLAN.id}:after-breakfast`]: "08:45" });
+    const { draft } = await run.create();
+    expect((await c.list(A)).map((d) => d.id)).toContain(draft.id);
+    expect((await run.addRevision()).revision).toBe(3);
+    await run.discard();
+    expect((await c.list(A)).map((d) => d.id)).toEqual([draft.id]);
+  });
+});
+
 class FakeRecorder implements RecorderLike {
   state: "inactive" | "recording" | "paused" = "inactive";
   ondataavailable: RecorderLike["ondataavailable"] = null;

@@ -179,6 +179,7 @@ function writes(w: World) {
     observation: (pid: string) => w.observations.record({ activeProfileId: pid, draft: observation(w.task.id), id: ID(15), now: NOW }),
     symptom: (pid: string) => w.symptoms.record({ activeProfileId: pid, draft: symptom("Tired since morning"), id: ID(16), now: NOW }),
     setReminder: (pid: string) => w.doses.setReminder(pid, w.aPlan.id, "after-breakfast", "08:30"),
+    create: (pid: string) => w.consultations.create({ profileId: pid, source: "manual", fixtureId: null, locale: "en-IN", segments: w.a.t.segments }),
     addRevision: (pid: string) => w.consultations.addRevision(pid, w.a.draft.id, 2, w.a.t.segments),
     discard: (pid: string) => w.consultations.discard(pid, w.a.draft.id),
   };
@@ -235,10 +236,13 @@ describe("release gate: wrong-profile writes", () => {
       await expect(w.m.commit(prepared, spy), k).rejects.toBeInstanceOf(StaleSessionError);
       expect(spy, k).not.toHaveBeenCalled();
     }
-    // Repository re-check, as if the session guard were bypassed. setReminder and the consultation
-    // writes check ownership but not the active profile (gap recorded in docs/release-gate.md).
+    // Repository re-check, as if the session guard were bypassed.
     for (const k of ["applyMedication", "correctMedication", "applyFollowUp", "applyMeasurement", "keepNote", "snooze", "observation", "symptom"] as const) {
       await expect(x[k](A), k).rejects.toMatchObject({ reason: expect.stringMatching(/not the active profile|^profile$/) });
+    }
+    // setReminder and the consultation writes check the active profile too (#71, was gap 2).
+    for (const k of ["setReminder", "create", "addRevision", "discard"] as const) {
+      await expect(x[k](A), k).rejects.toThrow("profile is not the active profile");
     }
     expect(await snapshot(w.db)).toEqual(before);
   });

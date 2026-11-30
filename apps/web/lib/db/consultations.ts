@@ -12,8 +12,11 @@ import {
   StoredRevision,
 } from "@/lib/consultation/model";
 import { request, transact } from "./idb";
+import { isActive } from "./profiles";
 
 const STORES = ["consultations", "transcriptRevisions", "consents"] as const;
+// Every write re-checks that its profile is still the active one, so a write that settles after a profile switch fails (#26, #71).
+const NOT_ACTIVE = "profile is not the active profile";
 
 // Retained drafts: created only with an explicit retention consent. Revisions are add-only.
 export class ConsultationRepository implements DraftStore {
@@ -38,7 +41,8 @@ export class ConsultationRepository implements DraftStore {
       policyVersion: RETENTION_POLICY_VERSION,
     });
     const revision = buildRevision(draft, 1, input.segments, ts);
-    await transact(this.db, [...STORES], "readwrite", async (t) => {
+    await transact(this.db, [...STORES, "meta"], "readwrite", async (t) => {
+      if (!(await isActive(t, input.profileId))) throw new Error(NOT_ACTIVE);
       await request(t.objectStore("consents").add(consent));
       await request(t.objectStore("consultations").add(draft));
       await request(t.objectStore("transcriptRevisions").add(revision));
@@ -81,8 +85,9 @@ export class ConsultationRepository implements DraftStore {
 
   async addRevision(profileId: string, id: string, expected: number, segments: TranscriptSegment[]) {
     const ts = this.now().toISOString();
-    return transact(this.db, ["consultations", "transcriptRevisions"], "readwrite", async (t) => {
+    return transact(this.db, ["consultations", "transcriptRevisions", "meta"], "readwrite", async (t) => {
       const d = await this.owned(t, profileId, id);
+      if (!(await isActive(t, profileId))) throw new Error(NOT_ACTIVE);
       if (d.latestRevision !== expected) throw new DraftConflict();
       const rev = buildRevision(d, expected + 1, segments, ts);
       await request(t.objectStore("transcriptRevisions").add(rev));
@@ -93,8 +98,9 @@ export class ConsultationRepository implements DraftStore {
 
   // Cancel: removes the draft, every revision and its retention consent in one transaction.
   async discard(profileId: string, id: string): Promise<void> {
-    await transact(this.db, [...STORES], "readwrite", async (t) => {
+    await transact(this.db, [...STORES, "meta"], "readwrite", async (t) => {
       const d = await this.owned(t, profileId, id);
+      if (!(await isActive(t, profileId))) throw new Error(NOT_ACTIVE);
       const keys = await request(t.objectStore("transcriptRevisions").index("consultationId").getAllKeys(id));
       for (const k of keys) await request(t.objectStore("transcriptRevisions").delete(k));
       if (d.consentId) await request(t.objectStore("consents").delete(d.consentId));
