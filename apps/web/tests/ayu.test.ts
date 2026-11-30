@@ -462,16 +462,20 @@ describe("askAyu", () => {
 describe("zero record mutations", () => {
   async function seeded() {
     const db = await openDb(new IDBFactory());
-    await new ProfileRepository(db).seedDemo();
+    const profiles = new ProfileRepository(db);
+    await profiles.seedDemo();
     for (const [profileId, at, text] of [
       [MEERA, "2026-11-25T04:00:00Z", "Doctor: Come back in two weeks."],
       [MEERA, "2026-11-28T04:45:00Z", "Doctor: Take metformin after breakfast."],
       [ARJUN, "2026-11-27T04:00:00Z", "Doctor: Arjun only line."],
     ] as const) {
+      // Retained writes check the active profile (#71).
+      await profiles.setActive(profileId);
       const repo = new ConsultationRepository(db, () => new Date(at));
       const { draft, revision } = await repo.create({ profileId, source: "manual", fixtureId: null, locale: "en-IN", segments: [seg(text.slice(8), "unknown")] });
       await repo.addRevision(profileId, draft.id, 1, [{ ...revision.segments[0], speaker: "doctor", attributionSource: "user_labeled" }]);
     }
+    await profiles.setActive(null);
     await new Promise<void>((resolve) => {
       const t = db.transaction(["medicationPlans", "followUps", "doseReports", "reminderPrefs", "snoozes"], "readwrite");
       for (const p of PLANS) t.objectStore("medicationPlans").add(p);

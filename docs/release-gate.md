@@ -26,7 +26,7 @@ One world is seeded through the real repositories for two demo profiles: retaine
 | --- | --- | --- | --- |
 | World covers every store, export holds no other profile's rows | seeded two-profile world > holds one row of every persisted record type | pass | |
 | Wrong-profile writes refused (A active, B's data or B claimed) for apply medication, correct, follow-up, measurement task, note, report, snooze, observation, symptom, reminder, revision, discard | wrong-profile writes > every write path refuses data of the other profile | pass | |
-| After a switch to B, every prepared A write is refused by `SessionManager.commit` (write never called) and by the repository re-check | wrong-profile writes > after a switch to B ... | pass | Gap 2 |
+| After a switch to B, every prepared A write is refused by `SessionManager.commit` (write never called) and by the repository re-check (including reminder, consultation create, revision and discard since #71) | wrong-profile writes > after a switch to B ... | pass | Gap 2 closed (#71) |
 | Late transcribe, extract, intent and speak replies after a switch are dropped (fetch ignores abort, so only session checks act) | late responses > transcribe, extract, intent and speak ... | pass | |
 | Ambiguous evidence never pre-fills; stale-revision evidence is dropped; a forced verified record with an ambiguous field is refused | ambiguous evidence > never pre-fills ... | pass | |
 | Retries idempotent: same apply (medication, follow-up, task, note), same dose report (stored `taken` kept), same observation and symptom id, same correction; old version cannot be re-applied; same revision base twice conflicts | retries are idempotent > repeating a confirmed write ... | pass | |
@@ -73,7 +73,7 @@ One world is seeded through the real repositories for two demo profiles: retaine
 ## Gaps (not fixed)
 
 1. No Content-Security-Policy header. Adding one needs a nonce or hash strategy for Next.js inline scripts: a product and build decision.
-2. `DoseRepository.setReminder` and `ConsultationRepository.create`, `addRevision`, `discard` check that the record belongs to the given profile but not that this profile is still the active one. The UI covers it (`session.commit` for the reminder, a session-keyed workspace for drafts), but a consultation create that settles after a switch would still store A's draft under A while B is active. No cross-profile write was found.
+2. Closed by #71. `DoseRepository.setReminder` and `ConsultationRepository.create`, `addRevision`, `discard` checked that the record belongs to the given profile but not that this profile is still the active one, so a consultation create that settled after a switch could still store A's draft under A while B was active. Each now adds `meta` to its readwrite transaction and refuses with "profile is not the active profile" (`isActive`, as in #26); `tests/profile-switch.test.ts` (delayed write per path) and this gate's switch test cover it.
 3. Free text the user types outside the transcript (symptom wording in `RecordSymptom`, the question echo in `AskAyu`) has no `lang` because its language is not known; screen readers use the document language `en-IN`.
 4. The build warns `Unknown at rule: @page` for the print rules at the end of `app/globals.css`; the print page size and margin may be dropped. Check the printed pre-visit summary in the browser pass.
 5. No skip link. Keyboard users tab through the profile and language controls before the day sheet.

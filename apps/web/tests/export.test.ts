@@ -86,11 +86,14 @@ const put = (db: IDBDatabase, store: string, row: unknown) =>
 
 async function seed() {
   const db = await openDb(new IDBFactory());
-  await new ProfileRepository(db).seedDemo();
+  const profiles = new ProfileRepository(db);
+  await profiles.seedDemo();
   const repo = new ConsultationRepository(db);
   const memory = new MemoryDraftStore();
   const out = { meera: "", arjun: "" };
   for (const [who, id] of [["meera", MEERA], ["arjun", ARJUN]] as const) {
+    // Retained writes check the active profile (#71).
+    await profiles.setActive(id);
     const { draft, revision } = await repo.create(input(id, `${who} kept transcript.\n\nOkay.`));
     await repo.addRevision(id, draft.id, 1, revision.segments);
     out[who] = draft.id;
@@ -105,6 +108,7 @@ async function seed() {
   // Invalid rows for Meera are skipped, not repaired.
   await put(db, "medicationPlans", { ...plan(MEERA, out.meera, "3"), dose: null });
   const session = await memory.create(input(MEERA, "SESSION ONLY secret words.\n\nOkay."));
+  await profiles.setActive(null);
   return { db, meera: out.meera, arjun: out.arjun, sessionDraft: session.draft.id };
 }
 

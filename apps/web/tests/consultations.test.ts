@@ -22,8 +22,17 @@ const input = (profileId = A) => ({
   segments: segs("Take one tablet after breakfast.\n\nOkay."),
 });
 
+// Retained writes check the active profile (#71), so A is made active first.
+const activeDb = async (f = new IDBFactory()) => {
+  const db = await openDb(f);
+  const p = new ProfileRepository(db);
+  await p.seedDemo();
+  await p.setActive(A);
+  return db;
+};
+
 const stores: [string, () => Promise<DraftStore>][] = [
-  ["IndexedDB (retained)", async () => new ConsultationRepository(await openDb(new IDBFactory()))],
+  ["IndexedDB (retained)", async () => new ConsultationRepository(await activeDb())],
   ["memory (not retained)", async () => new MemoryDraftStore()],
 ];
 
@@ -88,7 +97,7 @@ describe.each(stores)("%s draft store", (_, make) => {
 describe("retention scope", () => {
   it("retained drafts survive a reload; session-only drafts do not", async () => {
     const f = new IDBFactory();
-    const db1 = await openDb(f);
+    const db1 = await activeDb(f);
     const kept = new ConsultationRepository(db1);
     const { draft } = await kept.create(input());
     const memory = new MemoryDraftStore();
@@ -101,7 +110,7 @@ describe("retention scope", () => {
   });
 
   it("a retained draft records its retain consent and discard removes it", async () => {
-    const db = await openDb(new IDBFactory());
+    const db = await activeDb();
     const repo = new ConsultationRepository(db);
     const { draft } = await repo.create(input());
     const count = (store: string) =>
