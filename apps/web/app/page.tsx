@@ -1,3 +1,4 @@
+import { AyuWelcome } from "@/components/AyuWelcome";
 import { ProfileSection, ProfileSwitcher } from "@/components/ProfileControls";
 import { ServiceStatus } from "@/components/ServiceStatus";
 import { TodayDate } from "@/components/TodayDate";
@@ -24,6 +25,7 @@ export default function TodayPage() {
           <p className="empty">No care plan yet. Start a consultation or try the fictional example.</p>
         </section>
         <ProfileSection />
+        <AyuWelcome />
         <ServiceStatus />
       </main>
     </div>

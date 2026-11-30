@@ -4,6 +4,10 @@ FROM python:3.12.12-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /src/backend
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends espeak-ng=1.51+dfsg-10+deb12u2 \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY contracts/python /src/contracts/python
 COPY backend/requirements.txt ./requirements.txt
 RUN pip install -r requirements.txt
