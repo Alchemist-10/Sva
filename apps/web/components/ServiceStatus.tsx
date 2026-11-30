@@ -3,6 +3,7 @@
 import { Health } from "@sva/contracts";
 import { useEffect, useState } from "react";
 import type { z } from "zod";
+import { OfflineShellStatus } from "./OfflineShellStatus";
 
 type HealthT = z.infer<typeof Health>;
 type Provider = HealthT["stt"];
@@ -70,6 +71,7 @@ export function ServiceStatus() {
   const ready = view.kind === "health" && view.health.status === "ready";
   return (
     <>
+      <OfflineShellStatus />
       <section className="section" aria-labelledby="start-heading">
         <h2 id="start-heading" className="section-heading">
           Start
