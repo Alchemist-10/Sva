@@ -1,5 +1,13 @@
 # Validation
 
+## Current local Malayalam and Hindi (2026-11-30)
+
+- Malayalam and Hindi local transcripts use AI4Bharat IndicConformer ONNX int8 through `onnx-asr`. English and auto-detect stay on faster-whisper `base`. Both models are revision and SHA-256 pinned at Docker build.
+- Synthetic MMS-TTS clips now come back in native script, for example `ഇന്നലെ മുതൽ തലവേദന ഉണ്ട്`. Synthetic eSpeak NG clips are still poor. No fluent human speaker has retested Malayalam or Hindi, so this entry does not show recognition quality.
+- Live Space smoke at https://moneytosms-sva.hf.space (synthetic data): ml and hi local requests returned 200 in native script; en returned 200 via Whisper; cloud without consent returned 403; cloud with a key returned 200 via Sarvam; a bad key fell back to local; extraction on a local ml/hi transcript gave medicine name, 500 mg, daily and after breakfast; speak returned 200 for both eSpeak and Sarvam.
+- Fresh Docker build: fresh `git clone` of `main` at a2c4cfa, `docker compose build --no-cache` exit 0 in 268 s (base images cached), images `api` 1.61 GB and `web` 422 MB; `docker compose up -d` healthy in 9 s. Smoke through `localhost:3000` with no key: ml-IN and hi-IN local transcription 200 in native script (IndicConformer), en-IN 200 (Whisper), cloud without consent 403, cloud with consent stays local (`externalProvidersAllowed: false`), extract 200 with a medication candidate, speak 200 (eSpeak). Linux x86_64, Intel Core i7-1355U, 16 GB RAM, 2026-11-30.
+- Still open: human ml/hi retest, eSpeak voice quality, and review of Ayu's Malayalam and Hindi wording.
+
 ## Local Whisper transcription (#8)
 
 Run from the repository root with Docker Compose. The first image build downloads four files from [Systran/faster-whisper-base](https://huggingface.co/Systran/faster-whisper-base/tree/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66), a multilingual model listed under the MIT license. The build pins that revision and checks the SHA-256 of the weights. The running API uses the packaged model on CPU in int8 mode.
@@ -22,7 +30,7 @@ Expect HTTP 200, `Cache-Control: no-store`, `source: "local"`, and a transcript 
 
 The request accepts up to 20 MiB of audio plus 64 KiB of multipart overhead. Decoded limits are 30 seconds for a command and 120 seconds for a consultation. The API deadline is 120 seconds. A native decoder or inference call may finish after that deadline, with the worker slot held until it returns.
 
-### Observed on 30 Nov 2026
+### Observed on 30 Nov 2026 (earlier Whisper-only build)
 
 Windows host with an Intel Core Ultra 5 125H, Docker Engine 29.7.2, Linux amd64 containers, Python 3.12.6 and Node 22.20.0 for host tests. The API image was 322,923,162 bytes as reported by Docker. Build time was not measured as a separate baseline.
 
@@ -36,7 +44,7 @@ Windows host with an Intel Core Ultra 5 125H, Docker Engine 29.7.2, Linux amd64 
 
 These are single-run observations on synthetic audio. They verify the upload and inference paths. The native Windows Next.js build hit the existing `next.config.ts` path issue. The Linux Docker production build passed.
 
-Live microphone capture and release gates T02–T04 remain separate. No fluent human Malayalam or Hindi recording was tested here. Earlier experiments found the base model produced unusable Indic output on several synthetic clips. See [fixture observations](../fixtures/audio/OBSERVATIONS.md) and [ONNX Runtime's telemetry settings](https://github.com/microsoft/onnxruntime/blob/main/docs/Privacy.md).
+Live microphone capture and release gates T02–T04 remain separate. No fluent human Malayalam or Hindi recording was tested here. In the earlier Whisper-only build, experiments found the base model produced unusable Indic output on several synthetic clips. The 2026-11-30 IndicConformer entry at the top of this file supersedes that for local ml and hi. See [fixture observations](../fixtures/audio/OBSERVATIONS.md) and [ONNX Runtime's telemetry settings](https://github.com/microsoft/onnxruntime/blob/main/docs/Privacy.md).
 
 Malayalam, Hindi and code-mix fixture journey through the packaged API, with the live-run checklist: [indic-journey.md](indic-journey.md) (#32).
 
@@ -61,7 +69,7 @@ Observed on 30 Nov 2026. Working target `bf700065aee34a0007c694d24d9685c01a9981d
 | T01 Keyless startup | Linux startup and packaged model checksum passed. The cold Windows attempt did not complete. Hosted English inference passed on two fictional clips. |
 | T02 Consent and capture | Recorder test coverage is included in the passing web suite. The hosted browser showed the consent dialog before capture and supported cancel. The hosted API rejected missing attestation. Physical microphone, pause and cleanup remain unchecked on this candidate. |
 | T03 English audio | Hosted English STT ran on the fictional consultation. It misheard the drug name, and extraction left the name unresolved. A separate typed version of the README example passed evidence review, readback, verification and Today. A continuous microphone-to-Today run is unverified. |
-| T04 Malayalam and code-mix | **Failed for Malayalam voice input.** A human microphone sample produced Tamil script using the packaged Whisper base model. [Indic validation](indic-journey.md) records the separate Hindi and code-mix fixture results. Fluent review and the remaining live cases are incomplete. |
+| T04 Malayalam and code-mix | **Failed for Malayalam voice input in the earlier Whisper-only build.** A human microphone sample produced Tamil script using the packaged Whisper base model. The current build routes ml-IN and hi-IN to IndicConformer; no fluent human retest has been run. [Indic validation](indic-journey.md) records the separate Hindi and code-mix fixture results. Fluent review and the remaining live cases are incomplete. |
 | T05 Uncertainty | Automated ambiguity, unknown speaker and invalid evidence tests passed. Candidate browser recheck pending. |
 | T06 Idempotency | Automated retry and duplicate-write checks passed. |
 | T07 Daily voice | The hosted browser answered a typed Ayu query from the verified plan and recorded a dose after manual confirmation. Hosted STT correctly transcribed the English schedule question. Voice writes are not supported. Snooze and measurement were not exercised in this run. |

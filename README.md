@@ -9,6 +9,8 @@ Sva turns what a doctor says during a consultation into a care plan the patient 
 
 Built for **India Runs on Voice** (healthcare access, Kerala).
 
+Public demo, synthetic data only: https://moneytosms-sva.hf.space
+
 ## Quick start
 
 ```sh
@@ -17,9 +19,9 @@ docker compose up --build
 
 Then open **http://localhost:3000**. No `.env`, accounts or API keys are needed.
 
-- **Needs:** Docker Engine with Compose v2, about 1.5 GB of disk for the two images plus build cache, internet for the first build only
-- **First build downloads:** Base images, Python and npm packages, and the multilingual [faster-whisper `base`](https://huggingface.co/Systran/faster-whisper-base) model (revision and SHA-256 pinned in `backend/Dockerfile`)
-- **Measured:** Images: `api` 1.09 GB, `web` 424 MB. Build: 158 s on the Linux machine below with part of the Docker cache warm (30 Nov 2026); a cold first build takes longer and depends on your connection.
+- **Needs:** Docker Engine with Compose v2, about 2 GB of disk for the two images plus build cache, internet for the first build only
+- **First build downloads:** Base images, Python and npm packages, and the multilingual [faster-whisper `base`](https://huggingface.co/Systran/faster-whisper-base) model, and the two AI4Bharat IndicConformer ONNX int8 models for [Malayalam](https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-ml-onnx) and [Hindi](https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-hi-onnx), about 138 MB each (revisions and SHA-256 pinned in `backend/Dockerfile`)
+- **Measured:** Images: `api` 1.61 GB, `web` 422 MB. A fresh clone built with `--no-cache` in 268 s on the Linux machine below (30 Nov 2026, base images already pulled); the stack was healthy 9 s after `up`. Your time depends on your connection.
 - **Tested on:** Linux x86_64 (Intel Core i7-1355U, 16 GB RAM) and Windows with Linux amd64 containers (Intel Core Ultra 5 125H). ARM hosts are untested.
 - **Runtime:** Speech recognition, spoken replies and extraction run inside the `api` container on CPU. The host needs no internet after the build.
 
@@ -54,14 +56,14 @@ To start over, open **Profile and settings** and choose **Reset demo**. Review t
 | Part | Stack | Why |
 | --- | --- | --- |
 | Web app (`apps/web`) | Next.js App Router, React, IndexedDB, service worker | Installable on a phone; records stay on the device; the app shell opens offline |
-| Speech API (`backend`) | FastAPI, faster-whisper `base` int8, eSpeak NG | Local and keyless; stateless, so no health data is stored on the server |
+| Speech API (`backend`) | FastAPI, faster-whisper `base` int8 (English, auto-detect), IndicConformer ONNX int8 (Malayalam, Hindi), eSpeak NG, optional Sarvam (off by default) | Local and keyless by default; stateless, so no health data is stored on the server |
 | Contracts (`contracts`) | Zod and Pydantic schemas with shared fixtures | One frozen request and response shape for both sides |
 
 ## Languages and limits
 
-- **Screen text is English.** Ayu's spoken replies, readback and question matching cover English, Malayalam and Hindi. The Malayalam and Hindi wording was approved by the team, not by a clinician.
-- **Malayalam and Hindi recognition does not work yet.** On every synthetic Malayalam and Hindi test clip, the `base` model produced an unusable transcript (Malayalam often came back in Tamil script); English worked. See the [Indic fixture results](docs/indic-journey.md). Typing the transcript always works, and unclear speech never triggers a change.
-- **Extraction understands English instructions only**, and has no drug dictionary, so a misheard medicine name stays empty for you to type.
+- **Screen text is English.** Ayu's spoken replies, readback and question matching cover English, Malayalam and Hindi. Ayu's Malayalam and Hindi answer wording is an unreviewed draft pending fluent-speaker review. Read-aloud templates were approved by a team member, not by a clinician.
+- **Malayalam and Hindi recognition runs locally but has not been tested by a fluent speaker.** IndicConformer transcribes them on the API CPU. On synthetic MMS test clips the output is in native script; the eSpeak clips are still poor. For a few seconds after startup, these requests return a retryable "still loading" error. See [validation](docs/validation.md) and the [Indic fixture results](docs/indic-journey.md). Typing the transcript always works, and unclear speech never triggers a change.
+- **Extraction reads English, Malayalam and Hindi phrasings**, including spelled strengths. It has no drug dictionary, so a misheard medicine name is kept as written or left empty. Human review is still required.
 - **The voice is robotic.** eSpeak NG is small and local, not natural sounding.
 - **Without the speech service**, saved records, today's doses and typed questions to Ayu keep working. See [offline care](docs/offline-care.md) and the [offline shell](docs/offline-shell.md).
 - Reminders show while the app is open. There is no guaranteed notification when it is closed.
@@ -71,7 +73,7 @@ To start over, open **Profile and settings** and choose **Reset demo**. Review t
 - Care records live only in the browser's IndexedDB. Export a profile as a file or delete it from the profile section.
 - Audio is held in page memory, sent once to the local API and discarded. The API keeps no database and does not log audio or transcripts.
 - Every `/api` response is `Cache-Control: no-store`, and the service worker never caches them.
-- External speech or language providers are disabled unless `ALLOW_EXTERNAL_PROVIDERS=true` is set, and none are needed.
+- **Optional Sarvam speech is off by default.** Audio goes to Sarvam only when `ALLOW_EXTERNAL_PROVIDERS=true` is set, a key is available (a server key, or your own key typed in Settings and kept in tab memory only), and you turn on the separate consent toggle for that tab. Sarvam authentication, credit or outage failures fall back to local recognition, labeled as local. The Compose setup is keyless and never contacts Sarvam.
 
 ## Development and tests
 
@@ -101,4 +103,4 @@ CI runs the same commands and a keyless `docker compose up --build` check on eve
 
 No license has been chosen yet. Until the project lead adds one, all rights are reserved.
 
-Sva builds on [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and the [Systran/faster-whisper-base](https://huggingface.co/Systran/faster-whisper-base) model (MIT), [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL-3.0, used as a separate program), [Next.js](https://nextjs.org) and [FastAPI](https://fastapi.tiangolo.com). Test audio sources and licenses are listed in [fixtures/audio/LICENSES.md](fixtures/audio/LICENSES.md). Each dependency keeps its own license.
+Sva builds on [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and the [Systran/faster-whisper-base](https://huggingface.co/Systran/faster-whisper-base) model (MIT), [AI4Bharat IndicConformer](https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-ml-onnx) Malayalam and Hindi models in an ONNX export by OpenVoiceOS (MIT per the model card), [onnx-asr](https://pypi.org/project/onnx-asr/) (MIT), [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL-3.0, used as a separate program), [Next.js](https://nextjs.org) and [FastAPI](https://fastapi.tiangolo.com). [Sarvam AI](https://www.sarvam.ai) is an optional external API and is not bundled. Test audio sources and licenses are listed in [fixtures/audio/LICENSES.md](fixtures/audio/LICENSES.md). Each dependency keeps its own license.
