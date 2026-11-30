@@ -51,7 +51,7 @@ export const occurrenceId = (planId: string, date: string, slot: string) => `${p
 export const mealSlot = (m: NonNullable<MedicationPlan["mealTiming"]>) => `${m.relation}-${m.meal}`;
 
 // Slots for one plan on one day: explicit prescribed times, otherwise one meal-relative slot.
-function slotsFor(p: MedicationPlan): { slot: string; medicalTime: string | null }[] {
+export function slotsFor(p: MedicationPlan): { slot: string; medicalTime: string | null }[] {
   if (p.explicitTimes?.length) return p.explicitTimes.map((t) => ({ slot: t, medicalTime: t }));
   if (p.mealTiming) return [{ slot: mealSlot(p.mealTiming), medicalTime: null }];
   return [];
@@ -102,4 +102,18 @@ export function todaysOccurrences(
       }),
     )
     .sort((a, b) => a.reminderTime.localeCompare(b.reminderTime) || a.id.localeCompare(b.id));
+}
+
+// A report made today for an earlier version of the same medicine (#14). A correction that keeps
+// the slot carries the report over; when the slot changed nothing is carried, so the new dose
+// must not look plainly due.
+export function earlierVersionReport(o: Occurrence, plan: MedicationPlan, reports: DoseReport[]): DoseReport | null {
+  if (o.state === "taken" || o.state === "skipped") return null;
+  const base = `${plan.candidateId}:v`;
+  return (
+    reports.find((r) => {
+      const m = /^(.+?):(\d{4}-\d{2}-\d{2}):/.exec(r.id);
+      return !!m && m[2] === o.date && m[1] !== plan.id && m[1].startsWith(base) && /^\d+$/.test(m[1].slice(base.length));
+    }) ?? null
+  );
 }

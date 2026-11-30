@@ -36,6 +36,9 @@ export function MedicationReceipt({ transcript, retained, lang, hidden = false }
   const [hint, setHint] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Version stored for this candidate once applied; a correction saves the next version.
+  const [applied, setApplied] = useState<number | null>(null);
+  const [correcting, setCorrecting] = useState(false);
 
   // Any change to values or evidence invalidates earlier field checks.
   const change = (patch: Partial<MedForm>) => {
@@ -64,16 +67,31 @@ export function MedicationReceipt({ transcript, retained, lang, hidden = false }
   const ready = !!proposal && !!verification && problems.length === 0;
   const segs = new Map(transcript.segments.map((s) => [s.id, s]));
 
+  // A correction needs a new method and a new check of every field.
+  const startCorrection = () => {
+    setCorrecting(true);
+    setMethod("");
+    setAttested(new Set());
+    setResult(null);
+  };
+
   const apply = async () => {
     if (!proposal || !verification || !plans || !active) return;
     setBusy(true);
     try {
-      const r = await plans.applyMedication({
+      const prev = correcting ? applied : null;
+      const version = prev ? prev + 1 : 1;
+      const input = {
         activeProfileId: active.id,
-        record: candidateRecord(transcript, proposal, 1, verification),
+        record: candidateRecord(transcript, proposal, version, verification),
         transcript: retained ? null : transcript,
-      });
-      setResult(r.created ? `1 medication added to ${active.displayName}'s care plan.` : "Already in the care plan. Nothing was added twice.");
+      };
+      const r = prev ? await plans.correctMedication(input) : await plans.applyMedication(input);
+      if (!r.created) setResult("Already in the care plan. Nothing was added twice.");
+      else if (prev) setResult(`Version ${version} is now active. Version ${prev} is kept in history.`);
+      else setResult(`1 medication added to ${active.displayName}'s care plan.`);
+      setApplied(version);
+      setCorrecting(false);
     } catch (e) {
       setResult(e instanceof ApplyRejected ? explain(e.reason) : "Couldn't save. Nothing was added.");
     } finally {
@@ -258,10 +276,20 @@ export function MedicationReceipt({ transcript, retained, lang, hidden = false }
       {!verification && proposal && problems.length === 0 && (
         <p className="hint">Choose how you verified it and check every field.</p>
       )}
+      {correcting && applied && (
+        <p className="notice">
+          This corrects an applied medication. Saving creates version {applied + 1} and retires version {applied}. Check every field again.
+        </p>
+      )}
       <div className="actions">
-        <button type="button" className="button button-primary" disabled={!ready || busy} onClick={() => void apply()}>
-          Add to {active?.displayName ?? "this profile"}&apos;s care plan
+        <button type="button" className="button button-primary" disabled={!ready || busy || (applied !== null && !correcting)} onClick={() => void apply()}>
+          {correcting && applied ? `Save correction as version ${applied + 1}` : <>Add to {active?.displayName ?? "this profile"}&apos;s care plan</>}
         </button>
+        {applied !== null && !correcting && (
+          <button type="button" className="button" disabled={busy} onClick={startCorrection}>
+            Correct this medication
+          </button>
+        )}
       </div>
       {result && <p className="notice" role="status">{result}</p>}
     </section>

@@ -6,7 +6,7 @@ import type { MedicationPlan } from "@/lib/db/plans";
 import { SnoozeRejected, type SnoozeMinutes } from "@/lib/db/snoozes";
 import { fmtDateLong } from "@/lib/plan/dates";
 import { fmtMeal, fmtQty } from "@/lib/plan/format";
-import { DUE_WINDOW_MIN, type DoseSnooze, type DoseState, localTimeIn, type Occurrence, todaysOccurrences } from "@/lib/plan/occurrences";
+import { DUE_WINDOW_MIN, type DoseSnooze, type DoseState, earlierVersionReport, localTimeIn, type Occurrence, todaysOccurrences } from "@/lib/plan/occurrences";
 import { snoozeChoices, snoozeEnd } from "@/lib/plan/snooze";
 import { useProfiles } from "./ProfileProvider";
 
@@ -150,15 +150,25 @@ export function TodayDoses() {
           {occ.map((o) => {
             const p = byId.get(o.planId)!;
             const key = `${o.planId}:${o.slot}`;
+            const prior = earlierVersionReport(o, p, data.reports);
             return (
               <li key={o.id} className="row">
                 <span className="row-title">
                   {p.nameRaw}
                   {p.strength ? ` ${fmtQty(p.strength)}` : ""} · {fmtQty(p.dose)}
                 </span>
-                <span className={`state ${STATE[o.state].cls}`}>
-                  {o.state === "snoozed" && o.snoozedUntil ? `Snoozed until ${clock(o.snoozedUntil)}` : STATE[o.state].label}
+                <span className={`state ${prior ? "state-off" : STATE[o.state].cls}`}>
+                  {prior
+                    ? "Reported for the previous version"
+                    : o.state === "snoozed" && o.snoozedUntil
+                      ? `Snoozed until ${clock(o.snoozedUntil)}`
+                      : STATE[o.state].label}
                 </span>
+                {prior && (
+                  <span className="row-meta">
+                    This medicine was corrected today. A dose of the previous version was reported {prior.status} today. Check before taking another.
+                  </span>
+                )}
                 <span className="row-meta">
                   {o.medicalTime ? `At ${o.medicalTime} (from the prescription)` : `${fmtMeal(o.mealTiming)} · reminder ${o.reminderTime} (${o.reminderChosen ? "your choice" : "default, change it"})`}
                 </span>

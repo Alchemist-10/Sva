@@ -5,8 +5,10 @@ import { isLocalDate, localDateIn } from "@/lib/plan/dates";
 import { FU_FIELDS, type Relative, resolveRelative } from "@/lib/plan/followup";
 import { MS_FIELDS, WEEKLY_PENDING } from "@/lib/plan/measurement";
 import { MED_FIELDS } from "@/lib/plan/medication";
+import { occurrenceId, slotsFor, todaysOccurrences } from "@/lib/plan/occurrences";
 import { Profile } from "./profiles";
 import { request, transact } from "./idb";
+import { StoredSnooze } from "./snoozes";
 
 const Quantity = z.strictObject({ value: z.number().positive(), unit: z.string().min(1), raw: z.string().min(1) });
 
@@ -28,6 +30,9 @@ export const MedicationPlan = z.strictObject({
   endDate: z.null(),
   // "superseded" is written by corrections (#14); only active plans produce doses.
   status: z.enum(["active", "superseded"]),
+  // Set only on a superseded row: when it was retired and the plan id that replaced it.
+  supersededAt: z.iso.datetime().optional(),
+  supersededBy: z.string().min(1).optional(),
   verification: z.strictObject({
     method: z.enum(["prescription_checked", "clinician_confirmed"]),
     verifiedAt: z.string(),
@@ -171,6 +176,7 @@ export class PlanRepository {
     { activeProfileId, record, transcript }: ApplyInput,
     kind: "medication" | "follow_up" | "measurement_task",
     target: "medicationPlans" | "followUps" | "measurementTasks",
+    correcting = false,
   ): Promise<{ existing: unknown } | Checked> {
     const rec = CandidateRecord.safeParse(record);
     if (!rec.success) throw new ApplyRejected(rec.error.issues[0]?.message ?? "invalid candidate");
@@ -182,10 +188,17 @@ export class PlanRepository {
 
     const id = planIdFor(r.proposal.id, r.version);
     const existing = await request(t.objectStore(target).get(id));
-    if (existing !== undefined) return { existing };
+    if (existing !== undefined) {
+      if ((existing as { status?: unknown }).status === "superseded") throw new ApplyRejected("candidate version is stale");
+      return { existing };
+    }
 
+    // A higher version of an applied candidate is accepted only as a correction (exactly one version up).
     const stored = CandidateRecord.safeParse(await request(t.objectStore("candidates").get(r.proposal.id)));
-    if (stored.success && (stored.data.version > r.version || stored.data.state === "applied"))
+    if (correcting) {
+      if (!stored.success || stored.data.state !== "applied" || r.version !== stored.data.version + 1)
+        throw new ApplyRejected("candidate version is stale");
+    } else if (stored.success && (stored.data.version > r.version || stored.data.state === "applied"))
       throw new ApplyRejected("candidate version is stale");
 
     const evRev = proposalEvidence(r.proposal)[0]?.revision;
@@ -219,33 +232,67 @@ export class PlanRepository {
     return transact(this.db, [...stores], "readwrite", async (t) => {
       const c = await this.check(t, input, "medication", "medicationPlans");
       if ("existing" in c) return { plan: MedicationPlan.parse(c.existing), created: false };
-      const { r, id, source, retained } = c;
-      if (r.proposal.kind !== "medication") throw new ApplyRejected("only a verified medication can be applied");
-      const p = r.proposal;
-      const plan = MedicationPlan.parse({
-        id,
-        profileId: r.profileId,
-        candidateId: p.id,
-        candidateVersion: r.version,
-        consultationId: r.consultationId,
-        transcriptRevision: source.revision,
-        nameRaw: p.name.value,
-        strength: p.strength.value,
-        dose: p.dose.value,
-        frequency: p.frequency.value,
-        weekday: p.weekday.value,
-        mealTiming: p.mealTiming.value,
-        explicitTimes: p.explicitTimes.value,
-        startDate: p.startDate.value,
-        endDate: null,
-        status: "active",
-        verification: r.verification,
-        provenance: { transcriptRetained: retained, quotes: quotesOf(p, MED_FIELDS) },
-        createdAt: ts,
-      });
-      await request(t.objectStore("candidates").put({ ...r, state: "applied" }));
+      const plan = this.medicationPlan(c, ts);
+      await request(t.objectStore("candidates").put({ ...c.r, state: "applied" }));
       await request(t.objectStore("medicationPlans").add(plan));
       return { plan, created: true };
+    });
+  }
+
+  // Correction of an applied medication (#14): the record is a newly verified
+  // version (stored version + 1). In ONE transaction the active plan of the
+  // previous version is marked superseded (row kept as history), the candidate
+  // is stored as applied with the new version and the new plan is added.
+  // Repeating the same correction returns the existing plan and writes nothing.
+  async correctMedication(input: ApplyInput): Promise<{ plan: MedicationPlan; replaced: MedicationPlan | null; created: boolean }> {
+    if (!(input.record.version > 1)) throw new ApplyRejected("candidate version is stale");
+    const ts = this.now().toISOString();
+    const stores = ["profiles", "consultations", "transcriptRevisions", "candidates", "medicationPlans", "doseReports", "reminderPrefs", "snoozes"] as const;
+    return transact(this.db, [...stores], "readwrite", async (t) => {
+      const c = await this.check(t, input, "medication", "medicationPlans", true);
+      if ("existing" in c) return { plan: MedicationPlan.parse(c.existing), replaced: null, created: false };
+      const { r, id, source } = c;
+      const old = MedicationPlan.safeParse(await request(t.objectStore("medicationPlans").get(planIdFor(r.proposal.id, r.version - 1))));
+      if (!old.success || old.data.status !== "active") throw new ApplyRejected("candidate version is stale");
+      if (old.data.profileId !== r.profileId || old.data.consultationId !== r.consultationId)
+        throw new ApplyRejected("candidate belongs to another profile");
+      if (source.revision < old.data.transcriptRevision) throw new ApplyRejected("evidence is not from the current transcript revision");
+      // The attestation must be new: one made before the old plan was applied belongs to the old values.
+      if (!(Date.parse(r.verification!.verifiedAt) > Date.parse(old.data.createdAt)))
+        throw new ApplyRejected("every critical field must be individually attested again for the correction");
+      const plan = this.medicationPlan(c, ts);
+      const replaced = MedicationPlan.parse({ ...old.data, status: "superseded", supersededAt: ts, supersededBy: id });
+      await request(t.objectStore("medicationPlans").put(replaced));
+      await request(t.objectStore("candidates").put({ ...r, state: "applied" }));
+      await request(t.objectStore("medicationPlans").add(plan));
+      await carrySameSlot(t, old.data, plan, this.now(), c.timezone);
+      return { plan, replaced, created: true };
+    });
+  }
+
+  private medicationPlan({ r, id, source, retained }: Checked, ts: string): MedicationPlan {
+    if (r.proposal.kind !== "medication") throw new ApplyRejected("only a verified medication can be applied");
+    const p = r.proposal;
+    return MedicationPlan.parse({
+      id,
+      profileId: r.profileId,
+      candidateId: p.id,
+      candidateVersion: r.version,
+      consultationId: r.consultationId,
+      transcriptRevision: source.revision,
+      nameRaw: p.name.value,
+      strength: p.strength.value,
+      dose: p.dose.value,
+      frequency: p.frequency.value,
+      weekday: p.weekday.value,
+      mealTiming: p.mealTiming.value,
+      explicitTimes: p.explicitTimes.value,
+      startDate: p.startDate.value,
+      endDate: null,
+      status: "active",
+      verification: r.verification,
+      provenance: { transcriptRetained: retained, quotes: quotesOf(p, MED_FIELDS) },
+      createdAt: ts,
     });
   }
 
@@ -321,5 +368,27 @@ export class PlanRepository {
       await request(t.objectStore("measurementTasks").add(task));
       return { task, created: true };
     });
+  }
+}
+
+// A correction (#14) keeps what the user already did for a slot the new version still has:
+// the chosen reminder time, and today's report and snooze. Nothing moves when the slot changed;
+// Today then shows the earlier report instead of a plain "Due" (earlierVersionReport).
+async function carrySameSlot(t: IDBTransaction, old: MedicationPlan, plan: MedicationPlan, now: Date, timeZone: string) {
+  const kept = new Set(slotsFor(plan).map((s) => s.slot));
+  for (const { slot } of slotsFor(old)) {
+    if (!kept.has(slot)) continue;
+    const pref = (await request(t.objectStore("reminderPrefs").get(`${old.id}:${slot}`))) as Record<string, unknown> | undefined;
+    if (pref && pref.profileId === plan.profileId) await request(t.objectStore("reminderPrefs").put({ ...pref, key: `${plan.id}:${slot}`, planId: plan.id }));
+  }
+  const today = new Set(todaysOccurrences([plan], [], {}, now, timeZone).map((o) => o.slot));
+  for (const o of todaysOccurrences([old], [], {}, now, timeZone)) {
+    if (!today.has(o.slot)) continue;
+    const id = occurrenceId(plan.id, o.date, o.slot);
+    const r = (await request(t.objectStore("doseReports").get(o.id))) as Record<string, unknown> | undefined;
+    if (r && r.profileId === plan.profileId && (r.status === "taken" || r.status === "skipped"))
+      await request(t.objectStore("doseReports").put({ ...r, id, planId: plan.id, carriedFrom: o.id }));
+    const s = StoredSnooze.safeParse(await request(t.objectStore("snoozes").get(o.id)));
+    if (s.success && s.data.profileId === plan.profileId) await request(t.objectStore("snoozes").put(StoredSnooze.parse({ ...s.data, id, planId: plan.id })));
   }
 }

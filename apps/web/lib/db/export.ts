@@ -2,13 +2,16 @@ import type { ZodType } from "zod";
 import { ConsultationDraft, RetentionConsent, StoredRevision } from "@/lib/consultation/model";
 import { localDateIn } from "@/lib/plan/dates";
 import { FollowUp, MeasurementTask, MedicationPlan } from "./plans";
+import { Observation } from "./observations";
 import { Profile, ProfileNotFound } from "./profiles";
 import { request, type StoreName, transact } from "./idb";
+import { StoredSnooze } from "./snoozes";
+import { StoredSymptom } from "./symptoms";
 
 // Every profile-scoped store that goes into an export. "profileId" stores are read
 // through their profileId index; "consultation" stores are read through the
-// profile's own consultations. New record stores (#24 symptoms/observations,
-// #25 measurements) must be added here, or they will be missing from exports.
+// profile's own consultations. New record stores must be added here, or they will
+// be missing from exports.
 export const EXPORT_STORES = [
   { store: "consultations", via: "profileId", schema: ConsultationDraft },
   { store: "transcriptRevisions", via: "consultation", schema: StoredRevision },
@@ -19,9 +22,9 @@ export const EXPORT_STORES = [
   { store: "measurementTasks", via: "profileId", schema: MeasurementTask },
   { store: "doseReports", via: "profileId", schema: null },
   { store: "reminderPrefs", via: "profileId", schema: null },
-  { store: "snoozes", via: "profileId", schema: null },
-  { store: "observations", via: "profileId", schema: null },
-  { store: "symptoms", via: "profileId", schema: null },
+  { store: "snoozes", via: "profileId", schema: StoredSnooze },
+  { store: "observations", via: "profileId", schema: Observation },
+  { store: "symptoms", via: "profileId", schema: StoredSymptom },
 ] as const satisfies readonly { store: StoreName; via: "profileId" | "consultation"; schema: ZodType | null }[];
 
 export type ExportStore = (typeof EXPORT_STORES)[number]["store"];

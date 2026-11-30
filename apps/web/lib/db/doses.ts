@@ -19,6 +19,8 @@ export const StoredReport = z.strictObject({
   loggedAt: z.iso.datetime(),
   selfReported: z.literal(true),
   source: z.literal("manual"),
+  // Set when a correction (#14) moved today's report from the previous version with the same slot.
+  carriedFrom: z.string().min(1).optional(),
 });
 export type StoredReport = z.infer<typeof StoredReport>;
 

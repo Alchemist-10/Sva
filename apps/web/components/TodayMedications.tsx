@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { MedicationPlan } from "@/lib/db/plans";
+import { fmtDate, localDateIn } from "@/lib/plan/dates";
 import { fmtDay, fmtFreq, fmtMeal, fmtQty } from "@/lib/plan/format";
 import { useProfiles } from "./ProfileProvider";
 
@@ -39,6 +40,11 @@ export function TodayMedications() {
             Source: consultation transcript, {METHOD[p.verification.method]}
             {p.provenance.transcriptRetained ? "" : " · transcript not kept"}
           </span>
+          {p.candidateVersion > 1 && active && (
+            <span className="row-meta">
+              Corrected on {fmtDate(localDateIn(p.createdAt, active.timezone))} (version {p.candidateVersion})
+            </span>
+          )}
         </li>
       ))}
     </ul>
