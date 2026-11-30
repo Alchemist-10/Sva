@@ -126,6 +126,8 @@ export class ConsultationRecorder {
     private readonly locale: LocaleCode,
     private readonly deps: Deps,
     private readonly mode: Mode = CONSULTATION,
+    // Read at upload time: true only when the user opted in and the server has a cloud provider.
+    private readonly cloud: () => boolean = () => false,
   ) {
     session.signal.addEventListener("abort", () => this.cancel(), { once: true });
   }
@@ -265,15 +267,16 @@ export class ConsultationRecorder {
     const form = new FormData();
     const essence = clip.type.split(";")[0].trim().toLowerCase();
     form.set("audio", clip, `${this.mode.purpose}.${EXTENSIONS[essence] ?? "audio"}`);
+    const cloud = this.cloud();
     form.set(
       "metadata",
       JSON.stringify({
         purpose: this.mode.purpose,
         sessionId: this.deps.uuid(),
         localeHint: this.locale,
-        processing: "local",
+        processing: cloud ? "cloud" : "local",
         participantAttestation: this.snap.attested,
-        externalProcessingConsent: false,
+        externalProcessingConsent: cloud,
       }),
     );
     let status: number;
@@ -290,7 +293,7 @@ export class ConsultationRecorder {
     this.ctl = null;
     if (status === 200) {
       const ok = TranscribeResponse.safeParse(body);
-      if (!ok.success || ok.data.source !== "local") return this.fail("invalid_reply", true);
+      if (!ok.success || ok.data.source !== (cloud ? "cloud" : "local")) return this.fail("invalid_reply", true);
       if (ok.data.segments.length === 0) return this.fail("no_speech", false);
       this.clip = null;
       this.set({ phase: "done", result: ok.data });
