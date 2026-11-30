@@ -2,20 +2,27 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
+from contextlib import asynccontextmanager
+from time import monotonic
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
+from starlette.requests import ClientDisconnect
 
 from sva_contracts import Capabilities, ErrorEnvelope, Health, Limits, SpeechCapability
 
 from . import config
-from .providers.registry import resolve, status
+from .providers.registry import Provider, resolve, status
+from .providers.whisper import LocalWhisper, SpeechFailure, busy, timed_out
+from .transcribe import MAX_COMMAND_SECONDS, MAX_CONSULTATION_SECONDS, MAX_UPLOAD_BYTES, REQUEST_TIMEOUT_SECONDS, read_upload
 
 LOCALES = ["en-IN", "ml-IN", "hi-IN"]
-LIMITS = Limits(maxUploadBytes=20 * 1024 * 1024, maxConsultationSeconds=120, maxCommandSeconds=30, maxSpeakChars=500)
+LIMITS = Limits(maxUploadBytes=MAX_UPLOAD_BYTES, maxConsultationSeconds=MAX_CONSULTATION_SECONDS,
+                maxCommandSeconds=MAX_COMMAND_SECONDS, maxSpeakChars=500)
 NO_STORE = {"Cache-Control": "no-store"}
 HTTP_CODES = {400: "INVALID_INPUT", 404: "INVALID_INPUT", 405: "INVALID_INPUT", 413: "AUDIO_TOO_LONG", 415: "UNSUPPORTED_MEDIA", 422: "INVALID_INPUT", 429: "BUSY"}
 
@@ -25,15 +32,15 @@ def error(code: str, message: str, http: int, retryable: bool = False) -> JSONRe
     return JSONResponse(body.model_dump(), status_code=http, headers=NO_STORE)
 
 
-def build_health(s: config.Settings) -> Health:
-    stt, tts, ext = (status(resolve(c, s)) for c in ("stt", "tts", "extraction"))
+def build_health(stt_provider: Provider, tts_provider: Provider, extraction_provider: Provider) -> Health:
+    stt, tts, ext = (status(provider) for provider in (stt_provider, tts_provider, extraction_provider))
     states = {p.state for p in (stt, tts, ext)}
     overall = "ready" if states == {"ready"} else "starting" if "starting" in states else "unavailable"
     return Health(schemaVersion="1.0", status=overall, stt=stt, tts=tts, extraction=ext)
 
 
-def build_capabilities(s: config.Settings) -> Capabilities:
-    stt, tts, ext = (status(resolve(c, s)) for c in ("stt", "tts", "extraction"))
+def build_capabilities(health: Health, s: config.Settings) -> Capabilities:
+    stt, tts, ext = health.stt, health.tts, health.extraction
     return Capabilities(
         schemaVersion="1.0",
         stt=SpeechCapability(status=stt, locales=LOCALES if stt.state == "ready" else []),
@@ -47,7 +54,22 @@ def build_capabilities(s: config.Settings) -> Capabilities:
 
 def create_app(settings: config.Settings | None = None) -> FastAPI:
     s = settings or config.load()
-    app = FastAPI(title="Sva API", docs_url=None, redoc_url=None, openapi_url=None)
+    stt = resolve("stt", s)
+    tts = resolve("tts", s)
+    extraction = resolve("extraction", s)
+    upload_slot = asyncio.Lock()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        if isinstance(stt, LocalWhisper):
+            stt.start()
+        try:
+            yield
+        finally:
+            if isinstance(stt, LocalWhisper):
+                stt.close()
+
+    app = FastAPI(title="Sva API", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
     @app.exception_handler(HTTPException)
     async def _http(_: Request, exc: HTTPException) -> JSONResponse:
@@ -67,12 +89,36 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
 
     @app.get("/health")
     def health() -> JSONResponse:
-        h = build_health(s)
+        h = build_health(stt, tts, extraction)
         return JSONResponse(h.model_dump(), status_code=200 if h.status == "ready" else 503, headers=NO_STORE)
 
     @app.get("/v1/capabilities")
     def capabilities() -> JSONResponse:
-        return JSONResponse(build_capabilities(s).model_dump(), headers=NO_STORE)
+        return JSONResponse(build_capabilities(build_health(stt, tts, extraction), s).model_dump(), headers=NO_STORE)
+
+    @app.post("/v1/transcribe")
+    async def transcribe(request: Request) -> JSONResponse:
+        deadline = monotonic() + REQUEST_TIMEOUT_SECONDS
+        try:
+            if upload_slot.locked() or (isinstance(stt, LocalWhisper) and stt.is_busy()):
+                raise busy()
+            async with upload_slot, asyncio.timeout(REQUEST_TIMEOUT_SECONDS):
+                metadata, media_type, audio = await read_upload(request)
+                if not isinstance(stt, LocalWhisper):
+                    raise SpeechFailure("MODEL_UNAVAILABLE", "The local speech model is unavailable.", 503, True)
+                max_seconds = MAX_COMMAND_SECONDS if metadata.purpose == "command" else MAX_CONSULTATION_SECONDS
+                result = await stt.transcribe(audio, media_type, max_seconds, metadata.localeHint, deadline)
+        except TimeoutError:
+            failure = timed_out()
+            return error(failure.code, str(failure), failure.status, failure.retryable)
+        except ClientDisconnect:
+            return error("INVALID_INPUT", "The upload was interrupted.", 400)
+        except SpeechFailure as failure:
+            return error(failure.code, str(failure), failure.status, failure.retryable)
+        except (OSError, RuntimeError, ValueError):
+            # Native providers can include input details in exception text.
+            return error("INTERNAL_ERROR", "Voice processing failed. Try another clip.", 500, True)
+        return JSONResponse(result.model_dump(), headers=NO_STORE)
 
     return app
 

@@ -2,8 +2,8 @@
 
 Each capability (stt, tts, extraction) maps a configured name to a factory.
 A provider reports its own state; nothing here claims readiness on its
-behalf. Local STT, local TTS and rules extraction are registered as
-placeholders that report `unavailable` until their issues (#8, #9, #13)
+behalf. Local TTS and rules extraction are registered as
+placeholders that report `unavailable` until their issues (#9, #13)
 replace the factory with a working implementation. Cloud adapters are
 `disabled` unless ALLOW_EXTERNAL_PROVIDERS=true, and are never a silent
 fallback for a local provider.
@@ -17,6 +17,7 @@ from typing import Callable, Literal, Protocol
 from sva_contracts import ProviderStatus
 
 from ..config import Settings
+from .whisper import LocalWhisper
 
 Capability = Literal["stt", "tts", "extraction"]
 ProviderName = Literal["faster-whisper", "espeak-ng", "rules", "sarvam", "llm", "none"]
@@ -54,7 +55,7 @@ Factory = Callable[[Settings], Provider]
 
 REGISTRY: dict[Capability, dict[str, Factory]] = {
     "stt": {
-        "local": lambda s: Placeholder("faster-whisper", "local"),
+        "local": lambda s: LocalWhisper(s.whisper_model_dir),
         "sarvam": lambda s: Placeholder("sarvam", "cloud") if s.allow_external else Disabled("sarvam", "cloud"),
     },
     "tts": {

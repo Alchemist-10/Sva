@@ -1,7 +1,15 @@
 # Run from backend/ (pip resolves the contracts path against the working directory).
 fastapi==0.163.1
+starlette==1.10.0
 uvicorn==0.54.0
 pydantic==2.14.4
+python-multipart==0.0.34
+faster-whisper==1.2.1
+ctranslate2==4.9.1
+numpy==2.5.5
+# faster-whisper 1.2.1 passes a metadata_errors argument removed in later PyAV.
+av==16.0.1
+huggingface-hub==0.36.2
 ../contracts/python
 # test-only
 pytest==9.2.0
