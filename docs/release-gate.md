@@ -1,6 +1,6 @@
 # Release gate (#33)
 
-Integrated safety, privacy and accessibility checks across the merged features. Automated rows were run on 30 Nov 2026 on branch `issue/33-release-gate` (base `origin/main` 6cc5499), Linux, Node 22, Python 3.12. Browser rows are not done yet and say so.
+Integrated safety, privacy and accessibility checks across the merged features. Automated rows were run on 30 Nov 2026 on branch `issue/33-release-gate` (base `origin/main` 6cc5499, then merged with `origin/main` 03b6184 which brings #28), Linux, Node 22, Python 3.12. Browser rows are not done yet and say so.
 
 Commands (exact):
 
@@ -9,7 +9,7 @@ cd apps/web
 npx tsc --noEmit -p .
 npm run -s lint
 npm run -s build
-npx vitest run                     # 31 files, 406 tests passed (after the build, so the built-client scan ran)
+npx vitest run                     # 32 files, 417 tests passed (after the build, so the built-client scan ran)
 npx vitest run tests/release-gate.test.ts tests/privacy-gate.test.ts tests/a11y-gate.test.ts
 cd ../../backend
 python -m pytest -q                # 182 passed, 3 skipped (real eSpeak tests skip without espeak-ng)
