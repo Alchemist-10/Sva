@@ -13,7 +13,7 @@ Free Hugging Face accounts cannot create Docker or Gradio `cpu-basic` Spaces (`4
 `scripts/build-hf-space.sh <out>` assembles the Space folder:
 
 - `web/`: static export of `apps/web` (`output: "export"`, built from a copy without the `/api` route handlers and tests).
-- `app.py` (from `space/app.py`): a `gr.Server` that serves `web/` at `/` and the unchanged FastAPI backend (`backend/app`) at `/api/livez|health|capabilities|speak|transcribe`, the same paths the Next.js proxy exposes. It downloads the pinned Whisper base at startup and checks its sha256. One unused `@spaces.GPU` function exists only because ZeroGPU will not boot without one.
+- `app.py` (from `space/app.py`): a `gr.Server` that serves `web/` at `/` and the unchanged FastAPI backend (`backend/app`) at `/api/livez|health|capabilities|speak|transcribe`, the same paths the Next.js proxy exposes. It downloads the pinned Whisper base and both pinned IndicConformer models (ml, hi) at startup and checks their sha256. One unused `@spaces.GPU` function exists only because ZeroGPU will not boot without one.
 - `requirements.txt` from `backend/requirements.txt`, minus the packages the Space preinstalls (gradio, spaces, huggingface_hub) and pydantic (`gradio[mcp]` caps it at 2.12.5; backend and contract tests pass on it).
 - `packages.txt`: `espeak-ng`.
 - `README.md`: Space card (`sdk: gradio`, `sdk_version: 6.32.0`, Python 3.12).

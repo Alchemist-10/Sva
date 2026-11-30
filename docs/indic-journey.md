@@ -1,5 +1,7 @@
 # Malayalam, Hindi and code-mix fixture journey (#32)
 
+> **Note:** The headline and tables below are from the earlier Whisper-only run (`20261130T141706Z`). IndicConformer now handles Malayalam and Hindi transcription locally (#63). See [validation](validation.md) for the current state.
+
 This is the automated half of #32. Every committed fixture clip went through the real packaged API: faster-whisper STT, rules extraction, bounded intents and eSpeak NG readback. The live microphone run and fluent listening are still open. See [Live run](#live-run-to-be-filled-by-nidheerakesh).
 
 All clips are synthetic, either eSpeak NG or Meta MMS-TTS. Nothing here measures human Malayalam or Hindi speech. Treat a good number as weak evidence and a bad number as a real problem.
@@ -93,7 +95,7 @@ That is 23 clips, each transcribed 4 times (3 with the hint, 1 without), plus 3 
 
 Notes:
 
-- Rules extraction is English-only by design (ADR-004). Even a perfect Malayalam transcript gives 0 fields: the reference-text column is 0/8. So a Malayalam consultation can only be reviewed by hand in this build.
+- This run's extraction rules were English-only (ADR-004), so even a perfect Malayalam transcript gave 0 fields: the reference-text column is 0/8. Malayalam and Hindi rules were added later (#66, #72, #76), so this column is out of date.
 - The intent rules on the reference text:
   - The appointment question resolves correctly (`QUERY_NEXT_APPOINTMENT`).
   - The symptom statement `എനിക്ക് ഇന്നലെ മുതൽ തലവേദന ഉണ്ട്.` is `UNSUPPORTED`/`unrecognized`, not `out_of_scope`. That is safe but less helpful: Ayu asks the user to rephrase instead of pointing to the manual symptom log.

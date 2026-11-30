@@ -27,11 +27,11 @@ Use an actual Care Receipt and updated Today screenshot from the same session. S
 | Dependency | Job |
 | --- | --- |
 | Next.js and FastAPI in Docker Compose | Serve the web app and process speech through a private API. Initial image and model downloads require internet. The target judge startup uses `docker compose up --build` with no account or key. |
-| Multilingual faster-whisper and eSpeak NG on the Docker host | Convert speech to a reviewable transcript and text to audible replies. The browser reaches the local host for these features. |
+| Multilingual faster-whisper, AI4Bharat IndicConformer (Malayalam and Hindi) and eSpeak NG on the Docker host | Convert speech to a reviewable transcript and text to audible replies. The browser reaches the local host for these features. |
 | IndexedDB in the browser | Keep care records on the device, separated by the selected synthetic profile. |
 | Constrained extraction and verified writes | Prepare evidence-linked proposals and commit only eligible items after explicit review. |
 
-Use the frozen build's actual readiness and language results in the PDF. Optional external providers and interoperability integrations are future scope. The hackathon demo uses fictional records and a local host.
+Use the frozen build's actual readiness and language results in the PDF. Optional Sarvam speech is implemented as opt-in (off by default, needs a key and consent). Interoperability integrations are future scope. The hackathon demo uses fictional records and a local host.
 
 ## 5. Where the design needs care
 

@@ -2,7 +2,7 @@
 
 The provider registry reports actual availability. The FastAPI lifespan starts the local Whisper worker once per process. Initial model loading is reported as `starting`. A missing or invalid model keeps transcription unavailable. Keep local inference network-independent and do not request an external fallback.
 
-- The Docker build downloads the pinned multilingual base model and checks the weights. Direct local development requires the same revision under `WHISPER_MODEL_DIR`. Set `ORT_DISABLE_TELEMETRY` before loading faster-whisper and its ONNX voice-activity detector.
+- The Docker build downloads the pinned multilingual base model and both pinned IndicConformer ml and hi models, and checks the weights. Direct local development requires the same revision under `WHISPER_MODEL_DIR`. Set `ORT_DISABLE_TELEMETRY` before loading faster-whisper and its ONNX voice-activity detector.
 - Keep decoded durations bounded by request purpose. Decode only accepted audio containers, then pass 16 kHz mono samples to Whisper. Avoid provider-owned temporary files and close multipart uploads before inference.
 - `indic.py` (#63) serves `ml-IN` and `hi-IN` local transcripts from IndicConformer ONNX int8 (`onnx-asr`) in 20 s chunks, one segment per chunk with chunk offsets. `main.py` routes there only when the locale hint is ml/hi and it is ready; `en-IN` and auto-detect stay on Whisper. Models are `indicconformer-ml`/`-hi` under `INDIC_MODEL_DIR`, pinned and checksummed at build time.
 - Use the shared response and error contracts. Preserve source text and leave attribution unknown. A locale hint is user input and does not constitute model detection. Never log uploaded audio, filenames or transcript text.

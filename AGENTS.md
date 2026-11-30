@@ -40,7 +40,7 @@ These apply to every implementation, test, UI, demo and agent-generated change.
 
 ## 4. Architecture boundaries
 
-Default stack (see SPEC ADRs): Next.js App Router + strict TypeScript, Tailwind/shadcn primitives; FastAPI/Python stateless speech and extraction API; IndexedDB local domain store; local faster-whisper multilingual base CPU int8 + eSpeak NG; constrained rules and localized readback templates. Optional Sarvam/LLM adapters behind explicit mode flags, after core gates. Service worker caches public shell only.
+Default stack (see SPEC ADRs): Next.js App Router + strict TypeScript, Tailwind/shadcn primitives; FastAPI/Python stateless speech and extraction API; IndexedDB local domain store; local faster-whisper multilingual base CPU int8 (English and auto-detect), AI4Bharat IndicConformer ONNX int8 for Malayalam and Hindi, eSpeak NG; constrained rules and localized readback templates. Optional Sarvam/LLM adapters behind explicit mode flags, after core gates. Service worker caches public shell only.
 
 | Boundary | Owns | Must not own |
 | --- | --- | --- |
@@ -250,7 +250,7 @@ Implement scripts below or document equivalent repository commands. Run from the
 
 Use current package scripts; add missing scripts deliberately. `npm ci` must use committed lockfile. Local backend start should document model-fetch script, eSpeak install, `uvicorn app.main:app --host 127.0.0.1 --port 8000`. Next server uses server-only `API_INTERNAL_URL`; Docker internal service `http://api:8000`. Default web bind is loopback port 3000; localhost is secure-context eligible, public mic deployment needs HTTPS. No GPU assumed. No public external provider endpoints unless opt-in configuration and user consent exist.
 
-Default configuration: `STT_PROVIDER=local`, `TTS_PROVIDER=local`, `EXTRACTION_PROVIDER=rules`, `ALLOW_EXTERNAL_PROVIDERS=false`, `WHISPER_MODEL_DIR=/models/whisper-base`. Optional keys only in `.env.example` as empty placeholders, not required. Do not add dummy key requirements to make app boot. Do not run scripts that print environment secrets. Any local secret file is ignored and excluded from Docker context.
+Default configuration: `STT_PROVIDER=local`, `TTS_PROVIDER=local`, `EXTRACTION_PROVIDER=rules`, `ALLOW_EXTERNAL_PROVIDERS=false`, `WHISPER_MODEL_DIR=/models/whisper-base`, `INDIC_MODEL_DIR=/models` (IndicConformer `indicconformer-ml` and `-hi`). Optional keys only in `.env.example` as empty placeholders, not required. Do not add dummy key requirements to make app boot. Do not run scripts that print environment secrets. Any local secret file is ignored and excluded from Docker context.
 
 ## 8. Test and review policy
 

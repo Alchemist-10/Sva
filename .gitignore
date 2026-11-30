@@ -12,3 +12,6 @@ __pycache__/
 artifacts/
 build/
 bench/human/
+
+# Agent worktrees
+.claude/worktrees/
