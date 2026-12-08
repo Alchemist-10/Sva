@@ -33,6 +33,8 @@ type Props = {
   session: Session;
   isCurrent: (s: Session) => boolean;
   onCreate: (input: NewDraft, retain: boolean) => Promise<void>;
+  questionCount: number;
+  onPrepareQuestions: () => void;
 };
 
 const TYPE_BELOW = "You can type the transcript below instead.";
@@ -68,7 +70,7 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-export function RecordConsultation({ profileId, profileName, locale, session, isCurrent, onCreate }: Props) {
+export function RecordConsultation({ profileId, profileName, locale, session, isCurrent, onCreate, questionCount, onPrepareQuestions }: Props) {
   // Cloud is used only when this tab opted in and the server has a key; until that check resolves, it stays local.
   const [cloudBox] = useState(() => ({ on: false }));
   const [cloud, setCloud] = useState(false);
@@ -167,6 +169,11 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
       <p className="visually-hidden" role="status">
         {ANNOUNCE[phase]}
       </p>
+      {(phase === "idle" || phase === "cancelled" || phase === "error") && (
+        <button type="button" className="button button-glass" onClick={onPrepareQuestions}>
+          {questionCount ? `Questions for the doctor (${questionCount})` : "Prepare questions for the doctor"}
+        </button>
+      )}
       {!rec ? (
         <p className="hint">{FAILURE_TEXT.unsupported}</p>
       ) : phase === "idle" || phase === "cancelled" || phase === "error" ? (

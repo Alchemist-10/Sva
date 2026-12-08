@@ -1,5 +1,6 @@
 import { Locale } from "@sva/contracts";
 import { z } from "zod";
+import { PreparedQuestion, PreparedQuestions, type PreparedQuestionChange } from "../consultation/questions";
 import { request, transact } from "./idb";
 
 export const PROFILE_SCHEMA_VERSION = 1;
@@ -20,6 +21,7 @@ export const Profile = z.strictObject({
   displayName: z.string().trim().min(1).max(60),
   relation: z.string().trim().min(1).max(40),
   locale: Locale,
+  preparedQuestions: PreparedQuestions.optional(),
   timezone: z.string().refine(isTimezone, "unknown IANA timezone"),
   synthetic: z.literal(true),
   createdAt: z.iso.datetime(),
@@ -119,6 +121,27 @@ export class ProfileRepository {
 
   async setTimezone(id: string, timezone: string): Promise<Profile> {
     return this.patch(id, { timezone });
+  }
+
+  async changePreparedQuestions(id: string, change: PreparedQuestionChange): Promise<Profile> {
+    return transact(this.db, ["profiles", "meta"], "readwrite", async (t) => {
+      if (!(await isActive(t, id))) throw new Error("Profile is no longer active.");
+      const store = t.objectStore("profiles");
+      const current = Profile.safeParse(await request(store.get(id)));
+      if (!current.success) throw new ProfileNotFound();
+      const previous = current.data.preparedQuestions ?? [];
+      let preparedQuestions: PreparedQuestion[];
+      if (change.kind === "add") {
+        const question = PreparedQuestion.parse(change.question);
+        if (previous.some((entry) => entry.id === question.id)) return current.data;
+        preparedQuestions = [...previous, question];
+      } else {
+        preparedQuestions = previous.filter((entry) => entry.id !== change.id);
+      }
+      const next = Profile.parse({ ...current.data, preparedQuestions, updatedAt: this.now().toISOString() });
+      await request(store.put(next));
+      return next;
+    });
   }
 
   // Active id and existence check share one transaction so a deleted profile cannot become active.

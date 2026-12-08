@@ -1,6 +1,7 @@
 import { TranscriptRevision, type TranscriptSegment } from "@sva/contracts";
 import { z } from "zod";
 import type { LocaleCode } from "@/lib/db/profiles";
+import { type PreparedQuestion, VisitQuestions } from "./questions";
 
 export const MAX_SEGMENTS = 50;
 export const MAX_SEGMENT_CHARS = 5000;
@@ -20,6 +21,7 @@ export const ConsultationDraft = z.strictObject({
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   latestRevision: z.number().int().min(1),
+  questions: VisitQuestions.optional(),
 });
 export type ConsultationDraft = z.infer<typeof ConsultationDraft>;
 
@@ -44,6 +46,7 @@ export type NewDraft = {
   fixtureId: string | null;
   locale: LocaleCode;
   segments: TranscriptSegment[];
+  questions?: PreparedQuestion[];
 };
 
 export class DraftConflict extends Error {
@@ -67,6 +70,7 @@ export interface DraftStore {
   list(profileId: string): Promise<ConsultationDraft[]>;
   revisions(profileId: string, id: string): Promise<StoredRevision[]>;
   addRevision(profileId: string, id: string, expected: number, segments: TranscriptSegment[]): Promise<StoredRevision>;
+  setQuestionAnswer(profileId: string, id: string, expected: number, questionId: string, answerSegmentId: string | null): Promise<ConsultationDraft>;
   discard(profileId: string, id: string): Promise<void>;
 }
 
@@ -83,6 +87,7 @@ export function buildDraft(input: NewDraft, retained: boolean, consentId: string
     createdAt: now,
     updatedAt: now,
     latestRevision: 1,
+    questions: input.questions?.map(({ id, text, locale }) => ({ id, text, locale, answerSegmentId: null })),
   });
 }
 

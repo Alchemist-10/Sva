@@ -6,6 +6,7 @@ import { ProfileRepository } from "../lib/db/profiles";
 import { MemoryDraftStore } from "../lib/consultation/memoryStore";
 import { DraftConflict, DraftNotFound, type DraftStore } from "../lib/consultation/model";
 import { editSegment, segmentsFromText } from "../lib/consultation/segments";
+import { suggestAnswer } from "../lib/consultation/questions";
 
 const A = "5f0c1c55-6a1e-4c1b-9e1a-0d3e5a7b9c01";
 const B = "5f0c1c55-6a1e-4c1b-9e1a-0d3e5a7b9c02";
@@ -37,6 +38,34 @@ const stores: [string, () => Promise<DraftStore>][] = [
 ];
 
 describe.each(stores)("%s draft store", (_, make) => {
+  it("saves patient questions and only confirms an answer from the current doctor-labeled transcript", async () => {
+    const store = await make();
+    const id = crypto.randomUUID();
+    const { draft, revision } = await store.create({
+      ...input(),
+      questions: [{ id, text: "When should I come back?", locale: "en-IN" }],
+      segments: segs("Come back in two weeks."),
+    });
+    const source = revision.segments[0];
+    expect(draft.questions?.[0].answerSegmentId).toBeNull();
+    expect(suggestAnswer("When should I come back?", revision.segments)).toBeNull();
+    await expect(store.setQuestionAnswer(A, draft.id, 1, id, source.id)).rejects.toThrow("labeled Doctor");
+    const doctor = editSegment(source, source.text, "doctor");
+    await store.addRevision(A, draft.id, 1, [doctor]);
+    expect(suggestAnswer("When should I come back?", [doctor])?.text).toBe("Come back in two weeks.");
+    expect(suggestAnswer("Do I need to bring my previous report?", [doctor])).toBeNull();
+    expect(suggestAnswer("When should I come back?", [doctor, { ...doctor, id: crypto.randomUUID() }])).toBeNull();
+    await expect(store.setQuestionAnswer(B, draft.id, 2, id, doctor.id)).rejects.toBeInstanceOf(DraftNotFound);
+    await expect(store.setQuestionAnswer(A, draft.id, 1, id, doctor.id)).rejects.toBeInstanceOf(DraftConflict);
+    await store.setQuestionAnswer(A, draft.id, 2, id, doctor.id);
+    expect((await store.list(A))[0].questions?.[0].answerSegmentId).toBe(doctor.id);
+    await store.setQuestionAnswer(A, draft.id, 2, id, null);
+    expect((await store.list(A))[0].questions?.[0].answerSegmentId).toBeNull();
+    await store.setQuestionAnswer(A, draft.id, 2, id, doctor.id);
+    await store.addRevision(A, draft.id, 2, [editSegment(doctor, "Come back in three weeks.", "doctor")]);
+    expect((await store.list(A))[0].questions?.[0].answerSegmentId).toBeNull();
+  });
+
   it("creates revision 1 as the original source and labels the source", async () => {
     const s = await make();
     const { draft, revision } = await s.create(input());

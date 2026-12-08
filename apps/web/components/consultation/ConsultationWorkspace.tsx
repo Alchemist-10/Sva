@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { MemoryDraftStore } from "@/lib/consultation/memoryStore";
 import type { ConsultationDraft, DraftStore, NewDraft } from "@/lib/consultation/model";
+import type { PreparedQuestion, PreparedQuestionChange } from "@/lib/consultation/questions";
 import type { Session } from "@/lib/session/session";
 import { DeleteAction, DeletedNotice } from "../DeleteData";
 import { useProfiles, useSession } from "../ProfileProvider";
@@ -12,9 +13,10 @@ import { formatTime, LANG, LOCALE_NAMES, retentionLabel, sourceLabel } from "./l
 import { NewTranscriptForm } from "./NewTranscriptForm";
 import { RecordConsultation } from "./RecordConsultation";
 import { TranscriptEditor } from "./TranscriptEditor";
+import { PrepareQuestions } from "./VisitQuestions";
 
 export function ConsultationWorkspace() {
-  const { status, active, consultations, session: manager } = useProfiles();
+  const { status, active, consultations, session: manager, changePreparedQuestions } = useProfiles();
   const session = useSession();
   if (status === "loading") return <p className="hint">Loading.</p>;
   if (status === "unavailable" || !consultations)
@@ -39,6 +41,8 @@ export function ConsultationWorkspace() {
       repo={consultations}
       session={session}
       isCurrent={(s) => manager.isCurrent(s)}
+      questions={active.preparedQuestions ?? []}
+      onChangeQuestions={(change) => changePreparedQuestions(session, change)}
     />
   );
 }
@@ -50,14 +54,17 @@ type WorkspaceProps = {
   repo: DraftStore;
   session: Session;
   isCurrent: (s: Session) => boolean;
+  questions: PreparedQuestion[];
+  onChangeQuestions: (change: PreparedQuestionChange) => Promise<void>;
 };
 
-function Workspace({ profileId, profileName, locale, repo, session, isCurrent }: WorkspaceProps) {
+function Workspace({ profileId, profileName, locale, repo, session, isCurrent, questions, onChangeQuestions }: WorkspaceProps) {
   const memory = useMemo(() => new MemoryDraftStore(), []);
   const [drafts, setDrafts] = useState<ConsultationDraft[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -77,7 +84,11 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent }:
   const refresh = () => setVersion((v) => v + 1);
 
   const create = async (input: NewDraft, retain: boolean) => {
-    const { draft } = await (retain ? repo : memory).create(input);
+    const { draft } = await (retain ? repo : memory).create({
+      ...input,
+      questions: questions.length ? questions : undefined,
+    });
+    if (!isCurrent(session)) return;
     setSelected(draft.id);
     refresh();
   };
@@ -103,6 +114,7 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent }:
               store={storeFor(current)}
               draft={current}
               onChanged={refresh}
+              onQuestionSaved={(updated) => setDrafts((all) => all.map((draft) => draft.id === updated.id ? updated : draft))}
               onDiscarded={() => {
                 setSelected(null);
                 refresh();
@@ -110,6 +122,9 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent }:
             />
           </div>
         </>
+      ) : preparing ? (
+        <PrepareQuestions key={locale} questions={questions} onChangeQuestions={onChangeQuestions} locale={locale}
+          session={session} isCurrent={isCurrent} onBack={() => setPreparing(false)} />
       ) : (
         <>
           <RecordConsultation
@@ -120,6 +135,8 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent }:
             session={session}
             isCurrent={isCurrent}
             onCreate={create}
+            questionCount={questions.length}
+            onPrepareQuestions={() => setPreparing(true)}
           />
           <div className="split">
             <section className="card glass" aria-labelledby="drafts-heading">

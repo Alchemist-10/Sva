@@ -9,6 +9,7 @@ import {
   type NewDraft,
   type StoredRevision,
 } from "./model";
+import { updateQuestionAnswer } from "./questions";
 
 // Session-only drafts (no retention consent). Lives in page memory; a reload,
 // leaving the page or switching profile drops it. Nothing is written to storage.
@@ -49,8 +50,22 @@ export class MemoryDraftStore implements DraftStore {
     const ts = this.now().toISOString();
     const rev = buildRevision(e.draft, expected + 1, segments, ts);
     e.revs.push(rev);
-    e.draft = { ...e.draft, latestRevision: rev.revision, updatedAt: ts };
+    e.draft = {
+      ...e.draft,
+      latestRevision: rev.revision,
+      updatedAt: ts,
+      questions: e.draft.questions?.map((question) => ({ ...question, answerSegmentId: null })),
+    };
     return rev;
+  }
+
+  async setQuestionAnswer(profileId: string, id: string, expected: number, questionId: string, answerSegmentId: string | null) {
+    const e = this.owned(profileId, id);
+    const revision = e.revs.at(-1);
+    if (!revision || revision.revision !== expected) throw new DraftConflict();
+    const questions = updateQuestionAnswer(e.draft.questions ?? [], revision.segments, questionId, answerSegmentId);
+    e.draft = { ...e.draft, questions, updatedAt: this.now().toISOString() };
+    return e.draft;
   }
 
   async discard(profileId: string, id: string) {

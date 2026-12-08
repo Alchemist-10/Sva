@@ -38,6 +38,28 @@ describe("ProfileRepository", () => {
     expect(active?.timezone).toBe("Asia/Dubai");
   });
 
+  it("keeps prepared visit questions after reopening the database and isolates them by profile", async () => {
+    const f = fresh();
+    const db = await openDb(f);
+    const repo = new ProfileRepository(db);
+    const [meera, arjun] = await repo.seedDemo();
+    const question = { id: crypto.randomUUID(), text: "When should I come back?", locale: "en-IN" as const };
+    await repo.setActive(meera.id);
+    await repo.changePreparedQuestions(meera.id, { kind: "add", question });
+    await repo.changePreparedQuestions(meera.id, { kind: "add", question });
+    db.close();
+
+    const reopened = await repoFor(f);
+    expect((await reopened.getActive())?.preparedQuestions).toEqual([question]);
+    await reopened.setActive(arjun.id);
+    expect((await reopened.getActive())?.preparedQuestions ?? []).toEqual([]);
+    await expect(reopened.changePreparedQuestions(meera.id, { kind: "remove", id: question.id })).rejects.toThrow("no longer active");
+    await reopened.setActive(meera.id);
+    expect((await reopened.getActive())?.preparedQuestions).toEqual([question]);
+    await reopened.changePreparedQuestions(meera.id, { kind: "remove", id: question.id });
+    expect((await reopened.get(meera.id))?.preparedQuestions).toEqual([]);
+  });
+
   it("rejects unknown profiles, locales and timezones without writing", async () => {
     const r = await repoFor(fresh());
     const [meera] = await r.seedDemo();

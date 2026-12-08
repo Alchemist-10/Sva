@@ -2,6 +2,7 @@
 
 import "@/lib/zodConfig";
 import { createContext, useContext, useEffect, useState } from "react";
+import type { PreparedQuestionChange } from "@/lib/consultation/questions";
 import { ConsultationRepository } from "@/lib/db/consultations";
 import { openDb } from "@/lib/db/idb";
 import { PlanRepository } from "@/lib/db/plans";
@@ -36,6 +37,7 @@ type ProfileState = {
   openDemo: () => Promise<void>;
   switchProfile: (id: string) => Promise<void>;
   setLocale: (locale: LocaleCode) => Promise<void>;
+  changePreparedQuestions: (s: Session, change: PreparedQuestionChange) => Promise<void>;
 };
 
 const Ctx = createContext<ProfileState | null>(null);
@@ -162,6 +164,15 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         setActive(p);
         setProfiles((ps) => ps.map((x) => (x.id === p.id ? p : x)));
       }),
+    changePreparedQuestions: async (s, change) => {
+      if (!repo) throw new Error("Profile storage is unavailable.");
+      const saved = await session.commit(s, (id) => repo.changePreparedQuestions(id, change));
+      const mergeQuestions = (profile: Profile) => profile.id === saved.id
+        ? { ...profile, preparedQuestions: saved.preparedQuestions }
+        : profile;
+      setActive((profile) => profile && mergeQuestions(profile));
+      setProfiles((list) => list.map(mergeQuestions));
+    },
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
