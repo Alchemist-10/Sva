@@ -6,7 +6,7 @@ import { ProfileRepository } from "../lib/db/profiles";
 import { MemoryDraftStore } from "../lib/consultation/memoryStore";
 import { DraftConflict, DraftNotFound, type DraftStore } from "../lib/consultation/model";
 import { editSegment, segmentsFromText } from "../lib/consultation/segments";
-import { suggestAnswer } from "../lib/consultation/questions";
+import { matchingAnswers } from "../lib/consultation/questions";
 
 const A = "5f0c1c55-6a1e-4c1b-9e1a-0d3e5a7b9c01";
 const B = "5f0c1c55-6a1e-4c1b-9e1a-0d3e5a7b9c02";
@@ -37,6 +37,18 @@ const stores: [string, () => Promise<DraftStore>][] = [
   ["memory (not retained)", async () => new MemoryDraftStore()],
 ];
 
+it("finds separate quotes for a follow-up and a negative instruction about a report in one paragraph", () => {
+  const [paragraph] = segs("come next week, dont take the report with you we already have it");
+  const [unrelated] = segs("We can review the prescription and your old notes.");
+  expect(matchingAnswers("When should I come back?", [paragraph, unrelated])).toEqual([
+    { segmentId: paragraph.id, text: "come next week," },
+  ]);
+  expect(matchingAnswers("Should I bring my previous report?", [paragraph, unrelated])).toEqual([
+    { segmentId: paragraph.id, text: "dont take the report with you we already have it" },
+  ]);
+  expect(matchingAnswers("Should I bring my prescription?", [paragraph, unrelated])).toEqual([]);
+});
+
 describe.each(stores)("%s draft store", (_, make) => {
   it("suggests answers from unknown speakers and requires explicit confirmation before saving one", async () => {
     const store = await make();
@@ -48,27 +60,31 @@ describe.each(stores)("%s draft store", (_, make) => {
     });
     const source = revision.segments[0];
     expect(draft.questions?.[0].answerSegmentId).toBeNull();
-    expect(suggestAnswer("When should I come back?", revision.segments)?.text).toBe("Come back in two weeks.");
-    expect(suggestAnswer("Do I need to bring my previous report?", revision.segments)).toBeNull();
+    expect(matchingAnswers("When should I come back?", revision.segments)[0]?.text).toBe("Come back in two weeks.");
+    expect(matchingAnswers("Do I need to bring my previous report?", revision.segments)).toEqual([]);
     const echo = editSegment(source, "When should I come back", "unknown");
-    expect(suggestAnswer("When should I come back?", [echo])).toBeNull();
+    expect(matchingAnswers("When should I come back?", [echo])).toEqual([]);
     await expect(store.setQuestionAnswer(A, draft.id, 1, id, { segmentId: source.id, confirmDoctor: false })).rejects.toThrow("Confirm");
-    await store.setQuestionAnswer(A, draft.id, 1, id, { segmentId: source.id, confirmDoctor: true });
-    expect((await store.list(A))[0].questions?.[0]).toMatchObject({ answerSegmentId: source.id, answerSpeakerConfirmed: true });
+    await expect(store.setQuestionAnswer(A, draft.id, 1, id, { segmentId: source.id, confirmDoctor: true, excerpt: "Come back next month." })).rejects.toThrow("does not match");
+    await store.setQuestionAnswer(A, draft.id, 1, id, { segmentId: source.id, confirmDoctor: true, excerpt: source.text });
+    expect((await store.list(A))[0].questions?.[0]).toMatchObject({ answerSegmentId: source.id, answerSpeakerConfirmed: true, answerExcerpt: source.text });
     expect((await store.revisions(A, draft.id))[0].segments[0]).toMatchObject({ speaker: "unknown", attributionSource: "none" });
 
     const patient = editSegment(source, source.text, "patient");
     await store.addRevision(A, draft.id, 1, [patient]);
-    expect(suggestAnswer("When should I come back?", [patient])).toBeNull();
+    expect(matchingAnswers("When should I come back?", [patient])).toEqual([]);
     const cleared = (await store.list(A))[0].questions?.[0];
     expect(cleared?.answerSegmentId).toBeNull();
     expect(cleared?.answerSpeakerConfirmed).toBeUndefined();
+    expect(cleared?.answerExcerpt).toBeUndefined();
     await expect(store.setQuestionAnswer(A, draft.id, 2, id, { segmentId: patient.id, confirmDoctor: true })).rejects.toThrow("Confirm");
 
     const doctor = editSegment(source, source.text, "doctor");
     await store.addRevision(A, draft.id, 2, [doctor]);
-    expect(suggestAnswer("When should I come back?", [doctor])?.text).toBe("Come back in two weeks.");
-    expect(suggestAnswer("When should I come back?", [doctor, { ...doctor, id: crypto.randomUUID() }])).toBeNull();
+    expect(matchingAnswers("When should I come back?", [doctor])[0]?.text).toBe("Come back in two weeks.");
+    expect(matchingAnswers("When should I come back?", [
+      doctor, { ...doctor, id: crypto.randomUUID(), text: "Come back in three weeks." },
+    ])).toHaveLength(2);
     const choice = { segmentId: doctor.id, confirmDoctor: false };
     await expect(store.setQuestionAnswer(B, draft.id, 3, id, choice)).rejects.toBeInstanceOf(DraftNotFound);
     await expect(store.setQuestionAnswer(A, draft.id, 1, id, choice)).rejects.toBeInstanceOf(DraftConflict);

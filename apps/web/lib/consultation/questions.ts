@@ -17,9 +17,11 @@ export const PreparedQuestions = z.array(PreparedQuestion).max(MAX_VISIT_QUESTIO
 export const VisitQuestion = PreparedQuestion.extend({
   answerSegmentId: z.uuid().nullable(),
   answerSpeakerConfirmed: z.literal(true).optional(),
+  answerExcerpt: z.string().min(1).optional(),
 });
 export type VisitQuestion = z.infer<typeof VisitQuestion>;
-export type QuestionAnswer = { segmentId: string; confirmDoctor: boolean } | null;
+export type AnswerPassage = { segmentId: string; text: string };
+export type QuestionAnswer = { segmentId: string; confirmDoctor: boolean; excerpt?: string } | null;
 
 export const VisitQuestions = z.array(VisitQuestion).max(MAX_VISIT_QUESTIONS)
   .refine((items) => new Set(items.map((item) => item.id)).size === items.length, "Duplicate question");
@@ -30,8 +32,12 @@ export function answerParagraphs(segments: readonly TranscriptSegment[]): Transc
   );
 }
 
-const FOLLOW_UP = /\b(?:come back|return|follow[ -]up|next (?:visit|appointment))\b/i;
-const TIMING = /\b(?:tomorrow|next|days?|weeks?|months?|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|\d/i;
+const FOLLOW_UP_QUESTION = /\b(?:come back|return|follow[ -]?up|next (?:visit|appointment)|see (?:you|the doctor) again)\b/i;
+const FOLLOW_UP_ACTION = /\b(?:come(?: back)?|return|follow[ -]?up|see (?:you|me)|(?:next )?(?:visit|appointment))\b/i;
+const FOLLOW_UP_TIME = /\b(?:today|tomorrow|next (?:week|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|a|an)\s+(?:days?|weeks?|months?)|\d{1,2}[/-]\d{1,2})\b/i;
+const DOCUMENT = /\b(?:reports?|results?|prescriptions?|records?|scans?)\b/gi;
+const BRING_ACTION = /\b(?:bring|take|carry|need|leave)\b/i;
+const ON_FILE = /\b(?:already (?:have|got)|on file|already (?:here|with us))\b/i;
 // Speech recognition sometimes omits the question mark from a patient's question.
 const QUESTION_START = /^\s*(?:(?:who|what|where|when|why|how|which)\s+(?:am|are|can|could|did|do|does|is|should|will|would)|(?:can|could|do|does|did|should|would|will|may)\s+(?:i|we|you|he|she|they))\b/i;
 const COMMON = new Set("about after before can could doctor does else from have need please should that their them then there these they this want were what when where which will with would your".split(" "));
@@ -39,19 +45,34 @@ const terms = (text: string) =>
   new Set((text.normalize("NFKC").toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])
     .filter((token) => token.length >= 4 && !COMMON.has(token)));
 
-export function suggestAnswer(question: string, paragraphs: readonly TranscriptSegment[]): TranscriptSegment | null {
+function answerExcerpts(text: string): string[] {
+  // Keep punctuation and negation exactly as written, including decimals such as 2.5.
+  return text.split(/(?<=[.!?।;])\s+|\n+|(?<=,)\s+(?=(?:you|we|please|come|return|bring|take|carry|do not|don['’]?t)\b)/iu)
+    .map((part) => part.trim()).filter(Boolean);
+}
+
+const documentTerms = (text: string) =>
+  (text.toLowerCase().match(DOCUMENT) ?? []).map((word) => word.replace(/s$/, ""));
+
+export function matchingAnswers(question: string, paragraphs: readonly TranscriptSegment[]): AnswerPassage[] {
   const questionTerms = terms(question);
-  const matches = answerParagraphs(paragraphs).filter(({ text }) => {
-    // Match a single declarative sentence so terms from unrelated remarks cannot combine.
-    const sentences = text.match(/[^.!?।]+(?:[.!?।]+|$)/gu) ?? [];
-    return sentences.some((sentence) => {
-      if (sentence.includes("?") || QUESTION_START.test(sentence)) return false;
-      if (FOLLOW_UP.test(question) && FOLLOW_UP.test(sentence) && TIMING.test(sentence)) return true;
-      const sentenceTerms = terms(sentence);
-      return [...questionTerms].filter((token) => sentenceTerms.has(token)).length >= 2;
-    });
-  });
-  return matches.length === 1 ? matches[0] : null;
+  const documents = documentTerms(question);
+  const followUp = FOLLOW_UP_QUESTION.test(question);
+  const bring = documents.length > 0 && BRING_ACTION.test(question);
+  const matches = new Map<string, AnswerPassage>();
+  for (const segment of answerParagraphs(paragraphs)) {
+    for (const text of answerExcerpts(segment.text)) {
+      if (text.includes("?") || QUESTION_START.test(text)) continue;
+      const passageTerms = terms(text);
+      const supported = followUp
+        ? FOLLOW_UP_ACTION.test(text) && FOLLOW_UP_TIME.test(text)
+        : bring
+          ? documentTerms(text).some((word) => documents.includes(word)) && (BRING_ACTION.test(text) || ON_FILE.test(text))
+          : [...questionTerms].filter((token) => passageTerms.has(token)).length >= 2;
+      if (supported && !matches.has(text)) matches.set(text, { segmentId: segment.id, text });
+    }
+  }
+  return [...matches.values()];
 }
 
 export function updateQuestionAnswer(
@@ -65,13 +86,17 @@ export function updateQuestionAnswer(
   if (answer && (!source || (source.speaker === "unknown" && answer.confirmDoctor !== true))) {
     throw new Error("Confirm that the doctor said the selected passage.");
   }
+  if (answer?.excerpt && (!source || !answerExcerpts(source.text).includes(answer.excerpt))) {
+    throw new Error("The quoted answer does not match the current transcript.");
+  }
   return questions.map((question) => question.id === questionId ? {
     ...question,
     answerSegmentId: answer?.segmentId ?? null,
     answerSpeakerConfirmed: source && source.speaker === "unknown" ? true : undefined,
+    answerExcerpt: answer?.excerpt,
   } : question);
 }
 
 export function clearQuestionAnswers(questions: VisitQuestion[] | undefined): VisitQuestion[] | undefined {
-  return questions?.map((question) => ({ ...question, answerSegmentId: null, answerSpeakerConfirmed: undefined }));
+  return questions?.map((question) => ({ ...question, answerSegmentId: null, answerSpeakerConfirmed: undefined, answerExcerpt: undefined }));
 }

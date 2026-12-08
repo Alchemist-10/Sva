@@ -5,8 +5,8 @@ import { ArrowLeft } from "lucide-react";
 import type { TranscriptSegment } from "@sva/contracts";
 import type { ConsultationDraft, DraftStore, StoredRevision } from "@/lib/consultation/model";
 import {
-  answerParagraphs, MAX_QUESTION_CHARS, MAX_VISIT_QUESTIONS, type PreparedQuestion, type PreparedQuestionChange,
-  type QuestionAnswer, suggestAnswer, type VisitQuestion,
+  answerParagraphs, matchingAnswers, MAX_QUESTION_CHARS, MAX_VISIT_QUESTIONS, type PreparedQuestion, type PreparedQuestionChange,
+  type QuestionAnswer, type VisitQuestion,
 } from "@/lib/consultation/questions";
 import type { Session } from "@/lib/session/session";
 import { processingPlace, useHostedDemo } from "@/lib/hosting";
@@ -198,36 +198,36 @@ type RowProps = {
 };
 
 function QuestionReviewRow({ question, paragraphs, lang, busy, onSave, playback }: RowProps) {
-  const suggested = suggestAnswer(question.text, paragraphs);
-  const [choice, setChoice] = useState<string | null>(null);
-  const selection = question.answerSegmentId ?? choice ?? suggested?.id ?? "";
-  const quote = paragraphs.find(({ id }) => id === selection);
-  const unknownSpeaker = quote?.speaker === "unknown";
-  const answered = !!question.answerSegmentId && !!quote && (!unknownSpeaker || !!question.answerSpeakerConfirmed);
+  const matches = matchingAnswers(question.text, paragraphs);
+  const [choice, setChoice] = useState("");
+  const saved = paragraphs.find(({ id }) => id === question.answerSegmentId);
+  const answered = !!saved && (saved.speaker !== "unknown" || !!question.answerSpeakerConfirmed);
+  const selected = choice ? matches[Number(choice)] : matches.length === 1 ? matches[0] : undefined;
+  const quote = answered && saved ? { segmentId: saved.id, text: question.answerExcerpt ?? saved.text } : selected;
+  const unknownSpeaker = paragraphs.find(({ id }) => id === quote?.segmentId)?.speaker === "unknown";
   return (
     <li className="segment">
       <p className="row-title ayu-caption" lang={LANG[question.locale]}>{question.text}</p>
       <p className="row-meta">{answered ? "Answered" : "Open"}</p>
       {quote && (
         <div className="field">
-          <span className="row-meta">{answered ? "Confirmed answer" : choice === null ? "Possible answer from the transcript" : "Selected passage"}</span>
+          <span className="row-meta">{answered ? "Confirmed answer" : "Possible answer from the transcript"}</span>
           <blockquote className="segment-text" lang={lang}>{quote.text}</blockquote>
           {unknownSpeaker && <span className="row-meta">{answered ? "Speaker confirmed for this question" : "Speaker unconfirmed"}</span>}
         </div>
       )}
-      {!answered && !quote && <p className="hint">No clear answer found.</p>}
-      {!answered && paragraphs.length > 0 && (
-        <details className="field">
-          <summary>{quote ? "Choose another passage" : "Choose a passage from the transcript"}</summary>
-          <label className="field-label" htmlFor={`answer-${question.id}`}>Transcript passage</label>
-          <select id={`answer-${question.id}`} className="select" value={selection} disabled={busy}
+      {!answered && matches.length === 0 && <p className="hint">No clear answer found.</p>}
+      {!answered && matches.length > 1 && (
+        <div className="field">
+          <label className="field-label" htmlFor={`answer-${question.id}`}>Review possible answers</label>
+          <select id={`answer-${question.id}`} className="select" value={choice} disabled={busy}
             onChange={(event) => setChoice(event.target.value)}>
             <option value="">No answer selected</option>
-            {paragraphs.map(({ id, text }, index) => (
-              <option key={id} value={id} lang={lang}>{`${index + 1}. ${text.slice(0, 100)}`}</option>
+            {matches.map(({ segmentId, text }, index) => (
+              <option key={`${segmentId}:${index}`} value={index} lang={lang}>{text.slice(0, 100)}</option>
             ))}
           </select>
-        </details>
+        </div>
       )}
       <div className="actions">
         {answered ? (
@@ -235,7 +235,7 @@ function QuestionReviewRow({ question, paragraphs, lang, busy, onSave, playback 
         ) : (
           <>
             <button type="button" className="button button-primary" disabled={!quote || busy}
-              onClick={() => quote && onSave({ segmentId: quote.id, confirmDoctor: unknownSpeaker })}>
+              onClick={() => quote && onSave({ segmentId: quote.segmentId, excerpt: quote.text, confirmDoctor: unknownSpeaker })}>
               {unknownSpeaker ? "Confirm this as the doctor’s answer" : "Mark answered"}
             </button>
             {playback}
