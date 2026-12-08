@@ -54,20 +54,27 @@ function answerExcerpts(text: string): string[] {
 const documentTerms = (text: string) =>
   (text.toLowerCase().match(DOCUMENT) ?? []).map((word) => word.replace(/s$/, ""));
 
+type AnswerTopic = { kind: "document"; documents: string[] } | { kind: "timing" | "general" };
+
+function answerTopic(question: string): AnswerTopic {
+  const documents = documentTerms(question);
+  // "Next visit" can be context for a question about bringing a document.
+  if (documents.length && BRING_ACTION.test(question)) return { kind: "document", documents };
+  return { kind: FOLLOW_UP_QUESTION.test(question) ? "timing" : "general" };
+}
+
 export function matchingAnswers(question: string, paragraphs: readonly TranscriptSegment[]): AnswerPassage[] {
   const questionTerms = terms(question);
-  const documents = documentTerms(question);
-  const followUp = FOLLOW_UP_QUESTION.test(question);
-  const bring = documents.length > 0 && BRING_ACTION.test(question);
+  const topic = answerTopic(question);
   const matches = new Map<string, AnswerPassage>();
   for (const segment of answerParagraphs(paragraphs)) {
     for (const text of answerExcerpts(segment.text)) {
       if (text.includes("?") || QUESTION_START.test(text)) continue;
       const passageTerms = terms(text);
-      const supported = followUp
-        ? FOLLOW_UP_ACTION.test(text) && FOLLOW_UP_TIME.test(text)
-        : bring
-          ? documentTerms(text).some((word) => documents.includes(word)) && (BRING_ACTION.test(text) || ON_FILE.test(text))
+      const supported = topic.kind === "document"
+        ? documentTerms(text).some((word) => topic.documents.includes(word)) && (BRING_ACTION.test(text) || ON_FILE.test(text))
+        : topic.kind === "timing"
+          ? FOLLOW_UP_ACTION.test(text) && FOLLOW_UP_TIME.test(text)
           : [...questionTerms].filter((token) => passageTerms.has(token)).length >= 2;
       if (supported && !matches.has(text)) matches.set(text, { segmentId: segment.id, text });
     }
@@ -110,17 +117,15 @@ export function semanticQuestionBatch(
   const questionIds: string[] = [];
   for (const question of questions) {
     if (question.answerSegmentId || matchingAnswers(question.text, paragraphs).length) continue;
-    const documents = documentTerms(question.text);
-    const followUp = FOLLOW_UP_QUESTION.test(question.text);
-    const bring = documents.length > 0 && BRING_ACTION.test(question.text);
+    const topic = answerTopic(question.text);
     const candidates = passages.flatMap(({ text }, index) => {
-      if (followUp) {
+      if (topic.kind === "timing") {
         return (FOLLOW_UP_ACTION.test(text) || LOCAL_VISIT.test(text)) && (FOLLOW_UP_TIME.test(text) || LOCAL_TIME.test(text))
           ? [index] : [];
       }
-      if (bring) {
-        const hasDocument = documentTerms(text).some((word) => documents.includes(word))
-          || (documents.includes("report") && LOCAL_REPORT.test(text));
+      if (topic.kind === "document") {
+        const hasDocument = documentTerms(text).some((word) => topic.documents.includes(word))
+          || (topic.documents.includes("report") && LOCAL_REPORT.test(text));
         return hasDocument && (BRING_ACTION.test(text) || ON_FILE.test(text) || LOCAL_DOCUMENT_ACTION.test(text))
           ? [index] : [];
       }

@@ -49,6 +49,32 @@ it("finds separate quotes for a follow-up and a negative instruction about a rep
   expect(matchingAnswers("Should I bring my prescription?", [paragraph, unrelated])).toEqual([]);
 });
 
+it("answers report and timing questions separately when both mention the next visit", () => {
+  const [paragraph] = segs("come back after a week is also fine , dont bring the report next time cz we already have it");
+  const reportQuestion = "should i bring report on next visit?";
+  const timingQuestion = "When should i come back for the follow up ?";
+  expect(matchingAnswers(reportQuestion, [paragraph])).toEqual([
+    { segmentId: paragraph.id, text: "dont bring the report next time cz we already have it" },
+  ]);
+  expect(matchingAnswers(timingQuestion, [paragraph])).toEqual([
+    { segmentId: paragraph.id, text: "come back after a week is also fine ," },
+  ]);
+  expect(matchingAnswers(reportQuestion, segs("Come back after a week for the next visit."))).toEqual([]);
+});
+
+it("restricts a semantic report question to report evidence even if it mentions the next visit", () => {
+  const [visit] = segs("Come back in two weeks for the next visit.");
+  const [report] = segs("रिपोर्ट हमारे पास पहले से है।");
+  const question: VisitQuestion = {
+    id: crypto.randomUUID(), text: "Should I bring my report on the next visit?",
+    locale: "en-IN", answerSegmentId: null,
+  };
+  expect(semanticQuestionBatch([question], [visit])).toBeNull();
+  const batch = semanticQuestionBatch([question], [visit, report]);
+  expect(batch?.request.questions).toEqual([{ text: question.text, candidates: [1] }]);
+  expect(batch?.passages[1]).toEqual({ segmentId: report.id, text: report.text });
+});
+
 describe.each(stores)("%s draft store", (_, make) => {
   it("suggests answers from unknown speakers and requires explicit confirmation before saving one", async () => {
     const store = await make();
