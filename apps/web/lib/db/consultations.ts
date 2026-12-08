@@ -11,7 +11,7 @@ import {
   RetentionConsent,
   StoredRevision,
 } from "@/lib/consultation/model";
-import { updateQuestionAnswer } from "@/lib/consultation/questions";
+import { clearQuestionAnswers, type QuestionAnswer, updateQuestionAnswer } from "@/lib/consultation/questions";
 import { request, transact } from "./idb";
 import { isActive } from "./profiles";
 
@@ -92,20 +92,20 @@ export class ConsultationRepository implements DraftStore {
       if (d.latestRevision !== expected) throw new DraftConflict();
       const rev = buildRevision(d, expected + 1, segments, ts);
       await request(t.objectStore("transcriptRevisions").add(rev));
-      const questions = d.questions?.map((question) => ({ ...question, answerSegmentId: null }));
+      const questions = clearQuestionAnswers(d.questions);
       await request(t.objectStore("consultations").put(ConsultationDraft.parse({ ...d, questions, latestRevision: rev.revision, updatedAt: ts })));
       return rev;
     });
   }
 
-  async setQuestionAnswer(profileId: string, id: string, expected: number, questionId: string, answerSegmentId: string | null) {
+  async setQuestionAnswer(profileId: string, id: string, expected: number, questionId: string, answer: QuestionAnswer) {
     return transact(this.db, ["consultations", "transcriptRevisions", "meta"], "readwrite", async (t) => {
       const draft = await this.owned(t, profileId, id);
       if (!(await isActive(t, profileId))) throw new Error(NOT_ACTIVE);
       if (draft.latestRevision !== expected) throw new DraftConflict();
       const revision = StoredRevision.parse(await request(t.objectStore("transcriptRevisions").get([id, expected])));
       if (revision.profileId !== profileId) throw new DraftNotFound();
-      const questions = updateQuestionAnswer(draft.questions ?? [], revision.segments, questionId, answerSegmentId);
+      const questions = updateQuestionAnswer(draft.questions ?? [], revision.segments, questionId, answer);
       const updated = ConsultationDraft.parse({ ...draft, questions, updatedAt: this.now().toISOString() });
       await request(t.objectStore("consultations").put(updated));
       return updated;

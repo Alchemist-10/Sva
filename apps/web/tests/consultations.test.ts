@@ -38,7 +38,7 @@ const stores: [string, () => Promise<DraftStore>][] = [
 ];
 
 describe.each(stores)("%s draft store", (_, make) => {
-  it("saves patient questions and only confirms an answer from the current doctor-labeled transcript", async () => {
+  it("suggests answers from unknown speakers and requires explicit confirmation before saving one", async () => {
     const store = await make();
     const id = crypto.randomUUID();
     const { draft, revision } = await store.create({
@@ -48,21 +48,33 @@ describe.each(stores)("%s draft store", (_, make) => {
     });
     const source = revision.segments[0];
     expect(draft.questions?.[0].answerSegmentId).toBeNull();
-    expect(suggestAnswer("When should I come back?", revision.segments)).toBeNull();
-    await expect(store.setQuestionAnswer(A, draft.id, 1, id, source.id)).rejects.toThrow("labeled Doctor");
+    expect(suggestAnswer("When should I come back?", revision.segments)?.text).toBe("Come back in two weeks.");
+    expect(suggestAnswer("Do I need to bring my previous report?", revision.segments)).toBeNull();
+    const echo = editSegment(source, "When should I come back", "unknown");
+    expect(suggestAnswer("When should I come back?", [echo])).toBeNull();
+    await expect(store.setQuestionAnswer(A, draft.id, 1, id, { segmentId: source.id, confirmDoctor: false })).rejects.toThrow("Confirm");
+    await store.setQuestionAnswer(A, draft.id, 1, id, { segmentId: source.id, confirmDoctor: true });
+    expect((await store.list(A))[0].questions?.[0]).toMatchObject({ answerSegmentId: source.id, answerSpeakerConfirmed: true });
+    expect((await store.revisions(A, draft.id))[0].segments[0]).toMatchObject({ speaker: "unknown", attributionSource: "none" });
+
+    const patient = editSegment(source, source.text, "patient");
+    await store.addRevision(A, draft.id, 1, [patient]);
+    expect(suggestAnswer("When should I come back?", [patient])).toBeNull();
+    const cleared = (await store.list(A))[0].questions?.[0];
+    expect(cleared?.answerSegmentId).toBeNull();
+    expect(cleared?.answerSpeakerConfirmed).toBeUndefined();
+    await expect(store.setQuestionAnswer(A, draft.id, 2, id, { segmentId: patient.id, confirmDoctor: true })).rejects.toThrow("Confirm");
+
     const doctor = editSegment(source, source.text, "doctor");
-    await store.addRevision(A, draft.id, 1, [doctor]);
+    await store.addRevision(A, draft.id, 2, [doctor]);
     expect(suggestAnswer("When should I come back?", [doctor])?.text).toBe("Come back in two weeks.");
-    expect(suggestAnswer("Do I need to bring my previous report?", [doctor])).toBeNull();
     expect(suggestAnswer("When should I come back?", [doctor, { ...doctor, id: crypto.randomUUID() }])).toBeNull();
-    await expect(store.setQuestionAnswer(B, draft.id, 2, id, doctor.id)).rejects.toBeInstanceOf(DraftNotFound);
-    await expect(store.setQuestionAnswer(A, draft.id, 1, id, doctor.id)).rejects.toBeInstanceOf(DraftConflict);
-    await store.setQuestionAnswer(A, draft.id, 2, id, doctor.id);
+    const choice = { segmentId: doctor.id, confirmDoctor: false };
+    await expect(store.setQuestionAnswer(B, draft.id, 3, id, choice)).rejects.toBeInstanceOf(DraftNotFound);
+    await expect(store.setQuestionAnswer(A, draft.id, 1, id, choice)).rejects.toBeInstanceOf(DraftConflict);
+    await store.setQuestionAnswer(A, draft.id, 3, id, choice);
     expect((await store.list(A))[0].questions?.[0].answerSegmentId).toBe(doctor.id);
-    await store.setQuestionAnswer(A, draft.id, 2, id, null);
-    expect((await store.list(A))[0].questions?.[0].answerSegmentId).toBeNull();
-    await store.setQuestionAnswer(A, draft.id, 2, id, doctor.id);
-    await store.addRevision(A, draft.id, 2, [editSegment(doctor, "Come back in three weeks.", "doctor")]);
+    await store.setQuestionAnswer(A, draft.id, 3, id, null);
     expect((await store.list(A))[0].questions?.[0].answerSegmentId).toBeNull();
   });
 

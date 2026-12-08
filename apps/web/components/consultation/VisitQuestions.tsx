@@ -5,8 +5,8 @@ import { ArrowLeft } from "lucide-react";
 import type { TranscriptSegment } from "@sva/contracts";
 import type { ConsultationDraft, DraftStore, StoredRevision } from "@/lib/consultation/model";
 import {
-  doctorParagraphs, MAX_QUESTION_CHARS, MAX_VISIT_QUESTIONS, type PreparedQuestion, type PreparedQuestionChange,
-  suggestAnswer, type VisitQuestion,
+  answerParagraphs, MAX_QUESTION_CHARS, MAX_VISIT_QUESTIONS, type PreparedQuestion, type PreparedQuestionChange,
+  type QuestionAnswer, suggestAnswer, type VisitQuestion,
 } from "@/lib/consultation/questions";
 import type { Session } from "@/lib/session/session";
 import { processingPlace, useHostedDemo } from "@/lib/hosting";
@@ -146,12 +146,12 @@ export function ReviewQuestions({ draft, revision, store, onSaved }: ReviewProps
   useEffect(() => () => player.stop(), [player]);
   const session = useSession();
   const { tts } = useCapability();
-  const paragraphs = doctorParagraphs(revision.segments);
+  const paragraphs = answerParagraphs(revision.segments);
   const lang = LANG[draft.locale];
   const questions = draft.questions ?? [];
   if (!questions.length) return null;
 
-  async function save(questionId: string, answer: string | null) {
+  async function save(questionId: string, answer: QuestionAnswer) {
     setBusy(true);
     setNotice("");
     try {
@@ -167,7 +167,7 @@ export function ReviewQuestions({ draft, revision, store, onSaved }: ReviewProps
   return (
     <section className="section" aria-labelledby="review-questions-heading">
       <h3 className="section-heading" id="review-questions-heading">Review your questions</h3>
-      <p className="hint">{paragraphs.length ? "Check the doctor’s exact words before marking a question answered." : "Edit the transcript and label the doctor’s paragraphs to review possible answers."}</p>
+      <p className="hint">{paragraphs.length ? "Check the quoted words and confirm any unconfirmed speaker before marking a question answered." : "There are no available answer passages in this transcript."}</p>
       <ul className="segments">
         {questions.map((question) => (
           <QuestionReviewRow key={`${revision.revision}:${question.id}:${question.answerSegmentId ?? ""}`}
@@ -193,7 +193,7 @@ type RowProps = {
   paragraphs: TranscriptSegment[];
   lang: string;
   busy: boolean;
-  onSave: (answer: string | null) => void;
+  onSave: (answer: QuestionAnswer) => void;
   playback: React.ReactNode;
 };
 
@@ -202,14 +202,24 @@ function QuestionReviewRow({ question, paragraphs, lang, busy, onSave, playback 
   const [choice, setChoice] = useState<string | null>(null);
   const selection = question.answerSegmentId ?? choice ?? suggested?.id ?? "";
   const quote = paragraphs.find(({ id }) => id === selection);
-  const answered = !!question.answerSegmentId && !!quote;
+  const unknownSpeaker = quote?.speaker === "unknown";
+  const answered = !!question.answerSegmentId && !!quote && (!unknownSpeaker || !!question.answerSpeakerConfirmed);
   return (
     <li className="segment">
       <p className="row-title ayu-caption" lang={LANG[question.locale]}>{question.text}</p>
       <p className="row-meta">{answered ? "Answered" : "Open"}</p>
-      {!answered && paragraphs.length > 0 && (
+      {quote && (
         <div className="field">
-          <label className="field-label" htmlFor={`answer-${question.id}`}>Choose the doctor’s answer</label>
+          <span className="row-meta">{answered ? "Confirmed answer" : choice === null ? "Possible answer from the transcript" : "Selected passage"}</span>
+          <blockquote className="segment-text" lang={lang}>{quote.text}</blockquote>
+          {unknownSpeaker && <span className="row-meta">{answered ? "Speaker confirmed for this question" : "Speaker unconfirmed"}</span>}
+        </div>
+      )}
+      {!answered && !quote && <p className="hint">No clear answer found.</p>}
+      {!answered && paragraphs.length > 0 && (
+        <details className="field">
+          <summary>{quote ? "Choose another passage" : "Choose a passage from the transcript"}</summary>
+          <label className="field-label" htmlFor={`answer-${question.id}`}>Transcript passage</label>
           <select id={`answer-${question.id}`} className="select" value={selection} disabled={busy}
             onChange={(event) => setChoice(event.target.value)}>
             <option value="">No answer selected</option>
@@ -217,20 +227,17 @@ function QuestionReviewRow({ question, paragraphs, lang, busy, onSave, playback 
               <option key={id} value={id} lang={lang}>{`${index + 1}. ${text.slice(0, 100)}`}</option>
             ))}
           </select>
-        </div>
-      )}
-      {quote && (
-        <div className="field">
-          <span className="row-meta">{answered ? "Confirmed answer" : choice === null ? "Possible answer from the transcript" : "Selected passage"}</span>
-          <blockquote className="segment-text" lang={lang}>{quote.text}</blockquote>
-        </div>
+        </details>
       )}
       <div className="actions">
         {answered ? (
           <button type="button" className="button" disabled={busy} onClick={() => onSave(null)}>Reopen question</button>
         ) : (
           <>
-            <button type="button" className="button button-primary" disabled={!quote || busy} onClick={() => onSave(selection)}>Mark answered</button>
+            <button type="button" className="button button-primary" disabled={!quote || busy}
+              onClick={() => quote && onSave({ segmentId: quote.id, confirmDoctor: unknownSpeaker })}>
+              {unknownSpeaker ? "Confirm this as the doctor’s answer" : "Mark answered"}
+            </button>
             {playback}
           </>
         )}
