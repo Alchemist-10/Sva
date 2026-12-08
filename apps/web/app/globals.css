@@ -720,6 +720,14 @@ h3.section-heading {
   margin: 0 0 12px;
 }
 
+.consultation-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 0.875rem;
+}
+
 /* ---------- Form controls ---------- */
 .form {
   display: grid;

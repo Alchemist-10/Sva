@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { MemoryDraftStore } from "@/lib/consultation/memoryStore";
 import type { ConsultationDraft, DraftStore, NewDraft } from "@/lib/consultation/model";
-import type { PreparedQuestion } from "@/lib/consultation/questions";
+import type { PreparedQuestion, PreparedQuestionChange } from "@/lib/consultation/questions";
 import type { Session } from "@/lib/session/session";
 import { DeleteAction, DeletedNotice } from "../DeleteData";
 import { useProfiles, useSession } from "../ProfileProvider";
@@ -16,7 +16,7 @@ import { TranscriptEditor } from "./TranscriptEditor";
 import { PrepareQuestions } from "./VisitQuestions";
 
 export function ConsultationWorkspace() {
-  const { status, active, consultations, session: manager } = useProfiles();
+  const { status, active, consultations, session: manager, changePreparedQuestions } = useProfiles();
   const session = useSession();
   if (status === "loading") return <p className="hint">Loading.</p>;
   if (status === "unavailable" || !consultations)
@@ -41,6 +41,8 @@ export function ConsultationWorkspace() {
       repo={consultations}
       session={session}
       isCurrent={(s) => manager.isCurrent(s)}
+      questions={active.preparedQuestions ?? []}
+      onChangeQuestions={(change) => changePreparedQuestions(session, change)}
     />
   );
 }
@@ -52,16 +54,17 @@ type WorkspaceProps = {
   repo: DraftStore;
   session: Session;
   isCurrent: (s: Session) => boolean;
+  questions: PreparedQuestion[];
+  onChangeQuestions: (change: PreparedQuestionChange) => Promise<void>;
 };
 
-function Workspace({ profileId, profileName, locale, repo, session, isCurrent }: WorkspaceProps) {
+function Workspace({ profileId, profileName, locale, repo, session, isCurrent, questions, onChangeQuestions }: WorkspaceProps) {
   const memory = useMemo(() => new MemoryDraftStore(), []);
   const [drafts, setDrafts] = useState<ConsultationDraft[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
-  const [questions, setQuestions] = useState<PreparedQuestion[]>([]);
 
   useEffect(() => {
     let live = true;
@@ -86,7 +89,6 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent }:
       questions: questions.length ? questions : undefined,
     });
     if (!isCurrent(session)) return;
-    setQuestions([]);
     setSelected(draft.id);
     refresh();
   };
@@ -121,7 +123,7 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent }:
           </div>
         </>
       ) : preparing ? (
-        <PrepareQuestions key={locale} questions={questions} setQuestions={setQuestions} locale={locale}
+        <PrepareQuestions key={locale} questions={questions} onChangeQuestions={onChangeQuestions} locale={locale}
           session={session} isCurrent={isCurrent} onBack={() => setPreparing(false)} />
       ) : (
         <>

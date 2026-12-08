@@ -3,14 +3,21 @@ import { z } from "zod";
 
 export const MAX_VISIT_QUESTIONS = 10;
 export const MAX_QUESTION_CHARS = 240;
-export const VisitQuestion = z.strictObject({
+export const PreparedQuestion = z.strictObject({
   id: z.uuid(),
   text: z.string().trim().min(1).max(MAX_QUESTION_CHARS),
   locale: z.enum(["en-IN", "ml-IN", "hi-IN"]),
+});
+export type PreparedQuestion = z.infer<typeof PreparedQuestion>;
+export type PreparedQuestionChange = { kind: "add"; question: PreparedQuestion } | { kind: "remove"; id: string };
+
+export const PreparedQuestions = z.array(PreparedQuestion).max(MAX_VISIT_QUESTIONS)
+  .refine((items) => new Set(items.map((item) => item.id)).size === items.length, "Duplicate question");
+
+export const VisitQuestion = PreparedQuestion.extend({
   answerSegmentId: z.uuid().nullable(),
 });
 export type VisitQuestion = z.infer<typeof VisitQuestion>;
-export type PreparedQuestion = Pick<VisitQuestion, "id" | "text" | "locale">;
 
 export const VisitQuestions = z.array(VisitQuestion).max(MAX_VISIT_QUESTIONS)
   .refine((items) => new Set(items.map((item) => item.id)).size === items.length, "Duplicate question");

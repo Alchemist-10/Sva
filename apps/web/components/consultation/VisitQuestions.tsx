@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { ArrowLeft } from "lucide-react";
 import type { TranscriptSegment } from "@sva/contracts";
 import type { ConsultationDraft, DraftStore, StoredRevision } from "@/lib/consultation/model";
 import {
-  doctorParagraphs, MAX_QUESTION_CHARS, MAX_VISIT_QUESTIONS, type PreparedQuestion, suggestAnswer, type VisitQuestion,
+  doctorParagraphs, MAX_QUESTION_CHARS, MAX_VISIT_QUESTIONS, type PreparedQuestion, type PreparedQuestionChange,
+  suggestAnswer, type VisitQuestion,
 } from "@/lib/consultation/questions";
 import type { Session } from "@/lib/session/session";
 import { processingPlace, useHostedDemo } from "@/lib/hosting";
@@ -18,16 +20,17 @@ const noopSubscribe = () => () => {};
 
 type PrepProps = {
   questions: PreparedQuestion[];
-  setQuestions: (questions: PreparedQuestion[]) => void;
+  onChangeQuestions: (change: PreparedQuestionChange) => Promise<void>;
   locale: ConsultationDraft["locale"];
   session: Session;
   isCurrent: (s: Session) => boolean;
   onBack: () => void;
 };
 
-export function PrepareQuestions({ questions, setQuestions, locale, session, isCurrent, onBack }: PrepProps) {
+export function PrepareQuestions({ questions, onChangeQuestions, locale, session, isCurrent, onBack }: PrepProps) {
   const [text, setText] = useState("");
   const [notice, setNotice] = useState("");
+  const [saving, setSaving] = useState(false);
   const [recorder] = useState(() => {
     const deps = browserDeps();
     return deps ? new ConsultationRecorder(session, isCurrent, locale, deps, COMMAND) : null;
@@ -54,10 +57,29 @@ export function PrepareQuestions({ questions, setQuestions, locale, session, isC
   const full = questions.length >= MAX_VISIT_QUESTIONS;
   const busy = snap != null && ["requesting", "listening", "paused", "stopping", "transcribing"].includes(snap.phase);
 
+  async function save(change: PreparedQuestionChange) {
+    setSaving(true);
+    setNotice("");
+    try {
+      await onChangeQuestions(change);
+      if (!isCurrent(session)) return;
+      if (change.kind === "add") setText("");
+      setNotice(change.kind === "add" ? "Question saved." : "Question removed.");
+    } catch {
+      if (isCurrent(session)) setNotice("Couldn't save the change. Try again.");
+    } finally {
+      if (isCurrent(session)) setSaving(false);
+    }
+  }
+
   return (
     <section className="card glass section" aria-labelledby="prepare-questions-heading">
+      <button type="button" className="link-button consultation-back" onClick={onBack} disabled={saving}>
+        <ArrowLeft size={17} strokeWidth={1.75} aria-hidden="true" />
+        Back to consultation
+      </button>
       <h2 className="section-heading" id="prepare-questions-heading">Questions for the doctor</h2>
-      <p className="hint">Add one question at a time. After the visit, review each one with the transcript.</p>
+      <p className="hint">Added questions stay on this device for this profile until you remove them. After the visit, review them with the transcript.</p>
       <p className="hint">If you speak, Sva sends the recording to {processingPlace(hosted)} to transcribe it.</p>
       {questions.length > 0 && (
         <ul className="rows">
@@ -65,27 +87,25 @@ export function PrepareQuestions({ questions, setQuestions, locale, session, isC
             <li className="row" key={question.id}>
               <span lang={LANG[question.locale]}>{question.text}</span>
               <button type="button" className="button button-ghost" aria-label={`Remove question ${index + 1}`}
-                onClick={() => setQuestions(questions.filter(({ id }) => id !== question.id))}>Remove</button>
+                disabled={busy || saving} onClick={() => void save({ kind: "remove", id: question.id })}>Remove</button>
             </li>
           ))}
         </ul>
       )}
       <form className="field" onSubmit={(event) => {
         event.preventDefault();
-        if (!text.trim() || full || busy) return;
-        setQuestions([...questions, { id: crypto.randomUUID(), text: text.trim(), locale }]);
-        setText("");
-        setNotice("Question added.");
+        if (!text.trim() || full || busy || saving) return;
+        void save({ kind: "add", question: { id: crypto.randomUUID(), text: text.trim(), locale } });
       }}>
         <label className="field-label" htmlFor="visit-question">Your question</label>
         <textarea id="visit-question" className="input" lang={LANG[locale]} value={text} maxLength={MAX_QUESTION_CHARS}
-          disabled={busy || full} onChange={(event) => setText(event.target.value)} />
+          disabled={busy || full || saving} onChange={(event) => setText(event.target.value)} />
         <div className="actions">
-          <button type="submit" className="button button-primary" disabled={!text.trim() || full || busy}>Add question</button>
+          <button type="submit" className="button button-primary" disabled={!text.trim() || full || busy || saving}>Add question</button>
           {snap?.phase === "listening" || snap?.phase === "paused" ? (
             <button type="button" className="button" onClick={() => recorder?.stop()}>Stop and transcribe question</button>
           ) : (
-            <button type="button" className="button" disabled={!recorder || !speech.stt || busy || full || !!text.trim()}
+            <button type="button" className="button" disabled={!recorder || !speech.stt || busy || full || saving || !!text.trim()}
               onClick={() => { setNotice(""); recorder?.begin(); void recorder?.start(); }}>
               Speak question in <span lang={LANG[locale]}>{LOCALE_NAMES[locale]}</span>
             </button>
@@ -93,11 +113,11 @@ export function PrepareQuestions({ questions, setQuestions, locale, session, isC
           {busy && <button type="button" className="button button-ghost" onClick={() => { recorder?.reset(); setNotice("Recording canceled."); }}>Cancel recording</button>}
         </div>
         <p className="hint" role="status">
-          {full ? `Added ${MAX_VISIT_QUESTIONS} questions.` : snap?.phase === "listening" ? "Recording your question." :
-            snap?.phase === "paused" ? "Recording paused." : busy ? "Preparing your question." : notice}
+          {saving ? "Saving…" : snap?.phase === "listening" ? "Recording your question." :
+            snap?.phase === "paused" ? "Recording paused." : busy ? "Preparing your question." :
+              notice || (full ? `Added ${MAX_VISIT_QUESTIONS} questions.` : "")}
         </p>
       </form>
-      <button type="button" className="button" onClick={onBack} disabled={busy || !!text.trim()}>Back to consultation</button>
     </section>
   );
 }
