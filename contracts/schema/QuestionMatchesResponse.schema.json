@@ -1,0 +1,28 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "matches": {
+      "items": {
+        "anyOf": [
+          {
+            "exclusiveMaximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "maxItems": 10,
+      "minItems": 1,
+      "title": "Matches",
+      "type": "array"
+    }
+  },
+  "required": [
+    "matches"
+  ],
+  "title": "QuestionMatchesResponse",
+  "type": "object"
+}

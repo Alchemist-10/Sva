@@ -17,6 +17,7 @@ from sva_contracts import Capabilities, ErrorEnvelope, Health, Limits, SpeechCap
 
 from . import config
 from .extract import add_extract_route
+from .question_matches import add_question_matches_route
 from .providers.espeak import LocalEspeak, SpeakFailure
 from .providers.indic import LocalIndic
 from .providers.registry import Provider, resolve, status
@@ -178,6 +179,7 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
         return JSONResponse(respond(req).model_dump(), headers=NO_STORE)
 
     add_extract_route(app, extraction, error)
+    add_question_matches_route(app, s.answer_model_dir, error)
     return app
 
 

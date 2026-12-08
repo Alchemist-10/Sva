@@ -1,0 +1,18 @@
+{
+  "schema": "QuestionMatchesRequest",
+  "valid": false,
+  "why": "An index must refer to an existing transcript passage.",
+  "data": {
+    "questions": [
+      {
+        "text": "When should I come back?",
+        "candidates": [
+          1
+        ]
+      }
+    ],
+    "passages": [
+      "Come back in two weeks."
+    ]
+  }
+}

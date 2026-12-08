@@ -21,6 +21,10 @@ RUN python -c 'from huggingface_hub import snapshot_download; snapshot_download(
 RUN python -c 'from huggingface_hub import snapshot_download; snapshot_download("OpenVoiceOS/ai4bharat-indicconformer-hi-onnx", revision="8960b8611af5b8c375d442d52907360176410c8b", local_dir="/models/indicconformer-hi", allow_patterns=["config.json", "model.int8.onnx", "vocab.txt"])' \
     && echo 'c2044177b6d44494fe40be755466845a4c7bd1b5a5d1f6a15b33b2b4ba6011cd  /models/indicconformer-hi/model.int8.onnx' | sha256sum -c - \
     && rm -rf /models/indicconformer-hi/.cache
+RUN python -c 'from huggingface_hub import snapshot_download; snapshot_download("intfloat/multilingual-e5-small", revision="614241f622f53c4eeff9890bdc4f31cfecc418b3", local_dir="/models/visit-answers", allow_patterns=["tokenizer.json", "onnx/model_qint8_avx512_vnni.onnx"])' \
+    && echo 'dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88  /models/visit-answers/onnx/model_qint8_avx512_vnni.onnx' | sha256sum -c - \
+    && echo '0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39  /models/visit-answers/tokenizer.json' | sha256sum -c - \
+    && rm -rf /models/visit-answers/.cache
 ENV HF_HUB_OFFLINE=1 ORT_DISABLE_TELEMETRY=1
 
 COPY backend/app ./app

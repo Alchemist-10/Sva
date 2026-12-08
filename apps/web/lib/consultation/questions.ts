@@ -1,4 +1,4 @@
-import type { TranscriptSegment } from "@sva/contracts";
+import { cpLen, type QuestionMatchesRequest, type TranscriptSegment } from "@sva/contracts";
 import { z } from "zod";
 
 export const MAX_VISIT_QUESTIONS = 10;
@@ -73,6 +73,64 @@ export function matchingAnswers(question: string, paragraphs: readonly Transcrip
     }
   }
   return [...matches.values()];
+}
+
+// Timing questions need a visit cue and a time phrase in the same quote.
+const LOCAL_VISIT = /(?:आइ[एय]े?|आईए|आए[ंँ]?|आना|दिखाइए|मिलिए|के\s+लिए\s+[^.!?।]*?बाद\s+(?:आई|आइ)\s*[.!।]?\s*$|വര(?:ണം|ൂ|ാൻ)|കാണിക്കണം|\b(?:aaiye|aaye|aana|dikhaiye|varanam|veendum)\b)/iu;
+const LOCAL_TIME = /(?:ह[फ़फ]+्?त[ेा]|सप्ताह|महीन[ेा]|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार|ആഴ്ച|ദിവസം|മാസം|\b(?:hafte|hafta|mahine|mahina|aazhcha|azcha|fortnight)\b)/iu;
+const TRANSCRIPT_QUESTION = /^\s*(?:(?:क्या|कब|कहाँ|എപ്പോൾ|എവിടെ)\s|(?:kya|kab|eppol)\b)/iu;
+const LOCAL_REPORT = /രേഖ|റിപ്പോർട്ട്|रिपोर्ट|\b(?:ripot|riport)\b/iu;
+const LOCAL_DOCUMENT_ACTION = /(?:लाइए|लाना|ले\s+आ|हमारे\s+पास|पहले\s+से|കൊണ്ടു\s*വര|കയ്യിലുണ്ട്|\b(?:laiye|laana|lekar|hamare paas|kond(?:u)?vara)\b)/iu;
+
+type MatchRequest = z.infer<typeof QuestionMatchesRequest>;
+export type SemanticQuestionBatch = {
+  request: MatchRequest;
+  questionIds: string[];
+  passages: AnswerPassage[];
+};
+
+export function semanticQuestionBatch(
+  questions: readonly VisitQuestion[], paragraphs: readonly TranscriptSegment[],
+): SemanticQuestionBatch | null {
+  const excerpts = answerParagraphs(paragraphs).flatMap((segment) =>
+    answerExcerpts(segment.text)
+      .filter((text) => cpLen(text) <= 1000 && !text.includes("?")
+        && !QUESTION_START.test(text) && !TRANSCRIPT_QUESTION.test(text))
+      .map((text) => ({ segmentId: segment.id, text })));
+  const unique = [...new Map(excerpts.map((passage) => [passage.text, passage])).values()];
+  const passages: AnswerPassage[] = [];
+  let characters = 0;
+  for (const passage of unique) {
+    characters += cpLen(passage.text);
+    if (passages.length === 100 || characters > 40_000) break;
+    passages.push(passage);
+  }
+
+  const request: MatchRequest = { questions: [], passages: passages.map(({ text }) => text) };
+  const questionIds: string[] = [];
+  for (const question of questions) {
+    if (question.answerSegmentId || matchingAnswers(question.text, paragraphs).length) continue;
+    const documents = documentTerms(question.text);
+    const followUp = FOLLOW_UP_QUESTION.test(question.text);
+    const bring = documents.length > 0 && BRING_ACTION.test(question.text);
+    const candidates = passages.flatMap(({ text }, index) => {
+      if (followUp) {
+        return (FOLLOW_UP_ACTION.test(text) || LOCAL_VISIT.test(text)) && (FOLLOW_UP_TIME.test(text) || LOCAL_TIME.test(text))
+          ? [index] : [];
+      }
+      if (bring) {
+        const hasDocument = documentTerms(text).some((word) => documents.includes(word))
+          || (documents.includes("report") && LOCAL_REPORT.test(text));
+        return hasDocument && (BRING_ACTION.test(text) || ON_FILE.test(text) || LOCAL_DOCUMENT_ACTION.test(text))
+          ? [index] : [];
+      }
+      return [index];
+    });
+    if (!candidates.length) continue;
+    questionIds.push(question.id);
+    request.questions.push({ text: question.text, candidates });
+  }
+  return questionIds.length ? { request, questionIds, passages } : null;
 }
 
 export function updateQuestionAnswer(

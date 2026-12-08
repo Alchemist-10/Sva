@@ -6,7 +6,7 @@ import { ProfileRepository } from "../lib/db/profiles";
 import { MemoryDraftStore } from "../lib/consultation/memoryStore";
 import { DraftConflict, DraftNotFound, type DraftStore } from "../lib/consultation/model";
 import { editSegment, segmentsFromText } from "../lib/consultation/segments";
-import { matchingAnswers } from "../lib/consultation/questions";
+import { matchingAnswers, semanticQuestionBatch, type VisitQuestion } from "../lib/consultation/questions";
 
 const A = "5f0c1c55-6a1e-4c1b-9e1a-0d3e5a7b9c01";
 const B = "5f0c1c55-6a1e-4c1b-9e1a-0d3e5a7b9c02";
@@ -203,5 +203,44 @@ describe("retention scope", () => {
     const db2 = await openDb(f);
     expect((await new ProfileRepository(db2).list()).length).toBe(2);
     expect([...db2.objectStoreNames].sort()).toEqual(["candidates", "consents", "consultations", "doseReports", "followUps", "measurementTasks", "medicationPlans", "meta", "observations", "profiles", "reminderPrefs", "snoozes", "symptoms", "transcriptRevisions"]);
+  });
+});
+
+describe("semantic consultation answer candidates", () => {
+  const followUp: VisitQuestion = {
+    id: "f991d210-3b4f-4490-9f9f-50db6f818375", text: "When should I come back?",
+    locale: "en-IN", answerSegmentId: null,
+  };
+  const report: VisitQuestion = {
+    id: "a4859dbd-b859-4192-8271-0cfef587992e", text: "Should I bring my previous report?",
+    locale: "en-IN", answerSegmentId: null,
+  };
+  const paragraph = (text: string, speaker: "unknown" | "patient" = "unknown") => ({
+    id: "ce2a02b0-7427-49f4-a20e-3295db05221c", text, speaker,
+    attributionSource: speaker === "patient" ? "user_labeled" as const : "none" as const,
+    startMs: null, endMs: null,
+  });
+
+  it.each([
+    "Follow-up ke liye do hafte baad aaiye.",
+    "फ़ॉलो-अप के लिए दो हफ़्ते बाद आइए।",
+    "कोलो अब के लिए दो हफ़्ते बाद आए",
+    "कॉलो अब के लिए दो हफ्ते बाद आई",
+  ])("offers the exact unlabeled quote for the timing question only", (text) => {
+    const segment = paragraph(text);
+    const result = semanticQuestionBatch([followUp, report], [segment]);
+    expect(result?.questionIds).toEqual([followUp.id]);
+    expect(result?.request).toEqual({ questions: [{ text: followUp.text, candidates: [0] }], passages: [text] });
+    expect(result?.passages).toEqual([{ segmentId: segment.id, text }]);
+  });
+
+  it("excludes patient statements, echoed questions, and passages with no follow-up time", () => {
+    expect(semanticQuestionBatch([followUp, report], [
+      paragraph("Follow-up ke liye do hafte baad aaiye.", "patient"),
+      paragraph("Should I bring my previous report?"),
+      paragraph("We'll talk about follow-up."),
+      paragraph("मेरी रिपोर्ट दो हफ्ते बाद आई"),
+      paragraph("दो हफ्ते बाद दवा लेना शुरू करें"),
+    ])).toBeNull();
   });
 });

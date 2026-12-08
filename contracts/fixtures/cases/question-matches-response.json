@@ -1,0 +1,11 @@
+{
+  "schema": "QuestionMatchesResponse",
+  "valid": true,
+  "why": "Null leaves an unanswered question open.",
+  "data": {
+    "matches": [
+      0,
+      null
+    ]
+  }
+}
