@@ -44,6 +44,12 @@ const VALID: Record<string, { method: "GET" | "POST"; request?: () => Request; b
   livez: { method: "GET" },
   intent: { method: "POST", request: () => json(fixture("intent-request-valid")), bad: () => json({ history: [] }), reply: () => Response.json(fixture("intent-query-today")) },
   extract: { method: "POST", request: () => json(fixture("extract-request-valid")), bad: () => json({ history: [] }), reply: () => Response.json(fixture("extract-response-valid")) },
+  "question-matches": {
+    method: "POST",
+    request: () => json(fixture("question-matches-valid")),
+    bad: () => json(fixture("question-matches-invalid-index")),
+    reply: () => Response.json({ matches: [0] }),
+  },
   speak: { method: "POST", request: () => json(fixture("speak-valid")), bad: () => json({ text: "" }), reply: wav },
   transcribe: { method: "POST", request: multipart, bad: () => json({}), reply: () => Response.json(fixture("transcribe-response-valid")) },
 };

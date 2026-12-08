@@ -1,0 +1,18 @@
+{
+  "schema": "QuestionMatchesRequest",
+  "valid": true,
+  "why": "Passages are exact transcript text and candidate indexes are scoped per question.",
+  "data": {
+    "questions": [
+      {
+        "text": "When should I come back?",
+        "candidates": [
+          0
+        ]
+      }
+    ],
+    "passages": [
+      "Follow-up ke liye do hafte baad aaiye."
+    ]
+  }
+}

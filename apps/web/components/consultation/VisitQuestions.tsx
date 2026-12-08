@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ArrowLeft } from "lucide-react";
-import type { TranscriptSegment } from "@sva/contracts";
+import { QuestionMatchesResponse, type TranscriptSegment } from "@sva/contracts";
 import type { ConsultationDraft, DraftStore, StoredRevision } from "@/lib/consultation/model";
 import {
-  doctorParagraphs, MAX_QUESTION_CHARS, MAX_VISIT_QUESTIONS, type PreparedQuestion, type PreparedQuestionChange,
-  suggestAnswer, type VisitQuestion,
+  answerParagraphs, matchingAnswers, MAX_QUESTION_CHARS, MAX_VISIT_QUESTIONS, type PreparedQuestion, type PreparedQuestionChange,
+  semanticQuestionBatch, type AnswerPassage, type QuestionAnswer, type SemanticQuestionBatch, type VisitQuestion,
 } from "@/lib/consultation/questions";
 import type { Session } from "@/lib/session/session";
 import { processingPlace, useHostedDemo } from "@/lib/hosting";
@@ -146,12 +146,58 @@ export function ReviewQuestions({ draft, revision, store, onSaved }: ReviewProps
   useEffect(() => () => player.stop(), [player]);
   const session = useSession();
   const { tts } = useCapability();
-  const paragraphs = doctorParagraphs(revision.segments);
+  const paragraphs = useMemo(() => answerParagraphs(revision.segments), [revision.segments]);
+  const batch = useMemo(() => semanticQuestionBatch(draft.questions ?? [], paragraphs),
+    [draft.questions, paragraphs]);
+  const [checked, setChecked] = useState<{
+    batch: SemanticQuestionBatch;
+    session: Session;
+    matches: Map<string, AnswerPassage>;
+    unavailable: boolean;
+  } | null>(null);
+  const current = checked?.batch === batch && checked.session === session ? checked : null;
+
+  useEffect(() => {
+    if (!batch) return;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, session.signal]);
+
+    async function check(queued: SemanticQuestionBatch) {
+      const matches = new Map<string, AnswerPassage>();
+      let unavailable = false;
+      try {
+        const response = await fetch("/api/question-matches", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(queued.request),
+          signal,
+        });
+        if (!response.ok) throw new Error("Matching unavailable");
+        const result = QuestionMatchesResponse.parse(await response.json());
+        if (result.matches.length !== queued.questionIds.length) throw new Error("Invalid match count");
+        result.matches.forEach((index, row) => {
+          if (index === null) return;
+          if (!queued.request.questions[row].candidates.includes(index)) throw new Error("Invalid passage index");
+          matches.set(queued.questionIds[row], queued.passages[index]);
+        });
+      } catch {
+        unavailable = true;
+        matches.clear();
+      }
+      if (!signal.aborted) setChecked({ batch: queued, session, matches, unavailable });
+    }
+    const start = setTimeout(() => void check(batch), 0);
+    return () => {
+      clearTimeout(start);
+      controller.abort();
+    };
+  }, [batch, session]);
+
   const lang = LANG[draft.locale];
   const questions = draft.questions ?? [];
   if (!questions.length) return null;
 
-  async function save(questionId: string, answer: string | null) {
+  async function save(questionId: string, answer: QuestionAnswer) {
     setBusy(true);
     setNotice("");
     try {
@@ -167,11 +213,14 @@ export function ReviewQuestions({ draft, revision, store, onSaved }: ReviewProps
   return (
     <section className="section" aria-labelledby="review-questions-heading">
       <h3 className="section-heading" id="review-questions-heading">Review your questions</h3>
-      <p className="hint">{paragraphs.length ? "Check the doctor’s exact words before marking a question answered." : "Edit the transcript and label the doctor’s paragraphs to review possible answers."}</p>
+      <p className="hint">{paragraphs.length ? "Check the quoted words and confirm any unconfirmed speaker before marking a question answered." : "There are no available answer passages in this transcript."}</p>
       <ul className="segments">
         {questions.map((question) => (
           <QuestionReviewRow key={`${revision.revision}:${question.id}:${question.answerSegmentId ?? ""}`}
             question={question} paragraphs={paragraphs} lang={lang} busy={busy}
+            suggestion={current?.matches.get(question.id)}
+            checking={!!batch?.questionIds.includes(question.id) && !current}
+            matchingUnavailable={!!batch?.questionIds.includes(question.id) && !!current?.unavailable}
             onSave={(answer) => void save(question.id, answer)}
             playback={spoken === question.id ? (
               <button type="button" className="button" onClick={() => player.stop()}>Stop reading</button>
@@ -193,36 +242,51 @@ type RowProps = {
   paragraphs: TranscriptSegment[];
   lang: string;
   busy: boolean;
-  onSave: (answer: string | null) => void;
+  onSave: (answer: QuestionAnswer) => void;
   playback: React.ReactNode;
+  suggestion?: AnswerPassage;
+  checking: boolean;
+  matchingUnavailable: boolean;
 };
 
-function QuestionReviewRow({ question, paragraphs, lang, busy, onSave, playback }: RowProps) {
-  const suggested = suggestAnswer(question.text, paragraphs);
-  const [choice, setChoice] = useState<string | null>(null);
-  const selection = question.answerSegmentId ?? choice ?? suggested?.id ?? "";
-  const quote = paragraphs.find(({ id }) => id === selection);
-  const answered = !!question.answerSegmentId && !!quote;
+function QuestionReviewRow({
+  question, paragraphs, lang, busy, onSave, playback, suggestion, checking, matchingUnavailable,
+}: RowProps) {
+  const matches = suggestion ? [suggestion] : matchingAnswers(question.text, paragraphs);
+  const [choice, setChoice] = useState("");
+  const saved = paragraphs.find(({ id }) => id === question.answerSegmentId);
+  const answered = !!saved && (saved.speaker !== "unknown" || !!question.answerSpeakerConfirmed);
+  const selected = choice ? matches[Number(choice)] : matches.length === 1 ? matches[0] : undefined;
+  const quote = answered && saved ? { segmentId: saved.id, text: question.answerExcerpt ?? saved.text } : selected;
+  const unknownSpeaker = paragraphs.find(({ id }) => id === quote?.segmentId)?.speaker === "unknown";
   return (
     <li className="segment">
       <p className="row-title ayu-caption" lang={LANG[question.locale]}>{question.text}</p>
       <p className="row-meta">{answered ? "Answered" : "Open"}</p>
-      {!answered && paragraphs.length > 0 && (
-        <div className="field">
-          <label className="field-label" htmlFor={`answer-${question.id}`}>Choose the doctor’s answer</label>
-          <select id={`answer-${question.id}`} className="select" value={selection} disabled={busy}
-            onChange={(event) => setChoice(event.target.value)}>
-            <option value="">No answer selected</option>
-            {paragraphs.map(({ id, text }, index) => (
-              <option key={id} value={id} lang={lang}>{`${index + 1}. ${text.slice(0, 100)}`}</option>
-            ))}
-          </select>
-        </div>
-      )}
       {quote && (
         <div className="field">
-          <span className="row-meta">{answered ? "Confirmed answer" : choice === null ? "Possible answer from the transcript" : "Selected passage"}</span>
+          <span className="row-meta">{answered ? "Confirmed answer" : "Possible answer from the transcript"}</span>
           <blockquote className="segment-text" lang={lang}>{quote.text}</blockquote>
+          {unknownSpeaker && <span className="row-meta">{answered ? "Speaker confirmed for this question" : "Speaker unconfirmed"}</span>}
+        </div>
+      )}
+      {!answered && matches.length === 0 && (
+        <p className="hint" role="status">
+          {checking ? "Checking the transcript…" : matchingUnavailable
+            ? "Automatic matching is unavailable. You can still review the transcript."
+            : "No clear answer found."}
+        </p>
+      )}
+      {!answered && matches.length > 1 && (
+        <div className="field">
+          <label className="field-label" htmlFor={`answer-${question.id}`}>Review possible answers</label>
+          <select id={`answer-${question.id}`} className="select" value={choice} disabled={busy}
+            onChange={(event) => setChoice(event.target.value)}>
+            <option value="">No answer selected</option>
+            {matches.map(({ segmentId, text }, index) => (
+              <option key={`${segmentId}:${index}`} value={index} lang={lang}>{text.slice(0, 100)}</option>
+            ))}
+          </select>
         </div>
       )}
       <div className="actions">
@@ -230,7 +294,10 @@ function QuestionReviewRow({ question, paragraphs, lang, busy, onSave, playback 
           <button type="button" className="button" disabled={busy} onClick={() => onSave(null)}>Reopen question</button>
         ) : (
           <>
-            <button type="button" className="button button-primary" disabled={!quote || busy} onClick={() => onSave(selection)}>Mark answered</button>
+            <button type="button" className="button button-primary" disabled={!quote || busy}
+              onClick={() => quote && onSave({ segmentId: quote.segmentId, excerpt: quote.text, confirmDoctor: unknownSpeaker })}>
+              {unknownSpeaker ? "Confirm this as the doctor’s answer" : "Mark answered"}
+            </button>
             {playback}
           </>
         )}

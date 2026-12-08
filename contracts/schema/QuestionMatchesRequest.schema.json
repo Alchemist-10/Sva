@@ -1,0 +1,61 @@
+{
+  "$defs": {
+    "AnswerQuery": {
+      "additionalProperties": false,
+      "properties": {
+        "candidates": {
+          "items": {
+            "exclusiveMaximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "title": "Candidates",
+          "type": "array"
+        },
+        "text": {
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "candidates"
+      ],
+      "title": "AnswerQuery",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "passages": {
+      "items": {
+        "maxLength": 1000,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Passages",
+      "type": "array"
+    },
+    "questions": {
+      "items": {
+        "$ref": "#/$defs/AnswerQuery"
+      },
+      "maxItems": 10,
+      "minItems": 1,
+      "title": "Questions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "questions",
+    "passages"
+  ],
+  "title": "QuestionMatchesRequest",
+  "type": "object"
+}

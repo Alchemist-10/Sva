@@ -405,6 +405,33 @@ def proposal_evidence(p) -> list[Evidence]:
     return [f.evidence for _, f in proposal_fields(p) if f.evidence is not None]
 
 
+PassageIndex = Annotated[int, Field(ge=0, lt=100)]
+
+
+class AnswerQuery(Strict):
+    text: Annotated[str, StringConstraints(min_length=1, max_length=240)]
+    candidates: Annotated[list[PassageIndex], Field(min_length=1, max_length=100)]
+
+
+class QuestionMatchesRequest(Strict):
+    questions: Annotated[list[AnswerQuery], Field(min_length=1, max_length=10)]
+    passages: Annotated[
+        list[Annotated[str, StringConstraints(min_length=1, max_length=1000)]],
+        Field(min_length=1, max_length=100),
+    ]
+
+    @model_validator(mode="after")
+    def _valid_candidates(self) -> "QuestionMatchesRequest":
+        if any(len(set(query.candidates)) != len(query.candidates)
+               or max(query.candidates) >= len(self.passages) for query in self.questions):
+            raise ValueError("candidate indexes must refer to distinct passages")
+        return self
+
+
+class QuestionMatchesResponse(Strict):
+    matches: Annotated[list[PassageIndex | None], Field(min_length=1, max_length=10)]
+
+
 class ExtractRequest(Strict):
     sessionId: Uuid
     revision: Revision
@@ -696,6 +723,7 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     for m in (
         ErrorEnvelope, Health, Capabilities, TranscribeMetadata, TranscribeResponse,
         SpeakRequest, TranscriptRevision, Evidence, ExtractRequest, ExtractResponse,
+        QuestionMatchesRequest, QuestionMatchesResponse,
         CandidateRecord, ConsultationReview, IntentRequest, IntentResponse,
     )
 }

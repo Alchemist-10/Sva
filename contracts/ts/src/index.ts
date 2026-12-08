@@ -297,6 +297,20 @@ export const proposalEvidence = (p: Proposal): Evidence[] =>
     ? [p.evidence]
     : proposalFields(p).flatMap(([, f]) => (f.evidence ? [f.evidence] : []));
 
+const PassageIndex = z.number().int().min(0).lt(100);
+export const QuestionMatchesRequest = z.strictObject({
+  questions: z.array(z.strictObject({
+    text: text(1, 240),
+    candidates: z.array(PassageIndex).min(1).max(100),
+  })).min(1).max(10),
+  passages: z.array(text(1, 1000)).min(1).max(100),
+}).refine(({ questions, passages }) => questions.every(({ candidates }) =>
+  new Set(candidates).size === candidates.length && candidates.every((index) => index < passages.length)),
+  "candidate indexes must refer to distinct passages");
+export const QuestionMatchesResponse = z.strictObject({
+  matches: z.array(PassageIndex.nullable()).min(1).max(10),
+});
+
 export const ExtractRequest = z
   .strictObject({
     sessionId: Uuid,
@@ -496,6 +510,8 @@ export const SCHEMAS = {
   Evidence,
   ExtractRequest,
   ExtractResponse,
+  QuestionMatchesRequest,
+  QuestionMatchesResponse,
   CandidateRecord,
   ConsultationReview,
   IntentRequest,
