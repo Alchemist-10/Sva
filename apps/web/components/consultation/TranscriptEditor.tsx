@@ -9,12 +9,19 @@ import { MeasurementReceipt } from "../receipt/MeasurementReceipt";
 import { MedicationReceipt } from "../receipt/MedicationReceipt";
 import { KeptNotes, NoteReceipt } from "../receipt/NoteReceipt";
 import { formatTime, LANG, LOCALE_NAMES, retentionLabel, sourceLabel, speakerLabel } from "./labels";
+import { ReviewQuestions } from "./VisitQuestions";
 
-type Props = { store: DraftStore; draft: ConsultationDraft; onChanged: () => void; onDiscarded: () => void };
+type Props = {
+  store: DraftStore;
+  draft: ConsultationDraft;
+  onChanged: () => void;
+  onDiscarded: () => void;
+  onQuestionSaved: (draft: ConsultationDraft) => void;
+};
 
 const SPEAKERS: TranscriptSegment["speaker"][] = ["unknown", "doctor", "patient"];
 
-export function TranscriptEditor({ store, draft, onChanged, onDiscarded }: Props) {
+export function TranscriptEditor({ store, draft, onChanged, onDiscarded, onQuestionSaved }: Props) {
   const [revs, setRevs] = useState<StoredRevision[]>([]);
   const [view, setView] = useState<number | null>(null);
   const [edit, setEdit] = useState<TranscriptSegment[] | null>(null);
@@ -171,6 +178,10 @@ export function TranscriptEditor({ store, draft, onChanged, onDiscarded }: Props
           </>
         )}
       </div>
+
+      {!edit && !confirmDiscard && shown.revision === latest.revision && draft.latestRevision === latest.revision && !!draft.questions?.length && (
+        <ReviewQuestions key={latest.revision} draft={draft} revision={latest} store={store} onSaved={onQuestionSaved} />
+      )}
 
       {shown.revision === latest.revision && (
         <>

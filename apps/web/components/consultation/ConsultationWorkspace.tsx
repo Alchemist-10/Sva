@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { MemoryDraftStore } from "@/lib/consultation/memoryStore";
 import type { ConsultationDraft, DraftStore, NewDraft } from "@/lib/consultation/model";
+import type { PreparedQuestion } from "@/lib/consultation/questions";
 import type { Session } from "@/lib/session/session";
 import { DeleteAction, DeletedNotice } from "../DeleteData";
 import { useProfiles, useSession } from "../ProfileProvider";
@@ -12,6 +13,7 @@ import { formatTime, LANG, LOCALE_NAMES, retentionLabel, sourceLabel } from "./l
 import { NewTranscriptForm } from "./NewTranscriptForm";
 import { RecordConsultation } from "./RecordConsultation";
 import { TranscriptEditor } from "./TranscriptEditor";
+import { PrepareQuestions } from "./VisitQuestions";
 
 export function ConsultationWorkspace() {
   const { status, active, consultations, session: manager } = useProfiles();
@@ -58,6 +60,8 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent }:
   const [selected, setSelected] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const [questions, setQuestions] = useState<PreparedQuestion[]>([]);
 
   useEffect(() => {
     let live = true;
@@ -77,7 +81,12 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent }:
   const refresh = () => setVersion((v) => v + 1);
 
   const create = async (input: NewDraft, retain: boolean) => {
-    const { draft } = await (retain ? repo : memory).create(input);
+    const { draft } = await (retain ? repo : memory).create({
+      ...input,
+      questions: questions.length ? questions : undefined,
+    });
+    if (!isCurrent(session)) return;
+    setQuestions([]);
     setSelected(draft.id);
     refresh();
   };
@@ -103,6 +112,7 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent }:
               store={storeFor(current)}
               draft={current}
               onChanged={refresh}
+              onQuestionSaved={(updated) => setDrafts((all) => all.map((draft) => draft.id === updated.id ? updated : draft))}
               onDiscarded={() => {
                 setSelected(null);
                 refresh();
@@ -110,6 +120,9 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent }:
             />
           </div>
         </>
+      ) : preparing ? (
+        <PrepareQuestions key={locale} questions={questions} setQuestions={setQuestions} locale={locale}
+          session={session} isCurrent={isCurrent} onBack={() => setPreparing(false)} />
       ) : (
         <>
           <RecordConsultation
@@ -120,6 +133,8 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent }:
             session={session}
             isCurrent={isCurrent}
             onCreate={create}
+            questionCount={questions.length}
+            onPrepareQuestions={() => setPreparing(true)}
           />
           <div className="split">
             <section className="card glass" aria-labelledby="drafts-heading">

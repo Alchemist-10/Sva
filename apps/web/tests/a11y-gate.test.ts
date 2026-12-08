@@ -82,7 +82,12 @@ describe("captions for spoken output (static)", () => {
   const players = SOURCES.filter((s) => AUDIO.test(s.text));
 
   it("finds the audio paths", () => {
-    expect(players.map((s) => s.file).sort()).toEqual(["components/AyuWelcome.tsx", "components/ayu/AskAyu.tsx", "components/receipt/ReadAloud.tsx"]);
+    expect(players.map((s) => s.file).sort()).toEqual([
+      "components/AyuWelcome.tsx",
+      "components/ayu/AskAyu.tsx",
+      "components/consultation/VisitQuestions.tsx",
+      "components/receipt/ReadAloud.tsx",
+    ]);
   });
 
   it.each(players.map((p) => [p.file, p] as const))("%s renders a caption element", (_f, s) => {
