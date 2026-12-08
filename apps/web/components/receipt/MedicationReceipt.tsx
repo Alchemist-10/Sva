@@ -2,7 +2,7 @@
 
 import type { Evidence, TranscriptRevision } from "@sva/contracts";
 import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock, PencilLine, Pill, Wand } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { type Checked, ExtractUnavailable, type Suggestion, suggestMedications } from "@/lib/consultation/extract";
 import { ApplyRejected } from "@/lib/db/plans";
 import { fieldValue } from "@/lib/plan/format";
@@ -29,6 +29,23 @@ import { ReadAloudButton } from "./ReadAloud";
 import { selectionIn } from "./selection";
 
 type Props = { transcript: TranscriptRevision; retained: boolean; lang: string; consultationAt: string; hidden?: boolean };
+
+function MedicationChoices<V extends string>({ label, current, onChange, options }: {
+  label: string;
+  current: V;
+  onChange: (value: V) => void;
+  options: [V, string][];
+}) {
+  return (
+    <div className="chip-row" role="radiogroup" aria-label={label}>
+      {options.map(([value, text]) => (
+        <button key={value || "none"} type="button" role="radio" aria-checked={current === value} className="chip" onClick={() => onChange(value)}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function MedicationReceipt({ transcript, retained, lang, consultationAt, hidden = false }: Props) {
   const { active, plans, session: manager } = useProfiles();
@@ -59,9 +76,14 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
   const canSuggest = useCapability().extraction;
   const [suggestError, setSuggestError] = useState<string | null>(null);
   const [filled, setFilled] = useState<Suggestion | null>(null);
+  const edits = useRef(0);
+  const reviewedRevision = useRef<number | null>(null);
+  const suggestionRequest = useRef<AbortController | null>(null);
+  const prefilled = useRef(false);
 
   // Any change to values or evidence invalidates earlier field checks.
   const change = (patch: Partial<MedForm>) => {
+    edits.current++;
     setForm((f) => ({ ...f, ...patch }));
     setAttested(new Set());
     setResult(null);
@@ -70,25 +92,34 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
     const e = selectionIn(transcript);
     if (!e) return setHint("Select words inside one paragraph of the transcript above, then press the button again.");
     setHint(null);
+    edits.current++;
     setEvidence((ev) => ({ ...ev, [k]: e }));
     setAttested(new Set());
     setResult(null);
   };
   const unlink = (k: MedField) => {
+    edits.current++;
     setEvidence((ev) => Object.fromEntries(Object.entries(ev).filter(([f]) => f !== k)));
     setAttested(new Set());
   };
 
-  const fill = (sug: Suggestion) => {
-    setForm(sug.form);
-    setEvidence(sug.evidence);
+  const fill = (sug: Suggestion | null) => {
+    setForm(sug?.form ?? EMPTY_FORM);
+    setEvidence(sug?.evidence ?? {});
     setMethod("");
     setAttested(new Set());
     setResult(null);
     setFilled(sug);
   };
-  const suggest = async () => {
+  const suggest = async (automatic: boolean) => {
+    if (automatic && (edits.current || applied !== null || reviewedRevision.current === transcript.revision
+      || (suggestionRequest.current && !suggestionRequest.current.signal.aborted))) return;
+    const previousEdits = edits.current;
     const s = session;
+    const controller = new AbortController();
+    suggestionRequest.current?.abort();
+    suggestionRequest.current = controller;
+    const signal = AbortSignal.any([s.signal, controller.signal]);
     setSuggesting(true);
     setSuggestError(null);
     try {
@@ -98,19 +129,40 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
           sessionId: crypto.randomUUID(),
           consultationAt,
           timezone: active?.timezone ?? "Asia/Kolkata",
-          signal: s.signal,
+          signal,
         }),
       );
+      if (signal.aborted) return;
+      reviewedRevision.current = transcript.revision;
       setFound(r);
-      if (r.suggestions[0]) fill(r.suggestions[0]);
+      if (edits.current !== previousEdits) return;
+      if (r.suggestions.length === 1) {
+        fill(r.suggestions[0]);
+        prefilled.current = true;
+      } else if (prefilled.current && !edits.current) {
+        fill(null);
+        prefilled.current = false;
+      }
     } catch (e) {
-      if (!manager.isCurrent(s)) return;
+      if (signal.aborted || !manager.isCurrent(s)) return;
       setFound(null);
       setSuggestError(e instanceof ExtractUnavailable ? e.message : "Suggestions are unavailable right now.");
     } finally {
-      if (manager.isCurrent(s)) setSuggesting(false);
+      if (suggestionRequest.current === controller) {
+        suggestionRequest.current = null;
+        if (manager.isCurrent(s)) setSuggesting(false);
+      }
     }
   };
+  const prefillFromTranscript = useEffectEvent(() => { void suggest(true); });
+
+  useEffect(() => {
+    if (!canSuggest || hidden) return;
+    const start = setTimeout(() => prefillFromTranscript(), 0);
+    return () => clearTimeout(start);
+  }, [canSuggest, hidden, transcript.revision, session]);
+
+  useEffect(() => () => suggestionRequest.current?.abort(), [transcript.revision, session]);
 
   const linked = rebaseEvidence(evidence, transcript);
   const parsed = buildProposal(id, form, linked);
@@ -176,15 +228,6 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
     );
   };
 
-  const choice = <V extends string>(label: string, current: V, set: (v: V) => void, options: [V, string][]) => (
-    <div className="chip-row" role="radiogroup" aria-label={label}>
-      {options.map(([v, text]) => (
-        <button key={v || "none"} type="button" role="radio" aria-checked={current === v} className="chip" onClick={() => set(v)}>
-          {text}
-        </button>
-      ))}
-    </div>
-  );
   const STEP_NAMES = ["Medicine", "Schedule", "Verify"];
 
   return (
@@ -203,9 +246,9 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
 
       {step === 1 && (
         <>
-          <p className="hint">Type what the doctor said, then select the exact words in the transcript and press the source button under each value.</p>
+          <p className="hint">Check any fields filled from the transcript. To add a missing value, type it and select its exact words above.</p>
           <div className="actions">
-            <button type="button" className="button button-glass" disabled={suggesting || !canSuggest || (applied !== null && !correcting)} onClick={() => void suggest()}>
+            <button type="button" className="button button-glass" disabled={suggesting || !canSuggest || (applied !== null && !correcting)} onClick={() => void suggest(false)}>
               <Wand size={16} strokeWidth={1.75} aria-hidden="true" />
               {suggesting ? "Reading the transcript" : "Suggest from transcript"}
             </button>
@@ -226,12 +269,17 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
               {found.suggestions.length === 0 ? (
                 <p className="hint">No medication instruction was found. Select the words in the transcript yourself.</p>
               ) : (
-                <p className="notice">Suggested from the transcript. Check every field.</p>
+                <p className="notice">
+                  {found.suggestions.length > 1 && !filled ? "Choose a medicine to review." : "Suggested from the transcript. Check every field."}
+                </p>
               )}
               {found.suggestions.length > 1 && (
                 <div className="actions">
                   {found.suggestions.map((sug, i) => (
-                    <button key={sug.id} type="button" className="button" aria-pressed={filled?.id === sug.id} onClick={() => fill(sug)}>
+                    <button key={sug.id} type="button" className="button" aria-pressed={filled?.id === sug.id} onClick={() => {
+                      edits.current++;
+                      fill(sug);
+                    }}>
                       Use suggestion {i + 1}: {sug.form.name || "name not heard"}
                     </button>
                   ))}
@@ -307,39 +355,39 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
           <div className="form">
             <div className="field">
               <span className="field-label">How often</span>
-              {choice<MedForm["frequency"]>("How often", form.frequency, (v) => change({ frequency: v }), [
+              <MedicationChoices<MedForm["frequency"]> label="How often" current={form.frequency} onChange={(value) => change({ frequency: value })} options={[
                 ["", "Not said"],
                 ["daily", "Daily"],
                 ["twice_daily", "Twice daily"],
                 ["weekly", "Weekly"],
-              ])}
+              ]} />
               {evidenceRow("frequency")}
             </div>
             {form.frequency === "weekly" && (
               <div className="field">
                 <span className="field-label">Day of the week</span>
-                {choice<MedForm["weekday"]>("Day of the week", form.weekday, (v) => change({ weekday: v }), [
+                <MedicationChoices<MedForm["weekday"]> label="Day of the week" current={form.weekday} onChange={(value) => change({ weekday: value })} options={[
                   ["", "Not said"],
                   ...(["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const).map((d) => [d, d[0].toUpperCase() + d.slice(1)] as [MedForm["weekday"], string]),
-                ])}
+                ]} />
                 {evidenceRow("weekday")}
               </div>
             )}
             <div className="field">
               <span className="field-label">With meals</span>
-              {choice<MedForm["mealRelation"]>("Before, after or with", form.mealRelation, (v) => change({ mealRelation: v }), [
+              <MedicationChoices<MedForm["mealRelation"]> label="Before, after or with" current={form.mealRelation} onChange={(value) => change({ mealRelation: value })} options={[
                 ["", "Not said"],
                 ["before", "Before"],
                 ["after", "After"],
                 ["with", "With"],
-              ])}
+              ]} />
               {form.mealRelation &&
-                choice<MedForm["meal"]>("Meal", form.meal, (v) => change({ meal: v }), [
+                <MedicationChoices<MedForm["meal"]> label="Meal" current={form.meal} onChange={(value) => change({ meal: value })} options={[
                   ["breakfast", "Breakfast"],
                   ["lunch", "Lunch"],
                   ["dinner", "Dinner"],
                   ["food", "Food"],
-                ])}
+                ]} />}
               {evidenceRow("mealTiming")}
             </div>
             <div className="field-pair">
@@ -444,13 +492,13 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
             <ReadAloudButton proposal={proposal} revision={transcript.revision} locale={transcript.locale} guard={(s, w) => manager.guard(s, w)} />
             <div className="field">
               <span className="field-label">How did you verify it?</span>
-              {choice<Method | "">("How did you verify it?", method, (v) => {
-                setMethod(v);
+              <MedicationChoices<Method | ""> label="How did you verify it?" current={method} onChange={(value) => {
+                setMethod(value);
                 setResult(null);
-              }, [
+              }} options={[
                 ["prescription_checked", "Checked against the written prescription"],
                 ["clinician_confirmed", "The clinician confirmed it with me"],
-              ])}
+              ]} />
             </div>
           </div>
 

@@ -184,6 +184,46 @@ def test_weekly_day_is_taken_only_when_said():
     assert (m.frequency.value, m.weekday.value) == ("weekly", "mon")
 
 
+def test_explicit_medicine_name_without_strength_is_a_partial_proposal():
+    [med] = meds(run("Next visit will be told through this app, take the medicine paracetamol", revision=2))
+    assert med.name.value == "paracetamol"
+    assert med.name.evidence.quote == "paracetamol"
+    assert med.name.evidence.revision == 2
+    assert "MISSING_CRITICAL_FIELD" in med.uncertainty
+    assert "SPEAKER_UNKNOWN" in med.uncertainty
+    for key in ("strength", "dose", "frequency", "mealTiming", "explicitTimes", "startDate"):
+        assert getattr(med, key).status == "missing"
+
+
+@pytest.mark.parametrize("text", [
+    "Do not take the medicine paracetamol.",
+    "If symptoms return, take the medicine paracetamol.",
+    "Take the medicine paracetamol?",
+    "Take the medicine regularly.",
+    "Take the medicine tomorrow.",
+    "Do not take the medicine paracetamol 500 mg every day.",
+    "Should I take paracetamol 500 mg every day?",
+])
+def test_named_instruction_rejects_negation_questions_conditions_and_non_names(text):
+    assert meds(run(text)) == []
+
+
+def test_named_instruction_does_not_copy_a_follow_up_time_or_duplicate_a_strength():
+    [med] = meds(run("Come back at 8 am, take the medicine paracetamol every day."))
+    assert med.frequency.value == "daily"
+    assert med.explicitTimes.status == "missing"
+    [full] = meds(run("Take the medicine paracetamol 500 mg. Take one tablet daily."))
+    assert full.name.value == "paracetamol"
+    assert full.strength.value.value == 500
+
+
+def test_a_separate_negated_instruction_does_not_supply_medication_dosing():
+    [med] = meds(run("Start metformin 500 mg. Do not take paracetamol 500 mg, two tablets every day."))
+    assert med.name.value == "metformin"
+    assert med.dose.status == "missing"
+    assert med.frequency.status == "missing"
+
+
 def test_no_medication_phrase_gives_no_medication():
     res = run("Check fasting blood glucose every morning. Return for a follow-up in two weeks.")
     assert meds(res) == [] and [c.kind for c in res.candidates] == ["follow_up"]

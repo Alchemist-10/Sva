@@ -135,6 +135,60 @@ describe("checkResponse", () => {
 describe("suggestMedications", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("prefills a name-only instruction and keeps it blocked from verification", async () => {
+    const t = transcript(["Take the medicine paracetamol."], 2, "doctor");
+    const name = { ...demoProposal(transcript([DEMO])).name,
+      value: "paracetamol",
+      evidence: { segmentId: t.segments[0].id, revision: 2, startChar: 18, endChar: 29, quote: "paracetamol" },
+    };
+    const candidate = {
+      ...demoProposal(transcript([DEMO])),
+      name, strength: missing, dose: missing, frequency: missing, mealTiming: missing,
+      uncertainty: ["MISSING_CRITICAL_FIELD"],
+    };
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json(reply(2, [candidate])));
+    vi.stubGlobal("fetch", fetchMock);
+    const [sug] = (await suggestMedications(t, {
+      sessionId: crypto.randomUUID(), consultationAt: "2026-11-30T05:00:00Z",
+      timezone: "Asia/Kolkata", signal: new AbortController().signal,
+    })).suggestions;
+    expect(sug.form).toMatchObject({
+      name: "paracetamol", strengthValue: "", strengthUnit: "", doseValue: "", doseUnit: "", frequency: "", times: "",
+    });
+    const built = buildProposal(crypto.randomUUID(), sug.form, sug.evidence);
+    if (!built.success) throw built.error;
+    expect(blockers(t, built.data, {
+      method: "clinician_confirmed", verifiedAt: "2026-11-30T05:00:00Z",
+      attestedFields: Object.keys(built.data).filter((key) => !["id", "kind", "uncertainty"].includes(key)),
+    })).not.toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [{ matches: [1] }, true],
+    [{ matches: [2] }, false],
+  ])("uses a valid model ranking only to order the existing suggestions", async (rank, secondFirst) => {
+    const t = transcript([DEMO, DEMO.replace("metformin", "ramipril")]);
+    const first = demoProposal(t);
+    const second = demoProposal(t, 1);
+    const nameStart = t.segments[1].text.indexOf("ramipril");
+    second.name = { ...second.name, value: "ramipril",
+      evidence: { segmentId: t.segments[1].id, revision: 1, startChar: nameStart, endChar: nameStart + 8, quote: "ramipril" },
+    };
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(reply(1, [first, second])))
+      .mockResolvedValueOnce(Response.json(rank));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await suggestMedications(t, {
+      sessionId: crypto.randomUUID(), consultationAt: "2026-11-30T05:00:00Z",
+      timezone: "Asia/Kolkata", signal: new AbortController().signal,
+    });
+    const expected = secondFirst ? [second, first] : [first, second];
+    expect(result.suggestions.map(({ id, evidence }) => ({ id, name: evidence.name?.quote })))
+      .toEqual(expected.map((candidate) => ({ id: candidate.id, name: String(candidate.name.value) })));
+    expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/question-matches", expect.objectContaining({ method: "POST" }));
+  });
+
   it("says suggestions are unavailable when the service fails", async () => {
     vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(Response.json({ error: { code: "PROVIDER_UNAVAILABLE", message: "x", retryable: true }, requestId: REQ_ID }, { status: 503 })));
     const t = transcript([DEMO]);
