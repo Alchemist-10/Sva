@@ -11,6 +11,7 @@ import { MedicationReceipt } from "../receipt/MedicationReceipt";
 import { KeptNotes, NoteReceipt } from "../receipt/NoteReceipt";
 import { formatTime, LANG, LOCALE_NAMES, retentionLabel, sourceLabel, speakerLabel } from "./labels";
 import { ReviewQuestions } from "./VisitQuestions";
+import { VisitSummary } from "./VisitSummary";
 
 type Props = {
   store: DraftStore;
@@ -114,6 +115,12 @@ export function TranscriptEditor({ store, draft, profileName, onChanged, onDisca
           <h2 id="visit-detail-heading" tabIndex={-1}>
             {panel === "medication" ? "Review medicine" : OTHER_ITEMS.find(([kind]) => kind === panel)?.[1]}
           </h2>
+        </div>
+      )}
+
+      {reviewingLatest && !changingSource && (
+        <div hidden={!overview}>
+          <VisitSummary transcript={latest} consultationAt={draft.createdAt} onShowTranscript={showSource} />
         </div>
       )}
 
