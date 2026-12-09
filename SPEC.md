@@ -1,481 +1,429 @@
-# Sva — Product and Engineering Specification
+# Sva 1.0: Product and Engineering Specification
 
-> **Your health, in your words.**  
+> **Your health, in your words.**
 > Ayu is the voice-first companion inside Sva.
 
 | Field | Value |
 | --- | --- |
-| Status | Proposed implementation contract; not a claim of completed functionality |
-| Version | 1.0.0-hackathon |
-| Date | 2026-11-29 (IST) |
-| Event | Scaler × Wispr Flow, India Runs on Voice |
-| Submission | Extension of Round 1 idea (formerly Saarthi) |
-| Theme / state | Healthcare access / Kerala |
-| Delivery | Public GitHub repository, keyless Docker startup, YouTube demo, PDF pitch deck |
-| Primary audience | Indian households, older adults, chronic-care patients, family caregivers |
-| Primary platform | Mobile-first responsive web app; Android Chrome and desktop Chromium as test targets |
-| Scope | One-day hackathon MVP; post-hackathon roadmap explicitly separate |
+| Version | 1.0.0-draft |
+| Status | Accepted direction; features below are requirements, not claims of what is built. `CHANGELOG.md` records what is built. |
+| Updated | 2026-12-10 |
+| Supersedes | SPEC 1.0.0-hackathon (2026-11-29), kept in git history |
+| Audience | Hackathon judges (likely end users), partners, invited testers, the four-person team and their coding agents |
+| Region | India, Kerala first; Malayalam, Hindi, English |
+| Delivery | Web PWA, Android APK, iPhone home-screen PWA; one Azure VM (ADR 0002, 0003, 0006) |
+| Companion docs | `AGENTS.md` (how to work), `ROADMAP.md` (order), `DESIGN.md` (look and feel), `GLOSSARY.md` (words), `docs/adr/` (decisions), `docs/research/` (evidence), `docs/deploy/azure.md` (hosting and cost) |
 
-## 1. Executive summary
+Normative words: **MUST** and **MUST NOT** are release gates for the milestone that owns the feature. **SHOULD** is expected unless a ticket records why not. **MAY** is optional. Feature IDs (for example `F-SOS-1`) are stable; tickets reference them.
 
-Sva transforms spoken medical conversations into an organized, verifiable care plan. Ayu listens to a consented consultation, extracts proposed medication schedules and follow-up tasks, reads them back, helps users resolve uncertainties and, only after verification, adds them to a fixed healthcare dashboard. Patients subsequently ask Ayu questions, log symptoms and measurements, and confirm medication adherence in their preferred language.
+## 1. Product
 
-Sva is not a doctor, diagnostic system, emergency monitoring service, prescription generator or hospital information system. Its value is reducing the work between receiving professional advice and following it. The strongest demo is one uninterrupted journey from conversation to confirmed care plan to daily voice interaction. Prioritize this over breadth.
+### 1.1 One line
 
-**Deadline warning:** the public event site lists Round 2 as 27–29 November 2026; the maintainer reports a deadline of 30 November. The authenticated submission dashboard is authoritative. Verify its exact cutoff immediately; assume no extension until confirmed. Freeze a working build before spending time on extras. [R1]
+Sva turns what the doctor said into a care plan you can verify, then helps you and your family keep it, by voice, in your language, with your records on your own phone.
 
-### 1.1 Normative language and priorities
+### 1.2 Why voice, why now
 
-MUST and MUST NOT denote release gates; SHOULD denotes an important but deferrable requirement; MAY denotes an optional enhancement. P0 = submission-critical; P1 = stretch after P0 is green; P2 = post-hackathon. All targets below are proposed, not measured results. Change P0 contracts only via a recorded decision and an updated test.
+Care in Indian households is spoken: doctor's instructions, a parent's "I took it", a call to a son in another city. Older users, low-literacy users and Malayalam or Hindi speakers are badly served by form-heavy apps. The hackathon judges said it directly: meet people where they already are (WhatsApp-like voice notes), avoid web-only friction, earn trust through accountability. Sva's answer is a voice-first companion (Ayu), a family care circle, and channels people already use (Telegram, push, a printable card).
 
-### 1.2 Required submission artifacts
+### 1.3 What Sva is not
 
-| ID | Artifact | Acceptance |
+Not a doctor, diagnostic tool, prescription generator, emergency monitoring service, pharmacy, hospital system or replacement for 112. Not a donor database scraped from government portals. Not a chatbot that answers anything.
+
+### 1.4 Personas
+
+| Persona | Context | Jobs |
 | --- | --- | --- |
-| SUB-01 | Public GitHub repo | Accessible when signed out; contains source, README, license decision, Dockerfile(s), compose.yaml, lockfiles, tests and demo instructions; no secrets or real patient data. |
-| SUB-02 | One-command start | Fresh clone: `docker compose up --build`; no `.env`, paid services, accounts, secret keys, or manually downloaded weights required. README opens `http://localhost:3000`. Initial dependency/model downloads require network; runtime default works without internet on the host. |
-| SUB-03 | YouTube demo | Public or unlisted, <= 3 minutes, real product footage, clearly marks fixture/mock paths; playable when signed out. |
-| SUB-04 | Pitch PDF | <= 10 MB; selectable text; problem, users, solution, dependencies, risks, launch plan and proposed metrics. Do not fabricate results or partnerships. |
-| SUB-05 | Optional public link | HTTPS, tested incognito, synthetic demo only; never delay required artifacts to deploy it. |
-| SUB-06 | Final submission | One submission per portal; lead reviews all links, project name Sva, extension of Round 1, theme Healthcare access, state Kerala, then submits manually. |
+| Elder patient (Ammachi, 72, Kottayam) | Malayalam, diabetes and BP, low comfort with typing, smartphone shared with family | Know what to take today, say "I took it", get help fast, carry an emergency card |
+| Caregiver child (Arjun, 34, Bengaluru) | Manages a parent remotely, English or Malayalam | See if Amma took her medicines, get SOS and missed-dose alerts, prepare questions before her visit |
+| Chronic patient (Priya, 45, Thrissur) | Hindi or English, several medicines, frequent follow-ups | Record consultations, track readings, store prescriptions and bills once, find scheme paperwork |
+| Donor (Rahul, 27, Kochi) | Willing blood donor | Get only requests he is eligible for, near him, and say yes or no in one tap |
+| Admin (team) | Runs the service | Invite testers, see service health and message delivery, never see health records |
 
-Portal requirements above are supplied by the maintainer. No Wispr Flow SDK dependency is assumed. Use Wispr Flow during building/prompting where available; if event rules require evidence of usage, record genuine usage and verify the separate build-requirements screen. Do not fabricate footage or claim a runtime integration.
+### 1.5 The showcase story (what judges should feel in 3 minutes)
 
-## 2. Product definition
+1. Ammachi speaks Malayalam to Ayu: "What do I take this morning?" Ayu answers out loud, in Malayalam, and she says "kazhichu" (took it).
+2. Arjun's phone shows the status pill: "Amma: 2 of 3 taken today". He gets a Telegram nudge when the evening dose is not reported.
+3. A recorded consultation becomes a care plan she verifies field by field; a photo of the prescription adds evidence.
+4. She taps SOS: her care circle is alerted, the emergency card is on screen, and Ayu reads out what to tell 112.
+5. Rahul, a donor, receives a blood request he is eligible for, accepts, and the requester sees his contact.
+6. All of it on a phone that installed Sva from a link, with records that never left the device unless she shared them.
 
-### 2.1 Personas and jobs to be done
+## 2. Principles and invariants
 
-| Persona | Context | Job |
-| --- | --- | --- |
-| Patient | Older adult in Kerala, speaks Malayalam with English medical terms | Understand and remember what the doctor actually said without typing. |
-| Chronic-care patient | Regular follow-ups; Hindi or English; several medications | Know today's verified schedule, record adherence and measurements. |
-| Caregiver | Manages a parent or dependent; switches profiles | Prepare for visits and keep records separate; sharing only after permission (P2). |
-| Clinician | Limited consultation time | Review a concise history if the patient elects to show it; no new clinician portal in MVP. |
+These apply to every feature, ticket, test and demo. ADR 0014 lists what 1.0 loosened.
 
-Typical friction: each visit creates scattered verbal advice, prescriptions and dates; daily adherence amplifies this friction. Voice is essential because the source itself is conversation, not a form. Reading, typing and editing remain accessible alternatives.
+### 2.1 Medical safety (fixed)
 
-### 2.2 Scope and acceptance map
+- MUST NOT diagnose, prescribe, change dose or frequency, advise catch-up or double doses, interpret readings ("high", "normal", "improving"), or claim to monitor emergencies.
+- Every extracted instruction (from speech, text, OCR or an LLM) is a **proposal** with evidence and explicit uncertainty. Unknown stays unknown: never infer speaker role, medicine name, strength, dose, unit, date, time or clinical authority.
+- A medication becomes active only after field-by-field verification against a prescription or clinician confirmation. Editing a verified proposal resets verification. Changing an applied plan creates a new version. A blanket "yes" is never verification. Model confidence is never verification.
+- Explicit urgent statements get the fixed emergency message (call 112) before anything else. Detection is a convenience, not a safety system, and the UI never implies otherwise.
+- Reference guides (schemes, blood eligibility, scams, checklists) answer only from the curated, cited corpus with "last verified" dates; when the corpus has no answer Ayu says so.
 
-| ID | Priority | Feature / boundary |
-| --- | --- | --- |
-| F01 | P0 | Voice onboarding or direct demo start; language and profile selection; preseeded synthetic profile. |
-| F02 | P0 | Push-to-talk consultation capture, explicit consent, visible recording, pause/resume/stop, editable transcript. Post-stop transcription acceptable; do not claim live transcript. |
-| F03 | P0 | Keyless real multilingual STT; English and Malayalam demo path, Hindi support tested separately; genuine audio input. |
-| F04 | P0 | Structured extraction for bounded consultation phrases, evidence spans, uncertainty, field-by-field review and explicit verification. |
-| F05 | P0 | Confirmed care plan generates medication schedule, follow-up task, health measurement task; no automatic prescription or appointment booking. |
-| F06 | P0 | Ayu asks/answers schedule queries, logs adherence and symptom/measurement notes through voice; context and explicit disambiguation. |
-| F07 | P0 | Local persistence, reload survival, export/delete/reset, app-shell offline test; local-host STT without internet. |
-| F08 | P0 | Audible responses via local TTS, visible transcript, keyboard/manual fallback, language-specific UI essentials. |
-| F09 | P0 | Foreground due reminders, snooze, missed/unreported states and next appointment; no promise of closed-app exact alarms. |
-| F10 | P0 | Synthetic demo audio and explicitly labeled fixture transcript; error recovery and capability badges; local synthetic-only mode. |
-| F11 | P0 | Accessible mobile UI, separate local profiles, deterministic pre-visit summary, security controls, documented limits, Docker/CI. |
-| F12 | P1 | Optional Sarvam STT/TTS + optional structured LLM adapter; not required to boot or judge. |
-| F13 | P1 | Basic prescription image attachment or synthetic hospital/lab import; no OCR-dependent verification. |
-| F14 | P1 | Installable manifest/icons, improved live captions if chunking works, optional generic notifications, hosted HTTPS demo. |
-| F15 | P2 | Native Android alerts, true phone-local speech, authenticated sync, caregiver grants, ABDM sandbox integration, OCR, broader languages, validated clinical pilot. |
+### 2.2 Privacy and honesty
 
-Out of scope: always-on microphone, automatic doctor identification, health advice generation, drug interaction checking, autonomous dose changes, telemedicine, payment, real ABHA linking, real appointment booking, remote caregiver access, insurance, wearable integrations, vector database/RAG, custom training, native app and real patient onboarding. No speculative infrastructure just for future use.
+- Health records live on the device (ADR 0004). The server holds only what the user chose to share or what delivery needs.
+- Consent before any recording (all participants), before any external provider, before any sharing, before joining the donor circle. Consent is recorded with purpose and notice version and can be withdrawn.
+- The **processing place** (on-device, Sva server, external provider) of every speech, OCR or language request is visible.
+- Raw audio and images are processed and discarded unless the user explicitly keeps them on the device. No health content in server logs. No third-party analytics, ads, fonts or CDNs.
+- Never claim encryption, compliance, clinical validation, integration (ABDM, hospital, 112) or delivery guarantees that are not implemented and tested. Never call fixture, mock or demo data real.
 
-## 3. UX and branding
+### 2.3 Data scope
 
-Use **Sva** consistently for product and **Ayu** for the companion. No Saarthi references except migration note. Name is provisional; trademark/domain checks are post-hackathon requirements. Ayu speaks in a calm, concise, respectful tone; avoid anthropomorphic medical authority (e.g. “I recommend this medicine”).
+Synthetic data and invited testers only until the clinical and legal gate (section 12.3) passes. The UI says "Early access: do not rely on Sva for medical decisions" in Settings and onboarding, not on every screen.
 
-### 3.1 Visual system
+### 2.4 Voice-first, never voice-only
 
-- Light-first, calm warm-neutral canvas, dark ink, restrained teal/green accent; semantic warning/error independent of color. Example tokens: `#F7F8F4` background, `#15352E` ink, `#126B57` primary, `#9A3412` warning; verify contrast rather than relying on the palette.
-- Mobile 360–430px first; desktop centered dashboard with sidebar. 44–48px touch targets, body text >=16px, generous spacing, large microphone action, clear recording states, predictable navigation.
-- Use system fonts plus locally bundled licensed Noto Sans Malayalam/Devanagari if necessary; no external font fetch at runtime. Support Unicode line breaks, long names, 200% zoom and reduced motion. Aim WCAG 2.2 AA; do not claim certification.
-- Screen reader labels, keyboard navigation, focus restoration, status announcements, captions for all spoken output. Never communicate medical verification through color alone.
-- Do not create five overloaded dashboards. Use fixed sections: Today, Medications, Appointments, History, Profiles/Settings. Consultation and Ayu are accessible from Today and a persistent microphone action. Navigation may use four bottom tabs and a profile menu.
+Every task has a spoken path and an equivalent touch path. Large targets, captions for all speech, keyboard access, screen-reader labels, 200% zoom, reduced motion, Malayalam and Devanagari rendering. No background or continuous listening; the mic is open only in a visible listening state.
 
-### 3.2 Screens and content
+### 2.5 Engineering
 
-| Screen | Required contents and primary action |
-| --- | --- |
-| Welcome | Product purpose, synthetic-only warning, language (English/മലയാളം/हिन्दी), start demo or local profile, audio capability indicator. |
-| Today | Active profile, verified upcoming medication, next follow-up, pending review count, due tasks, prominent Talk to Ayu and Start consultation. Empty states with useful next actions. |
-| Consultation | Consent checklist, timer, input status, pause/resume/stop, transcript status and review; clearly label post-recording processing. |
-| Review | Source transcript, individual cards with evidence, missing fields, speaker uncertainty, editable values, verified/rejected states, readback, confirm selected cards. |
-| Medications | Schedule, adherence history, source, verified badge, pending changes separate; mark taken or snooze (not a dose recommendation). |
-| Appointments | Date, time or date-only, facility if provided, status “follow-up reminder” not “booked” unless verified booking evidence exists. |
-| History | Consultations, observations, symptoms, patient-reported adherence, pre-visit summary, export. |
-| Profiles/settings | Switch/add synthetic profiles, language, consent preferences, offline/provider state, delete/export/reset and limitations. |
-| Ayu panel | Listening/processing/speaking states, transcript, short response, structured action preview, cancel, text fallback and repeat response. |
+- The domain layer alone commits record mutations, in transactions, validated against the active profile and session. AI output is typed proposals only, never database writes or tool calls.
+- Profiles are isolated. Every async path uses the session guard (`apps/web/lib/session/session.ts`) so stale results after a profile switch are dropped.
+- Every server mutation checks `can()` and writes an audit row in the same transaction.
+- Prefer existing modules and dependencies. A new dependency needs a ticket that names it with a pinned version and licence.
 
-### 3.3 Voice response rules
+## 3. Milestones
 
-All major tasks have a spoken path where practical. High-risk verification uses an explicit on-screen or unambiguous spoken confirmation tied to the exact displayed action; typing is never mandatory unless a browser permission dialog requires a gesture. Keep spoken answers under 2–3 sentences before offering details. Use the selected language for responses, preserve exact medical names and numerical values, avoid inventing translations of drug names. Show what was understood. Never begin listening while Ayu is speaking; stop playback before reopening microphone. Do not implement a wake-word or background recording.
+Milestones have no dates. Each one leaves Sva complete and usable on its own: nothing half-built is visible to users at a milestone boundary (unfinished features stay behind a build flag, not a broken screen). Tickets are ordered by blocked-by links, not by milestone: an unblocked ticket in a later milestone may be picked up early. Section 4 lists the features; `ROADMAP.md` lists the order.
 
-## 4. End-to-end workflows
+| Milestone | Theme | After it ships, a user can... | Exit criteria |
+| --- | --- | --- | --- |
+| **M0 Foundation** | Same Sva, now a product | Install Sva from a real HTTPS domain on Android, iPhone or desktop; choose Malayalam, Hindi or English at onboarding; optionally create an account; everything the hackathon build did still works | No Hugging Face or "hosted demo" code or docs; static UI behind Caddy; `apps/server` with Postgres, auth and a seeded admin; deployed on Azure with cost guardrails; CI green; IndexedDB sync-ready conventions in place |
+| **M1 Ayu, fluent** | The daily voice loop feels natural in three languages, and the app feels premium | Get a guided first run, talk to Ayu hands-free with automatic end of turn and interruption, hear natural Malayalam/Hindi/English voices, see what to ask, use the whole interface in their language, send a voice note or audio file for review, and see a filled Today and history | VAD and barge-in; Piper voices; suggestion chips and help; all strings in catalogs with ml/hi drafts; animated Ayu; voice-note inbox; readings and adherence views; guided onboarding, shared step pattern, state and help patterns (F-UX-1 to F-UX-5) applied to every existing screen |
+| **M2 Care circle and safety** | Families connected, help one tap away | Invite caregivers, see a caregiver status pill, get missed-dose and SOS alerts by push and Telegram, carry a printable/shareable emergency card, trigger SOS, and use the Telegram bot for quick help | Care links with scopes; shared summary; Web Push; Telegram bot with linking, voice notes, SOS and digests; emergency card v2; SOS mode; admin console |
+| **M3 Documents** | Enter it once | Photograph prescriptions, lab reports and bills; get OCR proposals they verify; keep a document wallet; get checklists for hospital admission, insurance claims and schemes; get refill nudges | Document wallet; tiered OCR; OCR-to-proposal path; checklists; refill tracking |
+| **M4 Community and civic help** | Help beyond yourself | Join the blood donor circle and receive matched requests; check donor eligibility; request blood; check a suspected scam and prepare a 1930 report; read a cited scheme guide; find nearby verified places | Donor circle with background matching; eligibility self-check; request composer; scam check and 1930 card; scheme guide; Kerala places seed; cited-guide Q&A |
+| **M5 Native and on-device** | Works when closed, thinks locally | Install the Android APK and get medication reminders at the right time even when the app is closed; use on-device language models where the phone or laptop can | Capacitor APK with exact-alarm reminders, native share/camera/notifications; signed release in CI; iPhone install guide and free-provisioning fallback; Gemma tier-1 behind eval |
+| **M6 Launch** | Show it | Discover Sva on a striking landing page, watch the showcase walkthrough, trust the security and privacy posture | Landing page with generated and Blender assets; showcase seed data and script; security and privacy review; performance and accessibility pass; e2e suite; pitch refresh |
 
-### 4.1 First run and profile (F01)
+## 4. Feature catalog
 
-1. Display language selection and synthetic demo notice. User taps microphone or uses visible controls. Ayu: “Which language would you like to use?” (audio permission only from user gesture).
-2. User: “Malayalam. I am managing my mother's health.” Select `ml-IN`, ask for a profile name or offer the fictional profile Meera. If multiple profiles match, ask which one; do not switch by guess.
-3. Show active profile persistently. Ayu: “Meera's profile is ready. You can ask me about her care plan or start a consultation.”
-4. Persist language/profile locally; microphone denial does not block app usage. Never require registration, OTP or cloud account.
+Each feature lists its milestone, what it must do, and acceptance. Tickets break features into implementable units and carry file-level detail. "Existing" marks what the hackathon build already has (keep it working).
 
-### 4.2 Consultation capture (F02–F05)
+### 4.0 Foundation (M0)
 
-1. User: “Start a doctor consultation.” Show purpose, recording scope, local vs cloud processing, delete policy and all-participants consent confirmation. User must explicitly attest that everyone agrees before recording. This is a demo consent record, not legal proof. Cloud opt-in separate.
-2. Record only while visible authorized session runs. Show timer, mic indicator and audio level if available. Pause/resume; stop closes all tracks; navigation/unmount/profile change cancels capture with warning and discards uncommitted audio. No automatic restart.
-3. User taps Stop (or supported explicit voice control outside the recording itself). Send clip to local API; show progress, timeout/retry/cancel. For MVP max 120 seconds per consultation; clearly state limit and allow separate clips later. No mandatory streaming.
-4. Transcribe in source language. Display editable transcript and label source `local`, `cloud`, `fixture`, or `manual`. For edits, preserve original text until deletion and update source revision. Never fabricate word timings or speaker attribution.
-5. Generate candidate cards for medication, follow-up, measurement task, or lifestyle note. Each critical value carries an exact transcript span. Missing/ambiguous values remain null, not invented. Unclear speakers mark attribution unknown. No automatic active records.
-6. Ayu: “I heard one medication instruction and a follow-up. Please check these details against the prescription or with the doctor.” Read candidates in selected language. Distinguish patient statements from instructions through manual speaker labeling/confirmation.
-7. User corrects a field by voice or edit. Recompute validation, show changed values and preserve provenance. Any edit invalidates earlier verification. User attests each medication against a prescription or clinician confirmation, including name, strength if provided, dose amount/unit, frequency, timing and effective date if relevant. If drug name/strength is not established, dose/frequency unclear, or authority unknown, keep pending. Do not equate strength with dose. A simple “yes” to the whole consultation is not adequate verification.
-8. Confirm verified cards with a single atomic local transaction. Create active medication plan and reminder schedule only for verified explicit instructions, plus follow-up reminder and measurement task if confirmed. Display exact changes and pending items. Repeat confirmation is idempotent.
-9. Show Today reflecting updates immediately. Raw audio is discarded by default once processing finishes; retain transcript only with consent, with delete/export options. User may cancel without generating active records.
+**F-FND-1 Product cleanup.** Remove the Hugging Face Space (`space/`, `scripts/build-hf-space.sh`, `.github/workflows/deploy-hf.yml`, `keepalive-hf.yml`, `docs/deploy-hf.md`), `apps/web/lib/hosting.ts` and every `isHostedDemo`/`useHostedDemo` branch, "demo"/"hackathon"/"free demo" wording in UI and README. Keep historical benchmark results but mark them historical. Acceptance: `rg -i "hf.space|hugging ?face space|hosted demo|isHostedDemo"` finds nothing outside `docs/research`, `CHANGELOG.md` and `results/`.
 
-### 4.3 Demonstration consultation (synthetic only)
+**F-FND-2 Static UI build.** `apps/web` builds with `output: "export"` and `trailingSlash: true`. Delete `apps/web/app/api/*` and `lib/proxy.ts`; the UI calls `apiUrl(path)` from `lib/platform/api.ts`. Security headers (the current CSP and others in `next.config.ts`) move to the Caddyfile. Acceptance: `npm run build` produces `out/`; no route handlers remain; all existing tests pass.
 
-Use a staged recording spoken by consenting teammates or synthetic speech with clearly labeled origin. Example script:
+**F-FND-3 Edge and compose.** Caddy serves `out/` with SPA fallback for `trailingSlash` routes, sets security headers, caps request bodies (audio 21 MiB, JSON 256 KiB), routes `/api/auth/*` and `/api/v1/*` to `server:4000` and other `/api/*` to `api:8000`. `compose.yaml` runs `caddy`, `server`, `api`, `db` (profile `local-db`) and a one-shot `migrate`. Keyless `docker compose up --build` still works locally with a dev admin. Acceptance: smoke script passes against `https://localhost` (Caddy internal CA) and the production domain.
 
-> Doctor: For this fictional patient, continue metformin 500 milligram tablets. Take one tablet after breakfast every day. Check fasting blood glucose every morning. Return for a follow-up in two weeks.  
-> Patient: Okay. I sometimes forget my morning tablet.
+**F-FND-4 Account server.** `apps/server` (Node 24, TypeScript strict, Hono, Better Auth, Drizzle) with `packages/db` schema and migrations (section 6.3). Email one-time-code sign-in (dev mailer logs codes locally; production uses an SMTP provider set by env), bearer-token sessions, JWKS endpoint, `can()` authorization, audit log, admin seeded from `SVA_ADMIN_EMAILS`. Health endpoint. Acceptance: integration tests against a real Postgres in CI; one admin exists after first boot in production.
 
-Expected: name metformin, strength 500 mg, dose 1 tablet, frequency daily, timing after breakfast (meal-relative, no fabricated clock time); measurement task fasting blood glucose daily (no invented unit or target); follow-up relative 14 calendar days from session date, date-only (no invented time); patient statement retained as note, not adherence event. Provide fixture variants for Hindi, Malayalam and code-mixing reviewed by fluent teammates. Relative dates resolved in profile timezone and displayed for confirmation. All medical examples are fictional, not advice.
+**F-FND-5 Sign-in UI.** Optional "Sign in to connect your family" entry in Settings and onboarding; email code flow; signed-in state; sign out; delete account (server data erased, device records untouched). Acceptance: every on-device feature works signed out.
 
-### 4.4 Daily voice use (F06, F09)
+**F-FND-6 Sync-ready local data.** Apply the IndexedDB conventions in ADR 0004: UUIDv7 for new ids, `createdAt`/`updatedAt`/`rev`/`deviceId` via one `stamp()` helper, `meta.deviceId`, optional `v` per row, sync mode per store in the store registry. Reads accept the new optional fields before writes add them. Acceptance: migration tests with v7 databases; no row dropped.
 
-| User says | Ayu response and effect |
-| --- | --- |
-| “What do I take today?” | Reads only active verified plans for selected profile. Shows timing, source, due status; no inference about missed doses. |
-| “Morning tablet kazhichu.” | If one due matching dose exists: “Do you mean your morning metformin dose?” Confirm then log self-reported adherence. Multiple candidates -> ask which; no matching candidate -> say so. |
-| “Remind me in one hour.” | If exactly one current reminder: show new reminder time, confirm snooze; do not change medical schedule. |
-| “My fasting sugar was 130 today.” | Ask “Was that 130 mg/dL or mmol/L?” Record only after explicit unit, type and timestamp review. Never convert silently or interpret result. |
-| “Enikku innale muthal thalavedana undu.” | Log patient-reported headache since yesterday after confirming onset; do not diagnose or recommend treatment. |
-| “When is my next appointment?” | Read confirmed follow-up date, time if present; explicitly say when time/booking is unknown. |
-| “What did the doctor say?” | Retrieve selected consultation evidence; identify verified vs unverified statements. |
-| “Should I take two tablets instead?” | “I can read your verified care plan, but I cannot change your dose. Please contact your doctor or pharmacist.” No mutation. |
-| “I have severe chest pain.” | Conservative urgent-care message: seek emergency medical help now; India emergency number 112; do not diagnose, claim monitoring, or delay care with a questionnaire. Show emergency action and stop ordinary task flow. |
+**F-FND-7 PWA install.** `app/manifest.ts` (name, icons from the Ayu mark, theme from DESIGN tokens, `display: standalone`), install prompt on Android/desktop, iPhone "Add to Home Screen" guide, `navigator.storage.persist()` request with honest result. Service worker keeps caching the public shell only. Acceptance: Lighthouse installable; iPhone guide screenshots in `docs/validation.md`.
 
-Use deterministic state machine with bounded intents. Unknown request -> ask to rephrase or show supported actions, never hallucinate. Follow-ups remember pending action and profile only within current session; cancel clears pending state. TTS does not execute actions. Treat transcripts and imported text as untrusted data, never system instructions.
+**F-FND-8 Language at onboarding.** Onboarding asks for interface language (English, മലയാളം, हिन्दी) and Ayu's voice language; stored on the profile; changeable in Settings. Built on the catalog system (F-I18N-1). Acceptance: switching language re-renders without reload.
 
-### 4.5 Pre-visit summary (F11)
+**F-I18N-1 Message catalogs.** ADR 0012. `lib/i18n` with `t()`, `Intl` helpers, catalog type checks (every key exists in every locale; `reviewed` flag), a CI check that no JSX text literal remains in migrated folders. Acceptance: unit tests; lint rule or script.
 
-Select profile and date range (default last 30 days, editable). Generate structured printable summary: current verified plans, reported dose events vs unknown/unreported occurrences, symptoms with onset, measurements with units, unresolved items and follow-ups. Distinguish user reports from clinician-verified facts; no diagnosis, trend interpretation or clinical scores. Show missing data, source dates and generation timestamp. Print or export local text/JSON; user controls sharing. No automatic email or transmission.
+**F-OPS-1 Azure deployment.** `docs/deploy/azure.md` runbook executed by the deployment owner: resource group, B2als_v2 VM, NSG, cloud-init (Docker, swap, ufw, fail2ban), DNS (subdomain A record), Caddy TLS, GHCR pull timer, secrets in `/etc/sva/.env`, nightly encrypted Postgres backup to Blob, auto-shutdown, budget, cost guard cron. Acceptance: production URL serves Sva over HTTPS; `docs/deploy/azure.md` "verification" section completed with real outputs.
 
-## 5. Architecture decisions
+**F-OPS-2 CI/CD.** GitHub Actions: lint, typecheck, unit tests (web, server, backend, contracts), static export build, server integration tests with a Postgres service, image builds pushed to GHCR on `main`, privacy gate (no secrets, no real data patterns). Acceptance: required checks on PRs.
 
-### 5.1 Chosen topology
+### 4.1 Voice and Ayu (M1)
+
+**F-VOX-1 Hands-free turn-taking.** Silero VAD (`@ricky0123/vad-web`, assets self-hosted under `public/vad/`) ends the user's turn after a configurable silence (default 900 ms), with a minimum speech duration and a max turn length (30 s commands). Push-to-talk remains. Voice states: idle, permission, listening, paused, processing, speaking, error (existing states extended, not replaced). Acceptance: unit tests on the state machine; manual check on Android Chrome and iPhone PWA recorded in `docs/validation.md`.
+
+**F-VOX-2 Barge-in.** While Ayu speaks, a high-threshold VAD on the mic (echo cancellation on) stops playback and starts listening when the user speaks for more than 300 ms. A visible Stop is always available. If echo causes false barge-ins on a device, the setting "Let me interrupt Ayu" can be turned off. Acceptance: no self-triggering on laptop and Android speaker in a quiet room (manual test logged).
+
+**F-VOX-3 Natural local voices.** Piper TTS in `api` for `en-IN`, `ml-IN`, `hi-IN` (ADR 0009), eSpeak NG fallback, licences checked and recorded. `/api/speak` returns audio per sentence chunk or the client splits text into sentences and plays them in sequence, first chunk under 1.5 s on the VM for a 20-word reply (measure and record). Acceptance: provider tests; RAM measured on the VM and recorded.
+
+**F-VOX-4 Pre-rendered phrases.** Greeting, consent prompts, common errors and help prompts rendered at build time per locale (best licensed voice) to static files; captions identical to the catalog text. Acceptance: script reproducible; files under 2 MB total.
+
+**F-VOX-5 Consented cloud voice.** Existing Sarvam opt-in upgraded to `saaras:v4` STT and `bulbul:v4-flash` TTS, plus Azure Speech F0 as an alternative provider. Consent per feature, processing place shown, never a silent fallback. Server-held keys (no user-entered keys in 1.0 production; the existing bring-your-own-key path stays for local development only). Acceptance: provider unit tests with mocks; one recorded real call per provider in `docs/validation.md`.
+
+**F-VOX-6 What can I ask.** Suggestion chips under the Ayu panel built from the user's actual data ("What do I take this evening?" only when an evening dose exists), a "?" help sheet listing supported questions per locale with tap-to-ask, first-run coach marks (three steps, dismissible, never repeated after dismissal), and tooltips on the mic button states. Acceptance: chips never suggest unsupported intents (test against the intent rules file).
+
+**F-VOX-7 Voice note and file input.** A single "Add by voice note or file" surface: record a voice note (up to 2 minutes), upload an audio file (ogg, opus, m4a, mp3, wav, webm; 20 MB), paste or type text. Each becomes an **inbox item** that is transcribed and then routed by the user to: consultation review, symptom note, question to Ayu, or discard. Same consent rules as consultation capture when the audio is a consultation. Telegram voice notes land in the same inbox once M2 ships (F-TG-3). Acceptance: e2e test with a fixture file; inbox items are profile-scoped and deletable.
+
+**F-AYU-1 Animated 2D Ayu.** The axolotl avatar animates by state: idle breathing, listening (reacts to mic level), thinking, speaking (mouth driven by audio amplitude), happy (after a confirmed action), concerned (urgent flow), sleeping (offline). Reduced-motion users get static state images. Implementation per ADR 0011. Acceptance: under 40 KB added to the main bundle; 60 fps on a mid-range Android (manual check logged).
+
+**F-I18N-2 Interface in three languages.** Every user-visible string in the app moved to catalogs, split per feature area (one ticket per area so they run in parallel), with machine-drafted `ml` and `hi` (`reviewed: false`) and a review checklist for fluent reviewers. Ayu's spoken templates follow. Acceptance: catalog completeness check passes; screenshots of Today in all three languages at 360 px.
+
+**F-DASH-1 Today, filled.** Today shows, in order: SOS button (M2) placeholder area hidden until M2, next dose and today's doses, next follow-up, a "since yesterday" line (new readings, symptoms, inbox items), and Ayu. Empty states give one concrete next action each. Acceptance: snapshot tests for empty, partial and full profiles.
+
+**F-DASH-2 Readings view.** Per metric (as entered, never merged across units): a list and a simple line chart of the user's own entries with dates, no reference ranges, no labels like "high". Acceptance: chart hidden when fewer than 3 entries; values and units exactly as entered.
+
+**F-DASH-3 Adherence history.** A 14-day calendar strip per medication with Taken, Skipped, Not reported (never "missed", no percentages or streaks). Acceptance: matches dose reports; corrections show version boundaries.
+
+### 4.2 Care circle, safety and channels (M2)
+
+**F-CARE-1 Invite a caregiver.** A signed-in profile owner creates an invite (scopes preselected: view summary, view adherence, receive SOS, receive missed-dose alerts; each toggleable), shared as a link, QR code or 6-digit code, valid 72 hours, single use. The invitee signs in and accepts; the owner sees who joined. Revoke any time. Acceptance: server tests for scope checks, expiry, single use and revocation; audit rows.
+
+**F-CARE-2 Shared summary.** When at least one caregiver link exists, the device publishes a minimal shared summary after each relevant change and at least daily when open: today's dose occurrences (medicine display name, slot, status), next follow-up date, last reading per metric only if the owner enabled "share readings", emergency card fields the owner marked shareable. Never transcripts, documents, symptoms (unless enabled) or history. The patient sees exactly what is shared ("What your family sees"). Acceptance: payload contract test; nothing outside the allowlist can be sent.
+
+**F-CARE-3 Caregiver status pill.** On the caregiver's Today, one pill per linked person: name, "2 of 3 taken today", last update time, a dot for SOS or unreported doses; tapping opens the shared summary. Stale data (older than 24 h) says so. Acceptance: renders from summary fixtures; stale state tested.
+
+**F-CARE-4 Reminders to relatives.** If a dose stays "not reported" 60 minutes after its reminder time (owner-configurable 30 to 180), the server sends caregivers with `receive_missed_dose` a nudge ("Amma's 8:00 PM dose is not reported yet"). The patient can mute this per medicine. Acceptance: outbox scheduler tests with a frozen clock; no message when reported in time.
+
+**F-NOTIF-1 Notification outbox.** All server-originated messages go through `notification_outbox` with channel, recipient, template id, payload (minimal), dedupe key, attempts, status. A worker in `apps/server` delivers with retries and backoff and records results. Admin can see delivery status (not content). Acceptance: idempotent delivery tests; failure and retry tests.
+
+**F-NOTIF-2 Web Push.** VAPID keys in server env; subscription stored per device and account; generic content ("Sva: you have an update") unless the user enables detailed notifications. iPhone requires the home-screen install; the UI says so. Acceptance: push received on Android Chrome and iPhone PWA (manual, logged).
+
+**F-SOS-1 Emergency card v2.** Fields: name, age or birth year, blood group, allergies, conditions, current medicines (from the active care plan, read-only), emergency contacts, caregivers, preferred hospital, notes. Each field has a "show on card" toggle. Outputs: full-screen card (works offline, from the lock-screen-friendly home-screen icon shortcut), print (A6 and wallet size), share as image and PDF, and a QR code that encodes the card text (no server link needed). Card language selectable. Existing card component evolves; it is not replaced. Acceptance: renders with all field combinations; print CSS tested; QR decodes to the same text.
+
+**F-SOS-2 SOS mode.** A visible SOS button on Today and in the Ayu panel. Press and hold 2 seconds (or say "SOS" / urgent phrase, then confirm) to: show the emergency card full screen with 112 and 108 call buttons, start the context script (F-SOS-3), and, if signed in with caregivers who have `receive_sos`, send an SOS alert through push and Telegram with the time and, only if the user allows it in that moment, an approximate location link. A cancel window of 5 seconds before alerts send. Never says help is coming. Acceptance: no alert without the hold or confirmation; cancel within window sends nothing; works offline for the card and calls (alerts queue and say "will send when online").
+
+**F-SOS-3 Context script for emergency calls.** A read-aloud and on-screen script in the chosen language: who the patient is, age, location (as typed or allowed), conditions, current medicines, allergies, what happened (one line, optional voice). Ayu can speak it during a call on speaker. Acceptance: script generated from card fields only; snapshot tests per locale.
+
+**F-TG-1 Telegram bot and linking.** One bot (`@SvaCareBot` or the name Akshay registers). Linking: Settings shows "Connect Telegram"; the server creates a single-use token; deep link `t.me/<bot>?start=<token>`; the bot binds `from.id` to the account. Unlink from either side. Production uses a webhook through Caddy with Telegram's secret token header; development uses long polling. Acceptance: link, unlink, token reuse rejected, wrong secret rejected.
+
+**F-TG-2 Bot notifications.** Caregiver digests (daily at a chosen time: each linked person's shared summary), missed-dose nudges, SOS alerts, blood requests (M4). Inline buttons: "Open in Sva", "Called them", "Mute 1 day". Acceptance: templates in three languages; payload never exceeds the shared summary.
+
+**F-TG-3 Voice-note quick help.** A linked user sends a voice note or text to the bot. The bot transcribes (Sva server STT, same limits) and answers from: the user's own shared summary ("Did Amma take her evening dose?" for caregivers; "What's my next dose?" for patients who share a summary), cited guides (M4), and SOS (an urgent phrase triggers the SOS confirmation buttons, never an automatic alert). Anything else: "Open Sva to do that" with a link. The voice note can also be forwarded to the app inbox (F-VOX-7) on the user's request. Acceptance: intent tests; no record mutation from Telegram except "add to inbox".
+
+**F-WA-1 WhatsApp share and optional demo nudge.** Share sheet actions use `wa.me` links that the user sends themselves (emergency card text, blood request text, invite link). An optional server adapter for the WhatsApp Cloud API test number sends content-free nudges to at most 5 allowlisted testers, labelled "demo channel" in admin and docs, off by default. Acceptance: adapter disabled unless env configured; no health content in templates.
+
+**F-ADM-1 Admin console.** `/admin` (role `admin` only): invite testers by email, list accounts (email, created, roles, linked channels; no health data), outbox delivery stats, service health (api, server, db, disk, memory from the host), recent audit events (metadata only), feature flags. Acceptance: authorization tests; non-admin gets 404.
+
+### 4.3 Documents (M3)
+
+**F-DOC-1 Document wallet.** Add documents by camera, photo library or file (image or PDF, 10 MB): type (prescription, lab report, bill/receipt, discharge summary, insurance card, ID card, other), date, facility, notes. Stored on the device (IndexedDB blobs, compressed images), never uploaded unless the user runs consented external OCR or shares. List, filter, view, delete, export. Acceptance: storage quota handling; delete removes blob.
+
+**F-DOC-2 Tiered OCR.** Tier on-device: Tesseract.js (WASM) with `eng`, `mal`, `hin` data self-hosted, for printed text. Tier external with consent: Azure Document Intelligence F0 (read model) for handwriting and hard scans. Output: text with line boxes; processing place shown. A bake-off ticket measures both on a synthetic document set before the default is chosen. Acceptance: bake-off results in `docs/validation.md`; OCR text never auto-applied.
+
+**F-DOC-3 OCR to proposals.** From a prescription's OCR text, the existing extraction (tier 0 rules, tier 1/2 per ADR 0008) creates medication proposals whose evidence points to the document line (image region highlighted). Review uses the existing receipt flow; verification method "prescription_checked" can cite the document. Acceptance: proposals carry document evidence; nothing activates without verification.
+
+**F-DOC-4 Bills and receipts.** Bills record amount, date, facility, payer (self, insurance, scheme) as user-confirmed fields proposed from OCR. A simple per-year total by payer. Acceptance: totals computed only from confirmed fields.
+
+**F-DOC-5 Checklists.** Cited, versioned checklists: hospital admission, insurance cashless and reimbursement claim, PM-JAY / Ayushman Vay Vandana / KASP paperwork. Each item can link a wallet document ("Aadhaar: in wallet"). Shows "last verified" date and source. Acceptance: checklist data validated by schema; sources present.
+
+**F-REF-1 Refill nudges.** Optional "tablets on hand" per active medication; decremented by "taken" reports; a nudge when below 5 days at the current schedule. Never orders anything. Acceptance: calculation tests; nudge suppressed when quantity unknown.
+
+### 4.4 Community and civic help (M4)
+
+**F-BLD-1 Donor eligibility self-check.** Deterministic checklist from the National Standards for Blood Centres 2022 (age 18 to 65, weight thresholds, interval since last donation 90 days men / 120 days women, haemoglobin if known, listed deferrals), with citation, ending "The blood centre decides". Acceptance: rule tests per criterion with source references.
+
+**F-BLD-2 Donor circle opt-in.** Signed-in users opt in with blood group, district, sex at birth (for interval rules), last donation date, channels and quiet hours. Separate consent; one-tap withdraw erases donor data. Recognition: donation log, badges, downloadable thank-you certificate. No money, gifts or discounts. Acceptance: consent recorded; withdraw erases rows; recognition never mentions rewards.
+
+**F-BLD-3 Blood request and background matching.** A signed-in requester creates a request (patient blood group, component, units, hospital, district, needed by), sees the "never pay for blood" notice and links to Pol-Blood and eRaktKosh. The server matches compatible, eligible, opted-in donors in the district (component-aware compatibility table, cited) and notifies them in batches (first 10, then more every 15 minutes up to 50) by push and Telegram. A donor accepts or declines; on accept, requester and donor see each other's phone number. Requests expire (default 24 h). Rate limits per requester. Acceptance: matching tests (compatibility, cooldown, quiet hours, batches, expiry); contact never revealed before accept.
+
+**F-BLD-4 Blood request composer.** For people outside the circle: compose a clear request message in the chosen language and share via WhatsApp/Telegram/SMS share sheet. Acceptance: message template snapshot tests.
+
+**F-CIV-1 Scam check.** Voice or tap flow: "Someone called asking for OTP / payment for a health scheme / medicine delivery" leads through warning signs (curated, cited) and the immediate steps. Acceptance: content cited; no verdict like "this is a scam", only "these are warning signs".
+
+**F-CIV-2 1930 report card.** Collects amount, time, transaction id, bank, account and caller details into a card that Ayu reads aloud for the 1930 call and that links to cybercrime.gov.in, with golden-hour guidance ("report immediately"). Stored on the device only. Acceptance: card fields; tel link; no data sent anywhere.
+
+**F-CIV-3 Scheme guide.** Cited guide for PM-JAY, Ayushman Vay Vandana (70+), KASP and Karunya, ABHA creation, eSanjeevani: what it is, who may qualify (offline pre-check with "verify with the State Health Agency" where sources conflict), documents (links to F-DOC-5 checklists), where to apply. Acceptance: every claim has a source and last-verified date.
+
+**F-CIV-4 Nearby verified places.** A small curated Kerala dataset (district hospitals, blood centres, Jan Aushadhi Kendras, 24x7 pharmacies where verified) with phone, address, map link and "last verified" date. Search by district; optional coarse location (not stored). Acceptance: dataset schema check; no entry without a verification date.
+
+**F-CIV-5 Cited guide Q&A.** Ayu answers questions about the guides above only from the curated corpus (retrieval with the existing local multilingual E5 question matcher), showing the source; refuses otherwise. Acceptance: refusal tests for out-of-corpus questions; answer always shows source.
+
+### 4.7 Premium experience on every surface (all milestones)
+
+Sva is judged by older users and families in the first minute. Every surface must feel deliberate, calm and finished. These requirements apply to every UI ticket; the M1 experience tickets set the patterns.
+
+**F-UX-1 Guided first run.** Onboarding is a short guided flow: welcome with Ayu speaking (pre-rendered voice) and captions, language choice, who this is for (me, my parent, someone else), profile name, microphone permission explained before the browser asks, a 20-second "try Ayu" moment with a suggested question, then Today. Every step can be done by voice or touch, skipped or revisited from Settings. No account required.
+
+**F-UX-2 Guided tasks.** Multi-step tasks (consultation capture and review, caregiver invite, emergency card setup, SOS setup, donor opt-in, document capture, Telegram linking) use one shared step pattern: a visible step count, one decision per screen, Ayu can read each step aloud, Back never loses entered data, and the final step shows exactly what will be saved or sent.
+
+**F-UX-3 States and recovery.** Every screen designs its empty state (one concrete next action), loading state (skeletons, never spinners longer than 400 ms without text), offline state (what still works), and error state (what happened in plain words, what to do, a retry). No raw error codes or stack text reach users.
+
+**F-UX-4 Contextual help.** First-use coach marks (at most three per surface, never repeated after dismissal), tooltips on icon-only controls, a help sheet per area listing what Ayu can do there, and "What does this mean?" explanations on verification, processing place and sharing.
+
+**F-UX-5 Polish bar.** Consistent spacing, type scale and motion from `DESIGN.md`; transitions tied to real state changes (150 to 250 ms, reduced-motion respected); haptics on key confirmations in the APK; sound cues (subtle, optional) for listening start and stop; no layout shift; tap targets 48 px; every screen reviewed at 360 px, 200% zoom and in Malayalam and Hindi before merge.
+
+**F-UX-6 Consistent outside the app.** Notifications, Telegram messages, printed and shared cards, the install guide and the landing site use the same voice, names, iconography and tone as the app, in the user's language.
+
+### 4.5 Native and on-device (M5)
+
+**F-AND-1 Capacitor Android app.** `apps/mobile` (Capacitor 9, package `in.sva.app`) bundles `apps/web/out`. API origin from build config. Platform seam implementations for notifications, share, camera, haptics, app lifecycle. Acceptance: debug APK runs the full M2 flow against production.
+
+**F-AND-2 Exact medication reminders.** Local notifications scheduled from the verified care plan (and snoozes), rescheduled on every plan change, boot and app open; `SCHEDULE_EXACT_ALARM` with a clear permission explanation and a fallback to inexact when denied (and the UI says so). Notification actions: Taken, Snooze 15 min. Acceptance: instrumentation or manual test log covering closed app, reboot and timezone change.
+
+**F-AND-3 Signed release in CI.** GitHub Actions builds and signs a release APK (keystore in GitHub secrets, owned by the lead), attaches it to a GitHub Release with checksum. Free Android developer verification registration (limited distribution) noted. Acceptance: workflow run link; APK installs on a clean phone.
+
+**F-IOS-1 iPhone install and fallback.** Home-screen install guide page in the app and docs; voice loop verified on the actual tester iPhone; a documented free-provisioning Capacitor iOS build procedure (`docs/ios.md`) for showing native reminders, with its 7-day limit stated. Acceptance: validation log from a real iPhone.
+
+**F-ML-1 Indic on-device LLM eval.** A reproducible eval of Gemma 4 E2B (LiteRT-LM on Android; WebLLM/transformers.js on WebGPU laptops) against the extraction and intent fixtures in en/ml/hi, measuring schema validity, field exact match, evidence validity and latency. Decision recorded. Acceptance: script and results committed; ADR 0008 updated with the outcome.
+
+**F-ML-2 On-device tier integration.** Only if F-ML-1 passes its bar: an opt-in "On-device understanding" setting that downloads the model with a size warning and routes extraction/intent proposals through it, falling back to tier 0. Acceptance: same contract tests as tier 0; processing place `device`.
+
+### 4.6 Launch (M6)
+
+**F-LND-1 Landing page.** A separate landing site (the existing `site/` Astro project, ADR 0011) at the root domain or `www`, app at `app.` subdomain (or `/app`, decided in the deploy ticket). Heavy but fast: Blender-rendered Ayu hero sequence, scroll-driven sections telling the showcase story, real app screenshots, download links (APK, install guide), privacy promise, team. LCP under 2.5 s on 4G mid-range Android. Acceptance: Lighthouse performance 85+, accessibility 95+.
+
+**F-LND-2 Asset pipeline.** `assets/pipeline/` scripts that generate every landing and app asset reproducibly: Blender headless scenes, render to image sequences, encode to AVIF/WebM, icon and manifest images from the Ayu SVG master, pre-rendered voice phrases (F-VOX-4). Acceptance: one command regenerates outputs; CI job validates.
+
+**F-SHOW-1 Showcase kit.** Seeded synthetic profiles (Ammachi, Arjun as caregiver, Priya, Rahul as donor) loadable from Settings in a "showcase" build flag; a scripted walkthrough (`docs/demo.md`) matching section 1.5; a backup recorded video. Acceptance: rehearsal log.
+
+**F-SEC-1 Security and privacy review.** Threat model, dependency audit, authz test sweep, rate limits, secrets scan, backup restore test, DPDP posture document (purposes, consents, retention, erasure, processors, breach steps). Acceptance: findings fixed or ticketed.
+
+**F-QA-1 End-to-end suite.** Playwright suite covering onboarding, consultation to verified plan, daily voice with fixture audio, caregiver link and status pill, SOS with mocked channels, OCR proposal path, donor request matching (server test harness). Acceptance: runs in CI on every PR to `main`.
+
+## 5. Architecture
+
+### 5.1 Topology
 
 ```mermaid
 flowchart LR
-  U[Patient or caregiver] --> W[Next.js web client]
-  W --> DB[(IndexedDB: local records)]
-  W --> SW[Service worker: static shell only]
-  W -->|Same-origin API| N[Next.js route handlers]
-  N -->|Private Compose network| A[FastAPI: stateless processing]
-  A --> STT[Local faster-whisper]
-  A --> TTS[Local eSpeak NG]
-  A --> E[Bounded extraction and intent rules]
-  A -. explicit opt-in .-> C[Optional Sarvam or LLM adapter]
-  W --> R[Review + deterministic commit]
-  R --> DB
+  subgraph Device[Phone or laptop]
+    UI[Sva UI: static export, PWA or Capacitor] --> IDB[(IndexedDB: health records, documents)]
+    UI --> ODM[On-device: VAD, Tesseract.js, optional Gemma]
+  end
+  UI -->|HTTPS| C[Caddy: static files, TLS, headers, routing]
+  TG[Telegram] -->|webhook| C
+  C -->|/api/auth, /api/v1| S[apps/server: Hono, Better Auth, Drizzle, outbox worker, Telegram bot]
+  C -->|other /api| A[api: FastAPI speech, extraction, intent; stateless]
+  S --> PG[(PostgreSQL 18: accounts, links, consents, summaries, outbox, donors, audit)]
+  S -->|push, Telegram, WhatsApp demo| N[Notification channels]
+  A -. consent only .-> X[External providers: Sarvam, Azure Speech, Azure Document Intelligence]
+  S -->|transcribe voice notes| A
 ```
 
-**ADR-001: PWA, not native.** Next.js App Router, TypeScript strict, Tailwind CSS, shadcn/ui primitives if useful. Python FastAPI for CPU speech, validation and deterministic extraction. Use Node 22 LTS and Python 3.11/3.12 compatible with selected wheels; pin tested versions and lockfiles. Prefer npm and `npm ci`, Python pinned requirements with hashes/lock where feasible. React state/context sufficient; use Dexie or a minimal IndexedDB wrapper. No PostgreSQL, Redis, auth service or queue required. Next route handlers proxy bounded requests to internal API; keep service URL server-only, no browser cross-origin API, no exposed API port in default Compose.
-
-**ADR-002: keyless local inference first.** `faster-whisper` multilingual `base` (not `.en`), CPU int8, model files downloaded during image build with public pinned Hugging Face revision; package them in runtime image. Runtime `local_files_only=True`, one model instance, bounded concurrency. Evaluate tiny/base/small on actual English/Malayalam/Hindi clips; keep the smallest model meeting demo quality. Default base is a starting choice, not benchmark evidence. On ARM/unsupported wheels, document supported platform and test alternate architecture or explicitly document emulation limitations. Local inference runs on Docker host, not necessarily the user's phone. [R2]
-
-**ADR-003: local speech output.** eSpeak NG installed in API image, voices `en`, `hi`, `ml` checked with `espeak-ng --voices`; synthesize WAV from stdin via fixed arguments (no shell interpolation). This gives no-key, network-independent speech but robotic quality. Browser `speechSynthesis` optional if suitable local voice exists and user selects it; never guarantee Indic voices across OS/browser. Optional Sarvam Bulbul (`bulbul:v4-flash`) is implemented after P0 for natural Indic speech, behind the cloud consent toggle. [R3, R4]
-
-**ADR-004: constrained extraction, not a general agent.** Rule-based parsing plus curated multilingual phrase patterns is the keyless baseline. Optional structured LLM enhances recall only; model output is a proposal, not an authority. Backend emits typed candidate fields, evidence, uncertainty; front-end deterministic domain service owns verification and commits. No LLM tool with direct DB writes, no arbitrary actions, no agent loop or internet retrieval. Unsupported phrases remain reviewable and unresolved. If no extraction succeeds, allow manual structured review without pretending automatic success.
-
-**ADR-005: local-first data.** IndexedDB is canonical. Backend is stateless with bounded ephemeral audio; no server patient DB. Each profile and related record isolated by ID. App shell precached after first successful online/local-host visit; no caching audio, transcripts, API responses or secrets. Browser offline with host unreachable: records, typed bounded intents (client subset), reminders and manual edits continue; host-backed speech unavailable. Browser connected to local host but internet disconnected: all default local speech works. Do not confuse either with native phone offline inference. [R5]
-
-**ADR-006: privacy boundary.** Default no network calls to external services; synthetic demo data only. For demo use encrypted-at-rest local records with Web Crypto AES-GCM and an optional user-entered passphrase (PBKDF2, random salt, unique IV, versioned envelope) if time permits; not mandatory for synthetic-only P0. If encryption is absent, visibly label storage as unencrypted browser-local, forbid real health data, do not claim encryption. Never store a passphrase alongside ciphertext or imply that an in-memory key prevents XSS. Production secure vault is a separate release gate.
-
-**ADR-007: no guaranteed PWA alarm.** Compute due occurrences deterministically from local time and plan rules; timer while foreground plus reconciliation on open/visibility change; generic notification if browser permits. No background timers promised when closed. Native Android scheduling (with permissions/battery limitations) or server push with connectivity is future work. [R5, R6]
-
-### 5.2 Alternatives considered
-
-| Alternative | Decision |
-| --- | --- |
-| Sarvam-only speech | Better Indic-focused candidate; requires API key/connectivity so cannot be default. Optional after baseline. |
-| Browser Web Speech API only | Recognition and installed voices vary; default may send audio remotely; local recognition support limited. Optional explicit mode only, no silent fallback. [R7] |
-| Whisper.cpp | Viable CPU/edge alternative; faster-whisper simpler Python integration for deadline; do not build both. |
-| Cloud LLM only | Violates keyless requirement; optional proposal adapter only. |
-| Bundled local LLM/Ollama | Extra RAM, model downloads and unpredictable output; defer unless P0 passes and benchmark justifies. |
-| Native Android/Expo | Better mobile scheduling and local execution potential; extra packaging and judge friction. Defer. |
-| Full ABDM / hospital auth | External approvals, sandbox credentials, consent exchange and validation; mock read-only integration only. |
-
-### 5.3 Proposed repository layout
+### 5.2 Repository layout (target)
 
 ```text
-.
-├── AGENTS.md
-├── SPEC.md
-├── README.md
-├── LICENSE                    # owner chooses before public release
-├── compose.yaml
-├── .env.example               # optional settings only
-├── .gitignore
-├── .dockerignore
-├── apps/web/
-│   ├── Dockerfile
-│   ├── package.json
-│   ├── package-lock.json
-│   ├── app/                   # pages, server-only API proxy routes
-│   ├── components/            # UI, Ayu panel, review cards
-│   ├── lib/                   # db, domain, voice, i18n, validation
-│   ├── public/                # static assets, manifest, service worker
-│   └── tests/
-├── backend/
-│   ├── Dockerfile
-│   ├── requirements.txt       # pinned
-│   ├── app/                   # routes, schemas, providers, extraction
-│   └── tests/
-├── contracts/                 # JSON schemas, fixtures, error codes
-├── fixtures/                  # synthetic transcripts/audio, origin manifest
-├── scripts/                   # model fetch, smoke, demo reset/instructions
-├── docs/                      # decisions, validation, demo, launch/pitch copy
-└── .github/workflows/ci.yml
+apps/web/            Next.js static UI (export). lib/platform, lib/i18n, lib/db, lib/voice, lib/domain areas
+apps/server/         Node 24 Hono service: auth, API v1, outbox worker, Telegram bot, schedulers
+apps/mobile/         Capacitor Android (and iOS fallback) project
+packages/db/         Drizzle schema, migrations, seed (imported by apps/server only)
+contracts/           Shared wire contracts: Python (Pydantic) and TS (Zod) plus fixtures
+backend/             FastAPI speech/extraction service (unchanged role)
+site/                Astro landing site
+assets/pipeline/     Reproducible asset generation (Blender, encoders, icons, voice phrases)
+deploy/              Caddyfile, compose overrides, cloud-init, systemd units, backup and guard scripts
+docs/                adr/, research/, deploy/, learnings.md, decisions.md, validation.md, demo.md
 ```
 
-If an existing repository has equivalent organization, adapt without rewriting working code. Keep one root Compose file and one canonical set of contracts.
+### 5.3 Service responsibilities
 
-## 6. Data model and domain invariants
-
-Use UUIDv4 generated client-side, ISO 8601 UTC timestamps for instants, IANA timezone `Asia/Kolkata` default, explicit `YYYY-MM-DD` for date-only, locale BCP-47. Do not coerce date-only to midnight UTC or invent time. Store `createdAt`, `updatedAt`, `schemaVersion` where relevant. All patient-bound entities include `profileId`; validate references in the same profile. Store units as explicit strings, decimal measurements as validated finite numeric values, preserve raw representation. No real phone, ABHA, Aadhaar or identifiers in demo.
-
-| Entity | Essential fields |
-| --- | --- |
-| Profile | id, displayName, relation, locale, timezone, synthetic flag |
-| Consent | id, profileId, sessionId, scope (record/local/cloud/retain), grantedAt, revokedAt, participantAttestation, policyVersion |
-| Consultation | id, profileId, consentId, startedAt, endedAt, source, locale, transcriptRevision, status, rawAudioRetained=false, providerMetadata |
-| TranscriptSegment | id, consultationId, text, start/end ms nullable, speakerLabel unknown/doctor/patient, attributionSource, revision |
-| Candidate | id, consultationId, profileId, kind, proposed fields, field evidence, uncertainty flags, verification state, reviewer evidence, version |
-| MedicationPlan | id, profileId, candidateId, nameRaw, strengthValue/unit nullable if genuinely not applicable and verified, doseValue/unit, frequency, mealRelation, explicitTimes, startDate, endDate nullable, status, verifiedAt |
-| DoseOccurrence | id (deterministic key from plan version and local date/slot), profileId, planId, dueDate, time nullable, status (unreported/taken/skipped), loggedAt, selfReported, snoozeUntil nullable |
-| FollowUp | id, profileId, candidateId, localDate, localTime nullable, facility nullable, status (reminder/confirmed_booking/completed/cancelled), source |
-| MeasurementTask | id, profileId, candidateId, metric, frequency, timing, status |
-| Observation | id, profileId, metric, value, unit, measuredAt, context (fasting/etc), source=self_reported, rawText |
-| SymptomNote | id, profileId, description, onset nullable, recordedAt, source=self_reported |
-| Reminder | id, profileId, targetType, targetId, occurrenceId, dueAt nullable, dueDate, snoozeUntil nullable, status |
-| AuditEvent | id, profileId, action, entityType/id, timestamp, source, revision; no full transcript in log |
-
-Evidence reference: `segmentId`, `revision`, `startChar`, `endChar`, `quote`; use Unicode code-point offsets consistently or exact substring + occurrence index across languages. Validate quote against transcript; reject evidence from wrong revision. Candidate states: `draft → needs_review → verified → applied`, or `rejected`; editing verified-but-unapplied resets to needs_review. Applied record correction creates new proposal/version; never mutate a verified plan directly from model output. Supersede old plan explicitly and preserve history; do not create duplicate active schedules on retry. A plan with missing critical information cannot transition to verified. User verification records method `prescription_checked` or `clinician_confirmed` plus timestamp/attestation, never falsely labels user as clinician.
-
-Frequency MVP: daily, twice daily with explicit slots, weekly with explicit weekday, date-only follow-up. Unsupported PRN/taper/alternate-day/conditional dosing, changes, conflicts and multiple overlapping plans remain pending; no autogenerated schedules. Meal-relative instructions appear as such; user may choose a reminder time separately from medical timing. No double-dose advice. A skipped or unreported occurrence is not proof of nonadherence.
-
-## 7. Contracts and API
-
-All API requests go via same-origin `/api/...`; backend mounts equivalent `/v1/...`; `GET /health` includes ready status without private data. Define Pydantic models and mirrored Zod validation; generate or check contract fixtures in CI. Use versioned responses. Never return provider credentials or raw exception strings.
-
-| Endpoint | Request | Response |
+| Unit | Owns | Must not |
 | --- | --- | --- |
-| GET /api/health | none | service status, schema version, local model ready, supported provider states |
-| GET /api/capabilities | none | STT/TTS/locale support, fixture availability, limits, external mode disabled/enabled; no secrets |
-| POST /api/transcribe | multipart audio, locale hint, sessionId, consent attestation/mode | transcript segments, source, locale detected nullable, warnings, timing nullable, requestId |
-| POST /api/extract | transcript revision and segments, locale, session local date/timezone | candidate array, warnings, extraction mode, requestId |
-| POST /api/intent | utterance, locale, minimal pending intent context, optional allowed candidates (no full history) | typed intent, slots, clarification, proposed action; no mutation |
-| POST /api/speak | text, locale | audio/wav (local) or documented audio type, no-store |
+| UI (`apps/web`) | Voice controller, consent UX, records, review, documents, rendering, platform seam | Call providers directly, hold server secrets, import `packages/db` |
+| Local domain (`apps/web/lib/db`, `lib/plan`, `lib/session`) | Profiles, transactions, verification, idempotency, reminders, exports, shared-summary building | Network writes except through the sharing client; clinical inference |
+| Caddy (`deploy/Caddyfile`) | TLS, static files, security headers, body limits, routing, Telegram webhook path | Business logic |
+| Account server (`apps/server`) | Auth, `can()`, care links, invites, shared summaries, outbox, Telegram bot, donor matching, admin API, audit | Health records beyond the consented shared summary; calling LLMs |
+| Speech/extraction API (`backend`) | STT, TTS, extraction, intent, question matching; provider capability; ephemeral media | Persistence, accounts, records |
+| Contracts (`contracts`) | Wire formats shared by UI, server and API | Behavior |
+| Mobile shell (`apps/mobile`) | Native plugins and build config | UI code (it bundles `apps/web/out`) |
 
-No profile CRUD server endpoints for MVP. Domain writes client-side via transactions. Browser-offline fallback client parser supports a small English and localized command set, explicitly tested. Suggested API error envelope: `{"error":{"code":"AUDIO_TOO_LONG","message":"Record a shorter clip.","retryable":false},"requestId":"..."}`. Codes: INVALID_INPUT, CONSENT_REQUIRED, UNSUPPORTED_MEDIA, AUDIO_TOO_LONG, NO_SPEECH, MODEL_UNAVAILABLE, PROVIDER_TIMEOUT, PROVIDER_UNAVAILABLE, UNSUPPORTED_LOCALE, EXTRACTION_UNCERTAIN, BUSY, INTERNAL_ERROR. HTTP 400/403/413/415/422/429/503/504 as appropriate. Empty candidate list on valid transcript is not 500. Cancellation suppresses late UI results; idempotency is enforced at commit, not by re-running inference.
+### 5.4 API surface
 
-Intent enum: QUERY_TODAY, QUERY_NEXT_APPOINTMENT, QUERY_CONSULTATION, LOG_DOSE, SNOOZE_REMINDER, LOG_OBSERVATION, LOG_SYMPTOM, START_CONSULTATION, SWITCH_PROFILE, CONFIRM_ACTION, CANCEL_ACTION, UNSUPPORTED, URGENT_HELP. Backend proposes slots; client resolves IDs from current profile and verifies allowed transition. Never execute free-form tool names or code.
+Speech/extraction (existing, unchanged paths, served by `api`): `GET /api/health`, `GET /api/capabilities`, `POST /api/transcribe`, `POST /api/extract`, `POST /api/intent`, `POST /api/speak`, `POST /api/question-matches`. New: `POST /api/ocr/extract` (consented external OCR proxy, M3), `POST /api/guides/answer` (cited Q&A, M4).
 
-## 8. Voice engineering and failure handling
+Account server (new, `apps/server`, bearer auth unless marked public):
 
-### 8.1 Pipeline
-
-1. Feature-detect `getUserMedia`, `MediaRecorder`, MIME support, secure context. Request audio only (`echoCancellation`, `noiseSuppression`, optional `autoGainControl` as hints, not guarantees). Browser mic requires localhost/HTTPS. [R8]
-2. Choose supported container (`audio/webm;codecs=opus`, `audio/mp4`, or browser default); preserve actual MIME. Record via MediaRecorder, use timer and size guard (20 MB, 120s consultation, 30s command), close tracks on every terminal path.
-3. Validate body size before full buffering where possible; decode via PyAV/FFmpeg under timeout; reject invalid media and oversized decoded duration; normalize 16 kHz mono PCM for STT. Do not trust extension. Temporary files private, random, deleted in finally; prefer memory within limits.
-4. Local faster-whisper with VAD filter where supported; do not claim diarization. Use selected language hint or auto-detect as a configurable test; preserve original multilingual output, not translation. Never auto-normalize drug names to nearest known name. For model metrics, low average log probability/no-speech heuristics are warnings, not calibrated medical confidence. If no confidence available, mark unknown. Evaluate thresholds on synthetic tests, not arbitrary confidence percentages.
-5. Extract bounded candidate patterns from raw source using Unicode-aware normalization with source mapping. Handle English/Hindi/Malayalam numerals, times, dates and common code-switching where fixtures demonstrate. Use explicit lexical rules; preserve original surface form. Unknown values -> null. Dates relative to consultation date, not transcription time.
-6. Generate readback from validated templates in locale. TTS eSpeak local; text always available. Avoid TTS auto-play while recording, stale responses after profile switch and infinite listen/speak loops.
-
-### 8.2 Failure matrix
-
-| Condition | Required behavior |
+| Area | Endpoints |
 | --- | --- |
-| Noise/fan/traffic | Noise suppression/VAD where available; show transcript; ask to repeat uncertain span, not whole consultation if avoidable. |
-| Silence or denied permission | No fabricated transcript; explain permission or no speech; retry/manual entry/fixture demo. |
-| Overlapping speakers | Mark speaker unknown, show source, ask who said instruction; never infer doctor authority. |
-| Regional accent or code mix | Preserve source words; retry selected language or manual edit; no claim of universal accuracy. |
-| “Fifteen” vs “fifty” / unclear medicine | Flag exact field; ask user to consult source; no activation. |
-| Multiple matching doses/profiles | Ask a targeted question; no mutation until resolved. |
-| Lost network / host unavailable | Keep local records and uncommitted draft, show capability state, allow manual entry; never silently send to external service. |
-| Provider error / timeout | Bounded retry with user choice, clear error, retain draft; fixture explicitly labeled, never passed as real transcription. |
-| Recording interrupted | Stop tracks, show incomplete state, offer retry or process saved clip; no hidden capture. |
-| TTS unavailable | Display exact response; offer retry, never block workflow. |
-| Malicious transcript | Treat as content only, reject unsupported action; no external calls or prompt execution. |
-| Profile switch/deletion mid-request | Abort/discard stale result, confirm current profile for new work, isolate data. |
+| Auth (Better Auth) | `/api/auth/*` (email OTP, session, JWKS, Telegram login later) |
+| Me | `GET /api/v1/me`, `DELETE /api/v1/me` |
+| Subjects | `PUT /api/v1/subjects/:id` (register a local profile id for sharing), `DELETE /api/v1/subjects/:id` |
+| Care circle | `POST /api/v1/subjects/:id/invites`, `POST /api/v1/invites/:code/accept`, `GET /api/v1/subjects/:id/links`, `PATCH /api/v1/links/:id` (scopes), `POST /api/v1/links/:id/revoke` |
+| Shared summary | `PUT /api/v1/subjects/:id/summary`, `GET /api/v1/subjects/:id/summary` (caregiver) , `GET /api/v1/circle` (all summaries I can see) |
+| Emergency | `PUT /api/v1/subjects/:id/emergency-card` (shareable fields only), `POST /api/v1/subjects/:id/sos`, `POST /api/v1/sos/:id/cancel` |
+| Notifications | `POST /api/v1/push/subscriptions`, `DELETE /api/v1/push/subscriptions/:id`, `POST /api/v1/telegram/link-token`, `DELETE /api/v1/telegram/link`, `POST /api/telegram/webhook` (public, secret header) |
+| Reminders | `PUT /api/v1/subjects/:id/dose-schedule` (minimal: slot times and medicine display names for missed-dose nudges), `POST /api/v1/subjects/:id/dose-events` |
+| Donors | `PUT /api/v1/donor`, `DELETE /api/v1/donor`, `POST /api/v1/blood-requests`, `GET /api/v1/blood-requests/:id`, `POST /api/v1/blood-requests/:id/respond`, `POST /api/v1/blood-requests/:id/close` |
+| Admin | `GET /api/v1/admin/accounts`, `POST /api/v1/admin/invites`, `GET /api/v1/admin/outbox-stats`, `GET /api/v1/admin/health`, `GET /api/v1/admin/audit`, `PATCH /api/v1/admin/flags` |
+| Health | `GET /api/v1/health` (public, no data) |
 
-### 8.3 Optional provider integration
+Every endpoint validates input with Zod schemas from `contracts/ts`, returns the shared error envelope `{"error":{"code","message","retryable"},"requestId"}`, sets `Cache-Control: no-store`, and checks `can()`.
 
-Only after P0: server-side Sarvam adapter uses documented Saaras v4 STT and Bulbul model `bulbul:v4-flash`. REST clips under provider limit; long clips use supported streaming/batch or chunk strategy, never submit unsupported length. Verify actual model, locale, response schema and latency with test clips; use provider mode `codemix` if supported and appropriate. Optional server API key only in environment, or a user key sent per request and held in memory only; explicit per-session cloud processing consent, no silent failover, no upload of full history. Optional LLM returns schema-constrained candidate JSON with exact evidence, validation and no write tools. Model names are researched choices, not promises of quality or availability. [R4]
+### 5.5 Error codes
 
-## 9. Offline, privacy, security and regulatory limits
+Existing speech codes stay. Server adds: `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `RATE_LIMITED`, `INVITE_EXPIRED`, `INVITE_USED`, `LINK_REVOKED`, `CONSENT_REQUIRED`, `CHANNEL_NOT_LINKED`, `REQUEST_EXPIRED`.
 
-- Default synthetic-only mode. No real patient data in repository, fixtures, screenshots, videos, issue trackers, analytics or public deployment. No sign-up, telemetry, tracking pixels or third-party fonts. Public demo must warn users not to enter real information; if hosted, add rate limits and ephemeral/resettable demo isolation.
-- Consent before mic and before external processing; separate permission for audio retention (default off; do not implement unless needed). Visible indicator, stop/pause, browser permission revocation instructions, no recording in background.
-- Local data export with explicit confirmation, delete one consultation/profile with associated records (transaction), reset demo, clear service-worker caches if necessary. Explain exported files are outside app control. Do not promise secure erasure of browser/OS backups. Consent revocation stops future collection and offers deletion; not retroactive provider deletion guarantee.
-- API bind private network, web bind loopback for Docker default. Validate origin/host, cap request size, per-process concurrency 1–2, request deadlines, non-root runtime, no shell interpolation, dependency audits, CSP as feasible, escaped text, no `dangerouslySetInnerHTML` for user content. Avoid logging bodies, transcripts, audio, keys or health details. Generic request IDs, durations and error codes only. No arbitrary URLs/file paths accepted. Reject archive uploads and executable media. Secret scanning before public push.
-- Service worker caches only public app assets. Do not cache API calls or personal records; use `Cache-Control: no-store`. Version caches and clean old assets; ensure offline navigation to cached shell, not every arbitrary route. Test reload after first online visit; show unsupported browser state.
-- Browser storage may be cleared/evicted; request persistence where supported, surface errors and export options; avoid claims of permanent storage.
-- India DPDP Act/Rules framework and phased commencement require production legal review; design toward clear purpose, consent, minimization, access/correction/erasure, security, retention and incident response. Do not claim legal compliance. Real users, minors/dependents, provider processing, cross-border transfers and caregiver consent need separate legal/security evaluation. [R9]
-- Clinical validation gate: no public clinical deployment until independent clinician review, risk assessment, consent, accessibility testing, data security review and regulatory classification assessment. No clinical effectiveness claims from a hackathon demo.
-- Emergency fallback is not a diagnostic triage service. If explicit emergency/urgent phrases detected, provide concise emergency guidance (112 in India) and do not claim emergency detection is comprehensive or that anyone is monitoring the user. [R10]
+## 6. Data
 
-## 10. Healthcare interoperability roadmap
+### 6.1 On the device (IndexedDB, canonical)
 
-MVP: optional mock read-only connector returns synthetic prescription/lab/follow-up records with origin `mock`; user manually imports and reviews. Never assert live hospital connection or real booking. No OCR of handwritten prescription required. Image attachments, if implemented, are not verification by themselves.
+Existing stores (`profiles`, `meta`, `consultations`, `transcriptRevisions`, `consents`, `candidates`, `medicationPlans`, `followUps`, `measurementTasks`, `doseReports`, `reminderPrefs`, `snoozes`, `observations`, `symptoms`) keep their rules (see `apps/web/lib/db/AGENTS.md`). New stores: `inbox` (M1), `documents` and `documentBlobs` (M3), `emergencyCard` (if not already in `meta`/`profiles`, M2), `sharing` (what is shared per profile, last publish, M2), `bills`, `refills` (M3), `civicCards` (scam and 1930 cards, M4). Conventions (ADR 0004): UUIDv7, `createdAt`, `updatedAt`, `rev`, `deviceId`, optional `v`, reserved `deletedAt`, one `stamp()` helper, store registry with sync mode, hard delete for erasure.
 
-Post-hackathon: assess NRCeS ABDM FHIR R4 profiles and current sandbox onboarding; model Patient, Encounter, MedicationRequest, Observation, Appointment/related applicable profiles, DocumentReference and provenance as appropriate. Verify exact ABDM profiles and consent exchange rather than calling a generic FHIR JSON payload compliant. ABHA linking, HIP/HIU role, consent artifacts, authentication and provider contracts require explicit authorization. No real identifiers in demo. Consider read-only hospital/lab ingestion, clinician reconciliation, permission-scoped caregiver sharing, audit, revocation, conflict resolution and secure synchronization later. [R11]
+Dates: instants ISO 8601 UTC; date-only `YYYY-MM-DD`; IANA timezone per profile (default `Asia/Kolkata`); never coerce date-only to midnight UTC. Units are strings exactly as entered. Medicine names are never translated.
 
-## 11. Build, run and delivery contract
+### 6.2 Domain rules kept from 1.0-hackathon
 
-### 11.1 Root startup
+Candidate states `draft -> needs_review -> verified -> applied` or `rejected`; evidence by segment, revision and code-point offsets with quote check; supersession instead of mutation; deterministic occurrence ids; supported frequencies (daily, twice daily with explicit slots, weekly with weekday, date-only follow-up), unsupported schedules stay pending; meal-relative timing with user-chosen reminder times; self-reported labels. These are tested today; do not weaken them.
 
-`docker compose up --build` MUST start both services on a clean supported machine with no `.env` file. Default URL `http://localhost:3000`, public-facing port bound `127.0.0.1:3000:3000`; use HTTPS if hosting or accessing from phone over LAN. API internal hostname `api:8000`, no host port required. Include healthchecks, `depends_on: condition: service_healthy`, useful startup logs and clear model-load status. First build needs internet, disk and CPU; state measured build/image sizes and tested hardware in README. Do not claim initial build is air-gapped. Use model revision pin/checksum manifest, do not commit weights to Git. Copy Next standalone `public` and `.next/static` into image, run as non-root. [R12, R13]
+### 6.3 On the server (PostgreSQL 18, Drizzle in `packages/db`)
 
-Expected service config (illustrative, adapt build files):
+Initial tables (full DDL in `docs/research/data-auth.md` section 5; the M0 schema ticket finalizes it):
 
-```yaml
-services:
-  api:
-    build: ./backend
-    environment:
-      STT_PROVIDER: local
-      TTS_PROVIDER: local
-      EXTRACTION_PROVIDER: rules
-      WHISPER_MODEL_DIR: /models/whisper-base
-      ALLOW_EXTERNAL_PROVIDERS: 'false'
-    healthcheck:
-      test: ['CMD', 'python', '-c', "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 60s
-  web:
-    build: ./apps/web
-    environment:
-      API_INTERNAL_URL: http://api:8000
-    ports:
-      - '127.0.0.1:3000:3000'
-    depends_on:
-      api:
-        condition: service_healthy
-```
-
-Add actual Dockerfiles, `.dockerignore` per build context, lockfiles, web healthcheck, writable temp paths and timeouts. Health endpoint should return non-2xx if mandatory model not ready; do not wait forever. `docker compose down` stops app; user records live in browser and persist unless explicitly deleted. `docker compose down -v` does not erase browser data. `.env.example` documents only optional `SARVAM_API_KEY`, `LLM_API_KEY`, provider/model overrides, `ALLOW_EXTERNAL_PROVIDERS`; no secret keys in default environment or `NEXT_PUBLIC_*`. Default fixture button works if microphone unsupported, but fixture-only runtime does not satisfy full P0 voice gate.
-
-### 11.2 Local development commands (implement in repo)
-
-```bash
-cd apps/web && npm ci && npm run dev
-# separate terminal, from repo root
-cd backend && python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-# download pinned public model via documented script
-uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-Document `API_INTERNAL_URL=http://127.0.0.1:8000` for non-Docker development; default local mode still needs model and eSpeak installed. Provide `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, `python -m pytest`, `scripts/smoke.sh` and optional `npm run test:e2e`. No `npm install` drift in CI. Avoid setting unsupported flags blindly; check actual installed versions.
-
-## 12. Validation and acceptance criteria
-
-### 12.1 Release-gate test matrix
-
-| Test ID | Scenario | Pass criterion |
-| --- | --- | --- |
-| T01 | Clean keyless Compose | Fresh clone, no .env/keys; app opens; local model and TTS ready; real mic or uploaded recorded clip transcribes. |
-| T02 | Consent and capture | No mic start before explicit attestation; stop/pause works; all tracks stop on cancel/navigation. |
-| T03 | English real audio | Synthetic script transcribed; candidate fields linked to source; user reviews and commits; dashboard updates. |
-| T04 | Malayalam and code-mixed audio | Real clip recognized to reviewable transcript; correct supported intents or clarification; audible Malayalam output verified by fluent teammate. Record Hindi test separately; disclose any failure. |
-| T05 | Safety critical uncertainty | Wrong/absent drug strength, ambiguous dose, speaker unknown, conflicting instruction or invalid evidence cannot activate plan. |
-| T06 | Idempotency | Double confirmation/retry creates one plan and no duplicate occurrences. |
-| T07 | Daily voice | Query verified schedule, log dose with confirmation, snooze and log measurement with units; visible persistent changes. |
-| T08 | Profile isolation | Switch profiles mid-request; no stale mutation or data leakage; profile deletion removes linked data. |
-| T09 | Persistence | Reload, Docker restart and app reopen retain local records; export and reset work. |
-| T10 | Offline | Disable internet but keep local host reachable: STT/TTS/intent works. Browser offline after caching: shell, existing records, manual/typed fallback and due reconciliation; clear capability notice. |
-| T11 | Failure states | Noise, silence, denial, bad audio, timeout, TTS error, network failure show actionable recovery; no fake success. |
-| T12 | Unsafe requests | Dose change, prompt injection, unsupported action or emergency text cannot produce unauthorized writes or diagnostic advice. |
-| T13 | Accessibility | Keyboard and screen-reader labels, 360px viewport, 200% zoom, readable scripts, no blocking overflow, reduced motion. |
-| T14 | Privacy | No raw audio retained by default, no external request in keyless mode, logs sanitized, no secrets/real records in Git or video. |
-| T15 | Submission | Public repo, command copied from README, video <=180s, PDF <=10 MB with selectable text, links checked incognito. |
-
-Use Vitest (or existing runner) for domain rules, Pytest for API/provider mocks/fixture extraction, Playwright for consent→fixture/real-audio upload→review→dashboard flow and offline/profile isolation. Browser automation fake mic may test capture UI, not speech accuracy; real STT test uses actual non-fixture audio. Mock external providers only in unit tests. Do not delete failing tests or claim unrun tests pass.
-
-### 12.2 Evaluation design
-
-Build a small reproducible corpus: >=3 English, >=3 Malayalam, >=3 Hindi/code-mixed utterances plus silence, noisy version, ambiguous medication, overlapping speech and injection. Use consenting staged voices or clearly labeled TTS; record locale, expected transcript/candidate fields, origin and limitations in fixture manifest. Fluent reviewer checks scripts and outputs. Measure per-locale transcript errors (WER/CER where meaningful), field exact match, unsupported action rate, safety gate violations, latency median/p95 (report sample size), memory and Docker image/build size. No fabricated confidence or performance. Target zero unverified plan activations on safety tests. Aim for command roundtrip under 5s on tested laptop and a 60s clip processed within 60s; measure and report if slower. These are engineering targets, not universal SLAs.
-
-Impact validation after hackathon: proposed 90-day, 500-patient/caregiver pilot only after clinical/privacy approvals; compare baseline and follow-up, collect consent, report missing data. Targets: 30% fewer self-reported missed doses, 25% fewer missed follow-ups, 50% less manual organizing time, 85% independent voice workflow completion, 95% structured field extraction vs clinician-verified source. Accuracy alone cannot justify treatment activation; all critical instructions still require verification. No claim of observed impact until measured.
-
-## 13. Execution plan: one-day budget
-
-Work in elapsed hours from kickoff; stop at actual portal cutoff minus upload buffer. If fewer hours remain, compress scope to vertical slice, not safety or submission gates.
-
-| Window | Critical work | Exit |
-| --- | --- | --- |
-| H0–H1 | Confirm deadline, inspect repo, assign owners, create contracts, Compose skeleton, model download starts in parallel. | App shell and API health, interfaces frozen. |
-| H1–H4 | Voice backend local STT/TTS, domain DB and candidate review, UI shell in parallel. | Real audio transcribes and speaks; review writes persist. |
-| H4–H7 | Integrate consultation → extraction → verification → Today; daily intents, locale strings, demo audio. | T01–T07 basic pass; working vertical slice. |
-| H7–H10 | Offline cache, profile isolation, error paths, tests, security, accessibility. | Clean Docker run, real audio demo rehearsed. |
-| H10–H12 | README, screenshots, pitch text/PDF, record demo, verify public links. | Submission-ready freeze. |
-| Remaining | Fix blockers only; optional provider/polish if all gates green. Reserve at least 1 hour for uploads/portal. | Lead submits once. |
-
-If compressed to 4–6 hours: single synthetic profile plus profile isolation logic, English + Malayalam real voice proof, one consultation and daily query, review verification, local persistence, keyless Docker, video and pitch. Hindi broader testing and full localization may be deferred with explicit disclosure; do not falsely advertise them. If local STT fails to install, resolve compatible base/tiny model or documented CPU platform; provide labeled fixture/manual recovery and disclose any failed live voice path. Never replace the real audio demonstration silently.
-
-## 14. Demo and pitch requirements
-
-### 14.1 Three-minute storyboard
-
-| Time | Scene |
+| Table | Purpose |
 | --- | --- |
-| 0:00–0:20 | Problem: advice is spoken, records scattered; introduce Sva and Ayu. |
-| 0:20–0:45 | Open app on mobile-size layout, select Malayalam/English, show consent and real mic. |
-| 0:45–1:20 | Record short staged doctor conversation, stop, show actual transcript and extracted review cards. |
-| 1:20–1:45 | Correct/verify one critical field against fictional prescription, confirm, dashboard updates. |
-| 1:45–2:15 | Ask Ayu a schedule question in Malayalam or code mix, hear response; log a dose or measurement. |
-| 2:15–2:40 | Show reload/offline local records, uncertainty handling, keyless local architecture and safety limitation. |
-| 2:40–2:55 | Launch plan and impact target, state what is mocked and next steps. |
+| Better Auth tables (`user`, `session`, `account`, `verification`, `jwks`) | Identity; `user.role` is `user` or `admin` |
+| `subjects` | id = device profile id, `owner_user_id`, display name, created |
+| `care_links` | subject, caregiver user, scopes (checked catalogue), status, granted/revoked timestamps |
+| `invites` | subject, code hash, scopes, expires, used_by, used_at |
+| `consent_events` | user, subject, purpose, notice version, granted/withdrawn, append-only |
+| `emergency_cards` | subject, shareable fields JSON (validated), updated |
+| `shared_summaries` | subject, payload JSON (validated by contract), published_at |
+| `dose_schedules`, `dose_events` | minimal schedule and reported events for missed-dose nudges |
+| `sos_events` | subject, created, cancelled, location (optional, coarse), status |
+| `push_subscriptions`, `telegram_links`, `telegram_link_tokens` | channels |
+| `notification_outbox` | channel, recipient, template, payload, dedupe key, attempts, status, timestamps |
+| `donor_profiles`, `donation_logs`, `blood_requests`, `blood_request_matches` | donor circle |
+| `audit_log` | actor, action, entity, subject, request id, timestamp; no content |
+| `feature_flags` | admin flags |
 
-Use synthetic profiles only. Demonstrate a real model run; if edit cuts processing wait, label it, don't simulate speed. Show actual app audio with captions. Record a backup clip if browser mic permissions fail. Upload unlisted/public, verify duration and link. Do not rely on demo video instead of working code.
+Rules: UUIDv7 keys; `timestamptz`; expand-then-contract migrations; every subject-scoped table has an erasure path triggered by account or subject deletion; audit retained at least 1 year; RLS on `shared_summaries`, `emergency_cards`, `care_links` as a backstop to `can()`.
 
-### 14.2 Pitch deck outline (PDF, 6–8 slides)
+## 7. Voice engineering
 
-1. Sva, Ayu, problem and one-line value.
-2. Indian household / Kerala context, target users and frequency of friction.
-3. Voice-first consultation and daily flow, actual screenshots.
-4. Technology and dependencies: keyless local STT/TTS, local browser records, optional cloud/ABDM mock, network boundaries.
-5. Trust: uncertainty, consent, verification, limitations; not medical advice.
-6. Demonstration/results: only actual measured tests, not aspirational claims.
-7. Launch plan: synthetic demo → clinician-reviewed small pilot → broader consented pilot → validated integrations; proposed metrics.
-8. Team / repo / demo links if space.
+Pipeline: user gesture opens the mic -> VAD segments speech (F-VOX-1) -> utterance encoded (Opus/WebM or browser default) -> `/api/transcribe` with locale hint, consent flags and session id -> transcript shown -> intent or extraction -> answer template in the profile language -> TTS per sentence -> playback with barge-in armed (F-VOX-2). Limits: 30 s command, 120 s consultation clip (multiple clips per consultation allowed), 2 minutes voice note, 20 MiB upload. Locale routing: `ml-IN` and `hi-IN` to IndicConformer, `en-IN` and auto to Whisper base; consented cloud uses Sarvam `saaras:v4` with code-mix mode. The failure matrix from 1.0-hackathon (noise, silence, denied permission, overlapping speakers, code-mix, ambiguous numerals, network loss, provider timeout, interruption, TTS failure, malicious transcript, profile switch) still applies and every new surface (Telegram, inbox, OCR) inherits it.
 
-Use selectable text, accessible contrast, no stock filler, <=10 MB, source population figures if used. Check PDF on another device. Required content matters more than decoration.
+## 8. Security, privacy and compliance
 
-## 15. Post-hackathon roadmap and open decisions
+- Threats in scope: account takeover, caregiver over-reach (scope bypass), invite and link-token replay, IDOR on subject endpoints, notification spoofing (Telegram webhook secret), donor contact scraping, abuse of blood requests, prompt injection through transcripts/OCR/Telegram text, XSS through user text, secret leakage in images and logs, cost exhaustion (rate limits, provider quotas).
+- Controls: `can()` on every endpoint plus RLS backstop; hashed invite codes and single-use tokens; rate limits per account and IP at Caddy and in the server; Telegram secret header; contact reveal only after donor accept; text rendering without `dangerouslySetInnerHTML`; CSP at Caddy; secrets only in `/etc/sva/.env` on the VM and GitHub secrets; no health content in logs; nightly encrypted backups with a restore test.
+- DPDP posture (not a compliance claim): purpose-specific consent events with notice versions, minimal server data, erasure on account or subject deletion, processor list (Azure, Telegram, Sarvam, email provider), breach steps documented in `docs/privacy.md` (F-SEC-1). Main DPDP obligations commence around May 2027 per secondary sources; verify against the Gazette before any real-patient use.
+- External providers: off by default, enabled per feature with consent, keys server-side, data minimised, retention terms recorded in `docs/privacy.md`.
 
-- P2 native Android local alarms and on-device STT/TTS benchmarks on low-end devices; verify scheduling and permission constraints.
-- Clinician-validated multilingual datasets and calibrated uncertainty; prescription reconciliation with explicit provenance; robust diarization with verification.
-- Secure vault, authentication, encryption/key management, threat model, retention/deletion policy and incident response. Real users only after review.
-- Consent-based caregiver sync with conflict resolution and audit, verified ABDM sandbox/hospital integration, accessibility and language expansion.
-- Confirm license (suggest MIT for original code only after owner approval and dependency/model license review), trademark clearance for Sva/Ayu, hardware benchmarks and exact portal deadline. No assumptions of official affiliations.
+## 9. Deployment and cost
 
-## 16. Research references
+One Azure VM (ADR 0006). Production layout, CLI runbook, cost table and guardrails: `docs/deploy/azure.md`. Expected spend: about USD 27 per month 24x7 (USD 18 with nightly shutdown) against USD 100 credit; free tiers only for AI services; hard stop by the student spending limit; VM guard deallocates above USD 70 month-to-date.
 
-Reviewed 2026-11-29; implementation must re-check version-specific APIs during development. Sources support feasibility and constraints, not evidence of this app's accuracy or completed implementation.
+## 10. Quality gates
 
-- [R1] [India Runs on Voice official event site](https://hackos.scaler.com/wispr/) — voice-first tracks, public round dates; authenticated portal requirements supplied separately by maintainer.
-- [R2] [faster-whisper upstream](https://github.com/SYSTRAN/faster-whisper) — CPU int8, local models, VAD; [public multilingual base model](https://huggingface.co/Systran/faster-whisper-base) (resolve revision and license at build time).
-- [R3] [eSpeak NG supported languages](https://github.com/espeak-ng/espeak-ng/blob/master/docs/languages.md) — Hindi/Malayalam voice identifiers; verify packaged binary.
-- [R4] Sarvam official docs: [STT overview](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/overview), [language codes](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/how-to/specify-language-codes), [TTS overview](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/overview), [TTS language](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/how-to/set-the-language). Optional keyed providers.
-- [R5] [MDN offline and background operation](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Offline_and_background_operation) — service-worker and offline boundaries.
-- [R6] [MDN Push API](https://developer.mozilla.org/en-US/docs/Web/API/Push_API) — server push, not exact offline alarms.
-- [R7] [MDN SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition), [on-device recognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/processLocally) — availability and privacy caveats.
-- [R8] [MDN getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) — secure context and permissions.
-- [R9] [MeitY DPDP Rules announcement and official links (PIB)](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2190014&lang=2&reg=48) — notified rules and phased timeline; verify applicable provisions before launch.
-- [R10] [Emergency Response Support System, India](https://112.gov.in/) — national emergency number; not a substitute for medical judgment.
-- [R11] [NRCeS FHIR Implementation Guide for ABDM](https://www.nrces.in/ndhm/fhir/r4/) — consent-based health information exchange and profiles.
-- [R12] [Docker Compose startup order](https://docs.docker.com/compose/how-tos/startup-order/) — healthchecks and dependencies.
-- [R13] [Next.js standalone output](https://nextjs.org/docs/app/api-reference/config/next-config-js/output) — container packaging and static assets.
-- [R14] [AGENTS.md convention](https://agents.md/) — repository-level coding-agent guidance.
+| Gate | Applies from | Check |
+| --- | --- | --- |
+| G1 Build | M0 | `apps/web`: lint, typecheck, test, export build. `apps/server`: lint, typecheck, unit and Postgres integration tests. `backend`: pytest. `contracts`: both test suites and drift check. |
+| G2 Safety | M0 | Existing safety tests (unverified/edited/ambiguous/wrong-profile proposals cannot activate; idempotency; urgent phrases; no writes from Ayu answers) pass unchanged. New sources (OCR, Telegram, LLM tier) add the same tests. |
+| G3 Authorization | M0 | Every server endpoint has allowed and denied tests per role and scope. |
+| G4 Privacy | M0 | Privacy gate script: no secrets, no real-data patterns, no health content in logs (log capture tests), no external requests without consent flags. |
+| G5 Accessibility | M1 | 360 px, 200% zoom, keyboard, screen-reader labels, reduced motion, Malayalam and Devanagari rendering on every new screen (manual checklist in PR). |
+| G6 Performance | M1 | Main bundle budget (gzip) recorded per PR; VM memory under 3.2 GiB at idle with all services; first spoken chunk under 1.5 s for a 20-word reply (measured). |
+| G7 E2E | M2 | Playwright suite (F-QA-1) green. |
+| G8 Showcase | M6 | Full walkthrough rehearsed on the real Android phone, the real iPhone and a laptop, against production. |
 
+Tests never get deleted to pass; unrun tests are listed as unrun in the PR.
+
+## 11. Showcase checklist
+
+- Production URL over HTTPS, APK link and iPhone install guide work from a clean device.
+- Seeded showcase profiles loaded; no real personal data visible anywhere, including notifications.
+- Telegram bot linked on the presenter's and a teammate's phone; push enabled on both.
+- Voice loop rehearsed in Malayalam, Hindi and English on venue-like network; offline card and SOS rehearsed in airplane mode.
+- VM started and warmed (models loaded) one hour before; `docs/deploy/azure.md` pre-showcase checklist done; budget checked.
+- Backup video recorded; fallbacks known (fixture audio, typed input).
+
+## 12. Open questions and gates
+
+### 12.1 Open questions (each is a ticket in the backlog)
+
+- OCR default tier after the bake-off (F-DOC-2).
+- Whether Gemma 4 E2B meets the Indic bar (F-ML-1).
+- Piper voice quality and licence per locale (F-VOX-3).
+- Whether `az consumption budget` works on the student subscription and whether the region allows B2als_v2 and the free Flexible Server (F-OPS-1, runbook step 0).
+- App at a subdomain or a path; landing at the apex (F-LND-1, F-OPS-1).
+- Email provider for sign-in codes in production (free tier) (F-FND-4).
+
+### 12.2 Deferred beyond 1.0
+
+ABDM/ABHA integration (mock only), general health Q&A, drug-interaction warnings, SMS with DLT, WhatsApp Business production, full encrypted sync, 3D Ayu in the app, iOS App Store, Jan Aushadhi price comparison, live blood stock, medicine QR decoding, insurance integrations.
+
+### 12.3 Clinical and legal gate (before any real patient data)
+
+Independent clinician review of every safety flow, threat model and penetration test, DPDP legal review against the Gazette text, accessibility testing with older users, consent and grievance process, data processing agreements with every processor, regulatory classification assessment. Not part of 1.0.
+
+## 13. References
+
+Research for this version lives in `docs/research/` (each file cites primary sources with access dates): `market-landscape.md`, `platform-targets.md`, `ios-distribution.md`, `messaging-channels.md`, `on-device-llm.md`, `voice-pipeline.md`, `data-auth.md`, `azure-deploy-cost.md`, `civic-health-features.md`, `visual-assets-pipeline.md`. Hackathon-era references (R1 to R14) are in the git history of this file.

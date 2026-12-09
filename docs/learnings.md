@@ -1,0 +1,30 @@
+# Learnings
+
+Things the team found out the hard way. Each entry: what happened, what to do instead. Newest first within each section. Add an entry when a ticket teaches something a future agent would otherwise rediscover; keep it to 2-4 lines and link the issue or PR.
+
+## Process and agents
+
+- **2026-12-10: Stateless agents need the ticket, not the repo history.** Free or smaller models skip long protocols and re-derive context badly. Tickets now carry their own context, file ownership, commands and acceptance checks (see `AGENTS.md` "Picking up a ticket cold"). Keep root instructions short; put detail in the ticket and the closest nested `AGENTS.md`.
+- **2026-12-10: A 30-step claim protocol was not followed under deadline.** The hackathon `AGENTS.md` section 5 asked for sync loops every 10 minutes. Replaced by: assign, one comment, branch, PR. GitHub's native blocked-by links carry ordering.
+- **2026-11-30: Native-speaker review is a real dependency.** Malayalam and Hindi wording waited on one reviewer (@nidheerakesh). Tickets that add user-visible ml/hi strings must say "needs native review" in the PR and not block merge on it; strings ship marked `reviewed: false` in the catalog.
+
+## Voice and models
+
+- **2026-11-30: faster-whisper's default temperature fallback samples.** Identical requests gave different transcripts. Pin `temperature=0.0`, `beam_size=1`, `condition_on_previous_text=False` and a token budget scaled to clip length (`backend/app/providers/whisper.py`).
+- **2026-11-30: Whisper base is weak for Malayalam and Hindi.** AI4Bharat IndicConformer ONNX int8 returns native script and is used for `ml-IN` and `hi-IN`; Whisper stays for English and auto-detect (`docs/stt-model-bench.md`).
+- **2026-11-30: Synthetic eSpeak clips are bad test input.** Synthetic MMS-TTS clips transcribed well; eSpeak clips did not. Use human or high-quality TTS clips for STT tests and label their origin.
+- **2026-11-30: eSpeak NG is intelligible but robotic.** It is the keyless fallback, not the showcase voice. See `docs/research/voice-pipeline.md`.
+
+## Web app
+
+- **2026-11-30: This is not the Next.js in model training data.** Next 16 changed APIs. Read `apps/web/node_modules/next/dist/docs/` for the relevant guide before writing Next code.
+- **2026-11-30: `react-hooks/set-state-in-effect` is enforced.** Set state in event handlers or promise callbacks, not synchronously in effects.
+- **2026-11-30: CSP blocks `eval`.** Zod runs `jitless` (`lib/zodConfig.ts`, imported first). New browser code must not need `eval`, `new Function` or a third-party origin.
+- **2026-11-30: npm 10/11 crash (`reading 'edgesOut'`) on vitest 4 optional peers.** `contracts/ts/.npmrc` sets `legacy-peer-deps=true`. Do not remove it without re-testing `npm ci`.
+- **2026-11-30: `@sva/contracts` is a copied `file:` dependency.** After editing `contracts/ts`, rerun `npm install` in `apps/web` so the copy and lockfile refresh.
+- **2026-11-30: Stale async results are the main source of cross-profile bugs.** Every async voice/review path goes through `lib/session/session.ts` (`guard`, `commit`, abort signal). Keep this for every new feature, including server calls.
+
+## Hosting
+
+- **2026-11-30: Hugging Face Spaces sleep and need keepalive workflows.** The free Space needed a keepalive cron and a Gradio wrapper, and every hosting difference leaked into UI code (`isHostedDemo`). Sva 1.0 moves to one Azure VM with the same Compose file as local (ADR 0006).
+- **2026-11-30: API image size is dominated by models.** 1.61 GB API image with Whisper base + IndicConformer ml/hi. Budget RAM and disk for every model added; the 4 GB VM is the hard ceiling.

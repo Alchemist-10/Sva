@@ -10,3 +10,24 @@ Concise records of choices not fully fixed by `SPEC.md`. Newest last.
 - **Trade-off:** the validators duplicate a small amount of rule logic in two languages; the shared fixtures are the guard against divergence. The domain layer still owns state transitions, idempotency and commits.
 - **Tooling:** `contracts/ts/.npmrc` sets `legacy-peer-deps=true` because npm 10 and 11 crash (`reading 'edgesOut'`) resolving vitest 4's optional browser peer set. No optional peer is used.
 - **Consequence:** Docker build contexts must include `contracts/`; Next must transpile `@sva/contracts`.
+
+## 2026-12-10: Sva 1.0 direction (lead, planning session)
+
+Index of the decisions made when moving from hackathon demo to showcase product. Each ADR holds the detail; this log only points to them.
+
+- Product posture: showcase product, invited testers, synthetic or non-clinical data, safety rules unchanged: [ADR 0001](adr/0001-showcase-product-posture.md).
+- Platforms: one static UI build as PWA and Capacitor Android APK: [ADR 0002](adr/0002-platform-targets.md).
+- iPhone: home-screen PWA, free Xcode provisioning as fallback: [ADR 0003](adr/0003-ios-distribution.md).
+- Data: records on device; PostgreSQL 18 with Drizzle for accounts and sharing only; sync-ready IndexedDB conventions now: [ADR 0004](adr/0004-data-ownership-and-database.md).
+- Auth: Better Auth email codes, bearer tokens, admin seed, caregiver access as scoped links: [ADR 0005](adr/0005-auth-and-rbac.md).
+- Hosting: one Azure B2als_v2 VM with Compose and Caddy, five cost guardrails: [ADR 0006](adr/0006-hosting-single-azure-vm.md).
+- Topology: Caddy plus Node account server plus stateless FastAPI; no Next server at runtime: [ADR 0007](adr/0007-service-topology.md).
+- ML: tiers (rules, on-device Gemma after eval, consented cloud); no LLM on the VM: [ADR 0008](adr/0008-ml-tiering-on-device-first.md).
+- Voice: half-duplex with VAD and barge-in, Piper local voices, consented Sarvam/Azure voices: [ADR 0009](adr/0009-voice-pipeline.md).
+- Channels: in-app, push, Telegram; no personal-number WhatsApp automation: [ADR 0010](adr/0010-messaging-channels.md).
+- Ayu animation and asset pipeline: [ADR 0011](adr/0011-animated-ayu-and-asset-pipeline.md).
+- Localization: typed per-feature catalogs: [ADR 0012](adr/0012-localization.md).
+- Blood donation: opt-in donor circle with background matching, recognition only: [ADR 0013](adr/0013-blood-donation-scope.md).
+- Safety horizons: what 1.0 loosens: [ADR 0014](adr/0014-safety-rule-horizons.md).
+- Workflow: self-contained tickets for stateless agents: [ADR 0015](adr/0015-agent-first-ticket-workflow.md).
+- Deploy owner is Akshay (his Azure for Students subscription). Agents take deploy, DNS, spending, secret, release, merge and repository-setting actions only with explicit approval for that action.

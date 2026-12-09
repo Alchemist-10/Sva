@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Every merged PR adds one line under `Unreleased` (see `AGENTS.md` section 2, step 6).
+
+## [Unreleased]
+
+### Added
+
+- Sva 1.0 planning package: rewritten `SPEC.md` (milestones M0 to M6, feature catalog, architecture, data, gates), `AGENTS.md` for stateless agents, `ROADMAP.md`, `GLOSSARY.md`, ADRs 0001 to 0015 in `docs/adr/`, research in `docs/research/`, Azure runbook and cost plan in `docs/deploy/azure.md`, `docs/learnings.md`.
+- GitHub milestones, tracking issues and implementation tickets for Sva 1.0.
+
+### Changed
+
+- Product posture moves from hackathon demo to showcase product with invited testers; medical-safety rules unchanged (ADR 0001, 0014).
+- Hackathon-era `AGENTS.md` issue protocol replaced by the cold-start ticket workflow (ADR 0015).
+
+## [1.0.0-hackathon] - 2026-12-01
+
+Hackathon build for Scaler x Wispr Flow "India Runs on Voice", extended through 2026-12-09.
+
+### Added
+
+- Consented consultation recording, local transcription (faster-whisper base for English, AI4Bharat IndicConformer for Malayalam and Hindi), editable transcripts with revisions.
+- Rule-based extraction of medication, follow-up and measurement proposals with evidence spans in English, Malayalam and Hindi; field-by-field verification; versioned medication plans and corrections.
+- Today view with dose occurrences, self-reported adherence, snooze, measurements, symptoms, follow-ups and notes; pre-visit summary; export, delete and reset.
+- Ask Ayu by voice or text with deterministic intents, on-device fallback rules, readback in the profile language, urgent phrase handling (112 message).
+- Prepared visit questions with transcript evidence matched by a local multilingual E5 model; visit recaps; checklist tasks from visits; emergency card.
+- Optional Sarvam cloud speech with explicit consent; eSpeak NG local speech output.
+- Shared contracts in `contracts/` (Pydantic and Zod) with drift checks; CSP, skip link, bundled Indic fonts, print styles.
+- Hugging Face Space deployment, GitHub Pages landing site, pitch deck and demo video.
