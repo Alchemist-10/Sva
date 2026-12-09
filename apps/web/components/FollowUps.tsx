@@ -10,6 +10,7 @@ import { dayParts, fmtDateLong, localDateIn } from "@/lib/plan/dates";
 import { useProfiles, useSession } from "./ProfileProvider";
 import { LANG, sourceLabel } from "./consultation/labels";
 import { TranscriptEditor } from "./consultation/TranscriptEditor";
+import { BeforeNextVisit, SinceVisit } from "./VisitPreparation";
 
 function useFollowUps(refreshKey = 0) {
   const { active, plans } = useProfiles();
@@ -112,6 +113,7 @@ function ProfileTimeline({ store, profile }: { store: DraftStore; profile: { id:
   const session = useSession();
   const [visits, setVisits] = useState<TimelineEntry[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [since, setSince] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const { items, today, loaded } = useFollowUps(refreshKey);
   const [failed, setFailed] = useState(false);
@@ -150,6 +152,7 @@ function ProfileTimeline({ store, profile }: { store: DraftStore; profile: { id:
   const refresh = () => setRefreshKey((key) => key + 1);
   const closeVisit = (deleted: boolean) => {
     setSelected(null);
+    setSince(false);
     refresh();
     requestAnimationFrame(() => (deleted ? timelineHeading.current : opener.current)?.focus());
   };
@@ -161,15 +164,18 @@ function ProfileTimeline({ store, profile }: { store: DraftStore; profile: { id:
           <button ref={visitHeading} type="button" className="link-button visit-timeline-back" onClick={() => closeVisit(false)}>
             <ArrowLeft size={18} aria-hidden="true" /> Back to visits
           </button>
+          {since ? <SinceVisit key={visit.draft.id} visitAt={visit.draft.createdAt} /> : (
           <div className="card glass visit-review-shell">
             <TranscriptEditor key={visit.draft.id} store={store} draft={visit.draft} profileName={profile.displayName}
               onChanged={refresh} onDiscarded={() => closeVisit(true)}
               onQuestionSaved={(draft) => setVisits((entries) => entries?.map((entry) => entry.draft.id === draft.id ? { ...entry, draft } : entry) ?? null)} />
           </div>
+          )}
         </>
       )}
       <div className="visits-timeline" hidden={!!visit}>
         <UpcomingVisits upcoming={upcoming} loaded={loaded} />
+        <BeforeNextVisit nextDate={upcoming[0]?.localDate} />
         <section className="card glass" aria-labelledby="past-consultations">
           <h2 ref={timelineHeading} id="past-consultations" tabIndex={-1} className="section-heading">Past consultations</h2>
           {failed ? <p className="hint" role="status">Couldn’t load kept consultations.</p> : visits === null
@@ -190,6 +196,12 @@ function ProfileTimeline({ store, profile }: { store: DraftStore; profile: { id:
                       }}>
                         Open visit summary <ArrowRight size={16} aria-hidden="true" />
                       </button>
+                    <button type="button" className="link-button visit-secondary-action" onClick={(event) => {
+                      opener.current = event.currentTarget;
+                      setSince(true);
+                      setSelected(draft.id);
+                      requestAnimationFrame(() => visitHeading.current?.focus());
+                    }}>Since this visit <ArrowRight size={16} aria-hidden="true" /></button>
                     </div>
                   </li>
                 ))}

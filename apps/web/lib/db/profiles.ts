@@ -1,6 +1,7 @@
 import { Locale } from "@sva/contracts";
 import { z } from "zod";
 import { PreparedQuestion, PreparedQuestions, type PreparedQuestionChange } from "../consultation/questions";
+import { EmergencyCardDetails, EmergencyCardRecord, VisitTasks, type VisitTaskChange } from "../plan/visitPreparation";
 import { request, transact } from "./idb";
 
 export const PROFILE_SCHEMA_VERSION = 1;
@@ -22,6 +23,8 @@ export const Profile = z.strictObject({
   relation: z.string().trim().min(1).max(40),
   locale: Locale,
   preparedQuestions: PreparedQuestions.optional(),
+  visitTasks: VisitTasks.optional(),
+  emergencyCard: EmergencyCardRecord.optional(),
   timezone: z.string().refine(isTimezone, "unknown IANA timezone"),
   synthetic: z.literal(true),
   createdAt: z.iso.datetime(),
@@ -165,5 +168,30 @@ export class ProfileRepository {
       const r = Profile.safeParse(await request(t.objectStore("profiles").get(m.value)));
       return r.success ? r.data : null;
     });
+  }
+  private updateActive(id: string, change: (profile: Profile) => Partial<Pick<Profile, "visitTasks" | "emergencyCard">>): Promise<Profile> {
+    return transact(this.db, ["profiles", "meta"], "readwrite", async (t) => {
+      if (!(await isActive(t, id))) throw new ProfileNotFound();
+      const store = t.objectStore("profiles");
+      const profile = Profile.parse(await request(store.get(id)));
+      const next = Profile.parse({ ...profile, ...change(profile), updatedAt: this.now().toISOString() });
+      await request(store.put(next));
+      return next;
+    });
+  }
+
+  changeVisitTask(id: string, change: VisitTaskChange): Promise<Profile> {
+    return this.updateActive(id, (profile) => {
+      const tasks = profile.visitTasks ?? [];
+      if (change.kind === "add") return { visitTasks: tasks.some((task) => task.id === change.task.id) ? tasks : [...tasks, change.task] };
+      if (change.kind === "remove") return { visitTasks: tasks.filter((task) => task.id !== change.id) };
+      return { visitTasks: tasks.map((task) => task.id === change.id ? { ...task, completed: change.completed } : task) };
+    });
+  }
+
+  saveEmergencyCard(id: string, input: EmergencyCardDetails): Promise<Profile> {
+    return this.updateActive(id, () => ({
+      emergencyCard: { ...EmergencyCardDetails.parse(input), reviewedAt: this.now().toISOString() },
+    }));
   }
 }

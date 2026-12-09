@@ -344,10 +344,12 @@ export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hi
       )}
 
       {proposal && (
-        <div className="receipt-card">
+        <div className={ready ? "receipt-card visit-verified" : "receipt-card"}>
           <h3 className="section-heading">Care Receipt</h3>
           <p className="row-meta">
-            Follow-up reminder · <span className="state state-pending">Needs confirmation</span>
+            Follow-up reminder · <span className={ready ? "state state-ready" : "state state-pending"}>
+              {ready ? savedDate ? "Saved in Visits" : "Verified · Ready to save" : "Needs confirmation"}
+            </span>
           </p>
           <dl className="receipt-fields">
             {FU_FIELDS.map((k) => {
@@ -383,7 +385,7 @@ export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hi
               <input type="radio" name="fu-method" checked={method === "clinician_confirmed"} onChange={() => { setMethod("clinician_confirmed"); setResult(null); }} /> The clinician confirmed it with me
             </label>
           </fieldset>
-          <fieldset className="field">
+          <fieldset className="field visit-follow-up-checks">
             <legend className="field-label">Check each field</legend>
             {FU_FIELDS.map((k) => (
               <label key={k} className="choice">

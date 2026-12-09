@@ -1399,6 +1399,27 @@ h3.section-heading {
   border-radius: var(--sva-radius-card);
 }
 
+.consultation-options > .record-hero {
+  background: #e5edf5;
+  border: 1px solid #ccdbe8;
+}
+
+.consultation-option-manual {
+  background: var(--sva-surface);
+  border: 1px solid var(--sva-rule);
+}
+
+.consultation-prepare {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.consultation-saved .empty-state {
+  border: 1px dashed var(--sva-control-border);
+  border-radius: var(--sva-radius);
+  padding: 14px;
+}
+
 .consultation-option .hint {
   margin: 0;
 }
@@ -1440,7 +1461,7 @@ h3.section-heading {
 
 @media (min-width: 768px) {
   .consultation-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
   }
 }
 
@@ -1628,7 +1649,7 @@ h3.section-heading {
 
 .visit-review-shell {
   width: 100%;
-  max-width: 680px;
+  max-width: 780px;
   margin-inline: auto;
   background: var(--sva-surface);
 }
@@ -1660,9 +1681,14 @@ h3.section-heading {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  border: 1px solid var(--sva-rule);
+  border: 1px solid #e8cfaa;
   border-radius: var(--sva-radius);
-  background: var(--sva-primary-soft);
+  background: var(--sva-warning-soft);
+}
+
+.visit-review-action .visit-icon-label > svg {
+  color: var(--sva-warning);
+  flex: none;
 }
 
 .visit-review-action p {
@@ -1677,6 +1703,9 @@ h3.section-heading {
 }
 
 .visit-source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -1703,20 +1732,55 @@ h3.section-heading {
   font-weight: 650;
 }
 
+.visit-summary-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.visit-summary-heading .visit-label {
+  margin: 0;
+  color: var(--sva-ink);
+  font-size: 1.125rem;
+}
+
 .visit-summary-quotes {
   display: grid;
-  gap: 8px;
-  margin: 0 0 6px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 10px;
+  margin: 8px 0 0;
 }
 
 .visit-summary-quotes > div {
-  border-inline-start: 2px solid var(--sva-rule);
-  padding-inline-start: 10px;
+  border: 1px solid var(--sva-rule);
+  border-radius: var(--sva-radius);
+  padding: 12px;
+  background: #f6f8fb;
   overflow-wrap: anywhere;
 }
 
+.visit-summary-quotes dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.visit-summary-quotes dt svg {
+  flex: none;
+  color: var(--sva-primary);
+}
+
 .visit-summary-quotes dd {
-  margin: 2px 0 6px;
+  margin: 0;
+}
+
+.visit-summary-quotes dd + dd {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sva-rule);
 }
 
 .visit-summary-quotes .row-meta {
@@ -1861,10 +1925,6 @@ h3.section-heading {
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-}
-
-.visit-verify-list .verify-on {
-  background: var(--sva-primary-soft);
 }
 
 .visit-medicine-footer {
@@ -2155,6 +2215,39 @@ h3.section-heading {
 
 .visits-timeline[hidden] {
   display: none;
+}
+
+#emergency-card {
+  margin-bottom: 20px;
+  scroll-margin-top: 80px;
+}
+
+.emergency-shortcut {
+  margin-bottom: 16px;
+}
+
+.emergency-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.emergency-details > div {
+  border-radius: 12px;
+  border: 1px solid var(--sva-rule);
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+
+.emergency-details dd {
+  margin: 2px 0 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.emergency-details .emergency-play {
+  font-size: 1rem;
 }
 
 .next-visit-tile {
@@ -2661,6 +2754,36 @@ h3.section-heading {
 .verify-on {
   border-color: rgba(46, 74, 103, 0.4);
   background: var(--sva-primary-soft);
+}
+
+.visit-review {
+  --visit-verified-fill: #eaf5ed;
+  --visit-verified-border: #9bc5aa;
+}
+
+.visit-review .visit-verified {
+  padding: 12px;
+  border: 1px solid var(--visit-verified-border);
+  border-radius: var(--sva-radius);
+  background: var(--visit-verified-fill);
+}
+
+.visit-review .visit-verified .state-ready {
+  background: #d7ecde;
+  color: var(--sva-ok);
+}
+
+.visit-review .visit-verify-list .verify-on,
+.visit-review .visit-follow-up-checks .choice:has(> input:checked) {
+  border-color: var(--visit-verified-border);
+  background: var(--visit-verified-fill);
+  box-shadow: inset 3px 0 var(--sva-ok);
+}
+
+.visit-review .visit-verify-list .check:checked,
+.visit-review .visit-follow-up-checks .choice > input:checked {
+  border-color: var(--sva-ok);
+  background-color: var(--sva-ok);
 }
 
 .verify-text {

@@ -1,6 +1,7 @@
 "use client";
 
 import type { TranscriptRevision } from "@sva/contracts";
+import { CalendarDays, ClipboardList, FileText, Pill } from "lucide-react";
 import { useEffect, useState } from "react";
 import { summarizeVisit, type VisitSummaryGroup } from "@/lib/consultation/visitSummary";
 import { useCapability } from "@/lib/status/useCapability";
@@ -8,6 +9,7 @@ import { useProfiles, useSession } from "../ProfileProvider";
 import { LANG, speakerLabel } from "./labels";
 
 type Props = { transcript: TranscriptRevision; consultationAt: string; onShowTranscript: () => void };
+const groupIcons = { Medicines: Pill, "Follow-up": CalendarDays, "Next steps": ClipboardList } satisfies Record<VisitSummaryGroup["label"], typeof Pill>;
 
 export function VisitSummary({ transcript, consultationAt, onShowTranscript }: Props) {
   const { active } = useProfiles();
@@ -34,14 +36,21 @@ export function VisitSummary({ transcript, consultationAt, onShowTranscript }: P
   }, [canExtract, consultationAt, timezone, session, transcript]);
 
   return (
-    <section aria-labelledby="visit-summary-title">
-      <h3 id="visit-summary-title" className="visit-label">Visit summary</h3>
+    <section className="visit-summary" aria-labelledby="visit-summary-title">
+      <div className="visit-summary-heading">
+        <h3 id="visit-summary-title" className="visit-label">Visit summary</h3>
+        <button type="button" className="link-button visit-source-link" onClick={onShowTranscript}>
+          <FileText size={16} aria-hidden="true" /> Open transcript
+        </button>
+      </div>
       {current?.groups?.length ? (
         <>
           <dl className="visit-summary-quotes">
-            {current.groups.map(({ label, quotes }) => (
+            {current.groups.map(({ label, quotes }) => {
+              const Icon = groupIcons[label];
+              return (
               <div key={label}>
-                <dt className="row-title">{label}</dt>
+                <dt className="row-title"><Icon size={18} aria-hidden="true" /> {label}</dt>
                 {quotes.map(({ text, speaker, attributionSource, segmentId }) => (
                   <dd key={segmentId + text}>
                     <q lang={LANG[transcript.locale]}>{text}</q>
@@ -50,9 +59,9 @@ export function VisitSummary({ transcript, consultationAt, onShowTranscript }: P
                   </dd>
                 ))}
               </div>
-            ))}
+              );
+            })}
           </dl>
-          <button type="button" className="link-button visit-source-link" onClick={onShowTranscript}>Open transcript</button>
         </>
       ) : (
         <p className="hint" role="status">

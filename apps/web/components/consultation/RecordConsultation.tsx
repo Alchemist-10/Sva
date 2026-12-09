@@ -173,7 +173,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
         {ANNOUNCE[phase]}
       </p>
       {(phase === "idle" || phase === "cancelled" || phase === "error") && (
-        <button type="button" className="button button-glass" onClick={onPrepareQuestions}>
+        <button type="button" className="link-button consultation-prepare" onClick={onPrepareQuestions}>
           {questionCount ? `Questions for the doctor (${questionCount})` : "Prepare questions for the doctor"}
         </button>
       )}

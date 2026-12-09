@@ -1,4 +1,6 @@
 import { NextFollowUp } from "@/components/FollowUps";
+import { EmergencyCardShortcut } from "@/components/EmergencyCard";
+import { OfflineShellStatus } from "@/components/OfflineShellStatus";
 import { Onboarding } from "@/components/Onboarding";
 import { RecordMeasurement } from "@/components/RecordMeasurement";
 import { RecordSymptom } from "@/components/RecordSymptom";
@@ -12,7 +14,9 @@ export default function TodayPage() {
   return (
     <>
       <PageHeader eyebrow={<TodayDate />} title="Today" />
+      <OfflineShellStatus />
       <Onboarding>
+        <EmergencyCardShortcut />
         <div className="split">
           <section className="card glass day-sheet" aria-label="Your day">
             <TodayDoses />

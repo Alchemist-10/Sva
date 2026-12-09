@@ -148,7 +148,7 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent, q
                 onPrepareQuestions={() => setPreparing(true)}
                 onCaptureChange={setCaptureActive}
               />
-              <section className="card glass-strong consultation-option" aria-labelledby="manual-entry-heading">
+              <section className="card glass-strong consultation-option consultation-option-manual" aria-labelledby="manual-entry-heading">
                 <div className="consultation-option-heading">
                   <span className="consultation-option-icon"><Keyboard size={23} strokeWidth={1.75} aria-hidden="true" /></span>
                   <h2 id="manual-entry-heading" className="section-heading">Enter a transcript</h2>
@@ -169,7 +169,7 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent, q
             <section id="consultation-manual" className="card glass" hidden={!showManual} aria-labelledby="new-transcript-heading">
               <NewTranscriptForm profileId={profileId} defaultLocale={locale} onCreate={create} />
             </section>
-            <section className="card glass" aria-labelledby="drafts-heading">
+            <section className="card glass consultation-saved" aria-labelledby="drafts-heading">
               <h2 id="drafts-heading" className="section-heading">
                 Saved transcripts
               </h2>

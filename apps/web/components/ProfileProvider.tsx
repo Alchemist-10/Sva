@@ -14,6 +14,7 @@ import { confirmDeletion, type DeletionPreview, DeletionRepository } from "@/lib
 import { SymptomRepository } from "@/lib/db/symptoms";
 import { type LocaleCode, type Profile, ProfileRepository } from "@/lib/db/profiles";
 import { type Session, SessionManager } from "@/lib/session/session";
+import type { EmergencyCardDetails, VisitTaskChange } from "@/lib/plan/visitPreparation";
 
 type Status = "loading" | "ready" | "unavailable";
 
@@ -38,6 +39,8 @@ type ProfileState = {
   switchProfile: (id: string) => Promise<void>;
   setLocale: (locale: LocaleCode) => Promise<void>;
   changePreparedQuestions: (s: Session, change: PreparedQuestionChange) => Promise<void>;
+  changeVisitTask: (s: Session, change: VisitTaskChange) => Promise<void>;
+  saveEmergencyCard: (s: Session, details: EmergencyCardDetails) => Promise<void>;
 };
 
 const Ctx = createContext<ProfileState | null>(null);
@@ -172,6 +175,20 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         : profile;
       setActive((profile) => profile && mergeQuestions(profile));
       setProfiles((list) => list.map(mergeQuestions));
+    },
+    changeVisitTask: async (s, change) => {
+      if (!repo) throw new Error("Profile storage is unavailable.");
+      const saved = await session.commit(s, (id) => repo.changeVisitTask(id, change));
+      const update = (p: Profile) => p.id === saved.id ? { ...p, visitTasks: saved.visitTasks } : p;
+      setActive((p) => p && update(p));
+      setProfiles((list) => list.map(update));
+    },
+    saveEmergencyCard: async (s, details) => {
+      if (!repo) throw new Error("Profile storage is unavailable.");
+      const saved = await session.commit(s, (id) => repo.saveEmergencyCard(id, details));
+      const update = (p: Profile) => p.id === saved.id ? { ...p, emergencyCard: saved.emergencyCard } : p;
+      setActive((p) => p && update(p));
+      setProfiles((list) => list.map(update));
     },
   };
 

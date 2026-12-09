@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AyuWelcome } from "@/components/AyuWelcome";
 import { ExportProfile } from "@/components/ExportProfile";
+import { EmergencyCard } from "@/components/EmergencyCard";
 import { ProfileSection } from "@/components/ProfileControls";
 import { ServiceStatus } from "@/components/ServiceStatus";
 import { PageHeader } from "@/components/shell/AppShell";
@@ -14,6 +15,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Profile and settings" />
+      <EmergencyCard />
       <div className="settings-grid">
         <div className="card glass">
           <ProfileSection />
