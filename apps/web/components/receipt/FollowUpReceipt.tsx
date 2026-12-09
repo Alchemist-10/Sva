@@ -36,6 +36,7 @@ type Props = {
   overview: boolean;
   onReview: () => void;
   onShowTranscript: () => void;
+  onPendingChange: (revision: number, pending: boolean) => void;
 };
 
 function shown(p: FollowUpProposal, k: FuField): string | null {
@@ -43,7 +44,7 @@ function shown(p: FollowUpProposal, k: FuField): string | null {
   return p[k].value;
 }
 
-export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hidden = false, overview, onReview, onShowTranscript }: Props) {
+export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hidden = false, overview, onReview, onShowTranscript, onPendingChange }: Props) {
   const { active, plans, session: manager } = useProfiles();
   const session = useSession();
   const tz = active?.timezone ?? "Asia/Kolkata";
@@ -147,6 +148,8 @@ export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hi
   const ready = !!proposal && !!verification && problems.length === 0;
   const segs = new Map(transcript.segments.map((s) => [s.id, s]));
   const rel = relativeOf(form);
+  const pending = !!found?.suggestions.length && !savedDate;
+  useEffect(() => onPendingChange(transcript.revision, pending), [onPendingChange, transcript.revision, pending]);
 
   const apply = async () => {
     if (!proposal || !verification || !plans || !active) return;
@@ -211,7 +214,7 @@ export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hi
             </div>
           </div>
           {savedDate ? <Link className="button" href="/appointments">Open Visits</Link> : (
-            <button id="visit-follow-up-review" type="button" className="button button-primary" onClick={onReview}>
+            <button id="visit-follow-up-review" type="button" className="link-button visit-secondary-action" onClick={onReview}>
               Review follow-up <ArrowRight size={17} aria-hidden="true" />
             </button>
           )}
@@ -361,6 +364,7 @@ export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hi
                         “{e.quote}”
                         <footer className="row-meta">
                           Revision {e.revision} · {speakerLabel(segs.get(e.segmentId)!)}
+                          {segs.get(e.segmentId)?.speaker === "unknown" && <span className="visit-attribution">Confirm who said this before saving</span>}
                         </footer>
                       </blockquote>
                     )}

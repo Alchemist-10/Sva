@@ -1,8 +1,8 @@
 "use client";
 
 import type { TranscriptSegment } from "@sva/contracts";
-import { ArrowLeft, ChevronDown, FileText } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, ChevronDown, ClipboardCheck, FileText } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { type ConsultationDraft, DraftConflict, type DraftStore, type StoredRevision } from "@/lib/consultation/model";
 import { editSegment, sameSegments } from "@/lib/consultation/segments";
 import { FollowUpReceipt } from "../receipt/FollowUpReceipt";
@@ -12,6 +12,7 @@ import { KeptNotes, NoteReceipt } from "../receipt/NoteReceipt";
 import { formatTime, LANG, LOCALE_NAMES, retentionLabel, sourceLabel, speakerLabel } from "./labels";
 import { ReviewQuestions } from "./VisitQuestions";
 import { VisitSummary } from "./VisitSummary";
+import { useProfiles, useSession } from "../ProfileProvider";
 
 type Props = {
   store: DraftStore;
@@ -28,6 +29,8 @@ const OTHER_ITEMS = [["follow_up", "Follow-up"], ["measurement_task", "Measureme
 const SPEAKERS: TranscriptSegment["speaker"][] = ["unknown", "doctor", "patient"];
 
 export function TranscriptEditor({ store, draft, profileName, onChanged, onDiscarded, onQuestionSaved }: Props) {
+  const { plans } = useProfiles();
+  const session = useSession();
   const [revs, setRevs] = useState<StoredRevision[]>([]);
   const [view, setView] = useState<number | null>(null);
   const [edit, setEdit] = useState<TranscriptSegment[] | null>(null);
@@ -36,6 +39,31 @@ export function TranscriptEditor({ store, draft, profileName, onChanged, onDisca
   const [panel, setPanel] = useState<VisitPanel | null>(null);
   const [sourceOpen, setSourceOpen] = useState(false);
   const [notesVersion, setNotesVersion] = useState(0);
+  const [medicinePendingRevision, setMedicinePendingRevision] = useState<number | null>(null);
+  const [followUpPendingRevision, setFollowUpPendingRevision] = useState<number | null>(null);
+  const [saved, setSaved] = useState<{ revision: number; consultationId: string; medicine: boolean; followUp: boolean } | null>(null);
+  const reviewButton = useRef<HTMLButtonElement>(null);
+  const returnToReviewButton = useRef(false);
+  const { id: consultationId, profileId, latestRevision } = draft;
+
+  useEffect(() => {
+    if (!plans) return;
+    let live = true;
+    const hadSameSource = (record: { consultationId: string; transcriptRevision: number }) =>
+      record.consultationId === consultationId && record.transcriptRevision === latestRevision;
+    Promise.all([plans.listActive(profileId), plans.listFollowUps(profileId)]).then(
+      ([medicines, followUps]) => {
+        if (live && !session.signal.aborted) setSaved({
+          revision: latestRevision, consultationId, medicine: medicines.some(hadSameSource), followUp: followUps.some(hadSameSource),
+        });
+      },
+      () => { if (live && !session.signal.aborted) setSaved(null); },
+    );
+    return () => { live = false; };
+  }, [plans, consultationId, profileId, latestRevision, session]);
+
+  const reportMedicine = useCallback((revision: number, pending: boolean) => setMedicinePendingRevision(pending ? revision : null), []);
+  const reportFollowUp = useCallback((revision: number, pending: boolean) => setFollowUpPendingRevision(pending ? revision : null), []);
 
   useEffect(() => {
     let live = true;
@@ -89,11 +117,19 @@ export function TranscriptEditor({ store, draft, profileName, onChanged, onDisca
   const changingSource = !!edit || confirmDiscard;
   const hideReview = changingSource || !reviewingLatest;
   const overview = panel === null;
+  const savedHere = saved?.revision === latest.revision && saved.consultationId === draft.id ? saved : null;
+  const medicinePending = medicinePendingRevision === latest.revision && !savedHere?.medicine;
+  const followUpPending = followUpPendingRevision === latest.revision && !savedHere?.followUp;
+  const reviewCount = Number(medicinePending) + Number(followUpPending);
   const openPanel = (next: VisitPanel | null) => {
     const opener = panel === "medication" ? "visit-open-medication" : panel === "follow_up" ? "visit-follow-up-review" : "visit-more-toggle";
     setPanel(next);
-    requestAnimationFrame(() => (document.getElementById(next ? "visit-detail-heading" : opener)
-      ?? document.getElementById("visit-heading"))?.focus());
+    requestAnimationFrame(() => {
+      const target = next ? document.getElementById("visit-detail-heading")
+        : (returnToReviewButton.current ? reviewButton.current : null) ?? document.getElementById(opener);
+      if (!next) returnToReviewButton.current = false;
+      (target ?? document.getElementById("visit-heading"))?.focus();
+    });
   };
   const showSource = () => {
     setSourceOpen(true);
@@ -115,6 +151,29 @@ export function TranscriptEditor({ store, draft, profileName, onChanged, onDisca
           <h2 id="visit-detail-heading" tabIndex={-1}>
             {panel === "medication" ? "Review medicine" : OTHER_ITEMS.find(([kind]) => kind === panel)?.[1]}
           </h2>
+          {panel === "medication" && followUpPending && (
+            <button type="button" className="link-button visit-secondary-action" onClick={() => openPanel("follow_up")}>
+              Review follow-up next <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {!hideReview && overview && reviewCount > 0 && (
+        <div className="visit-review-action">
+          <div className="visit-icon-label">
+            <ClipboardCheck size={21} aria-hidden="true" />
+            <div>
+              <p className="row-title">Ready for your review</p>
+              <p className="row-meta">{[medicinePending && "Medicine", followUpPending && "Follow-up"].filter(Boolean).join(" · ")}</p>
+            </div>
+          </div>
+          <button ref={reviewButton} type="button" className="button button-primary" onClick={() => {
+            returnToReviewButton.current = true;
+            openPanel(medicinePending ? "medication" : "follow_up");
+          }}>
+            Review {reviewCount} {reviewCount === 1 ? "item" : "items"} <ArrowRight size={17} aria-hidden="true" />
+          </button>
         </div>
       )}
 
@@ -138,10 +197,11 @@ export function TranscriptEditor({ store, draft, profileName, onChanged, onDisca
         lang={lang}
         onReview={() => openPanel("medication")}
         onShowTranscript={showSource}
+        onPendingChange={reportMedicine}
       />
       <FollowUpReceipt hidden={hideReview || (!overview && panel !== "follow_up")}
         key={`f:${draft.id}`} transcript={current} retained={draft.retained} consultationAt={draft.createdAt} lang={lang}
-        overview={overview} onReview={() => openPanel("follow_up")} onShowTranscript={showSource} />
+        overview={overview} onReview={() => openPanel("follow_up")} onShowTranscript={showSource} onPendingChange={reportFollowUp} />
       <MeasurementReceipt hidden={hideReview || panel !== "measurement_task"}
         key={`ms:${draft.id}`} transcript={current} retained={draft.retained} lang={lang} />
       <NoteReceipt hidden={hideReview || panel !== "note"}

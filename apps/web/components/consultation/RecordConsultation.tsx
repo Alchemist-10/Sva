@@ -35,20 +35,21 @@ type Props = {
   onCreate: (input: NewDraft, retain: boolean) => Promise<void>;
   questionCount: number;
   onPrepareQuestions: () => void;
+  onCaptureChange: (active: boolean) => void;
 };
 
-const TYPE_BELOW = "You can type the transcript below instead.";
+const TYPE_INSTEAD = "Choose Type or use a demo to add the transcript manually.";
 
 const FAILURE_TEXT: Record<Failure, string> = {
-  denied: `Microphone access was blocked. To record, allow the microphone for this site in your browser's site settings, then choose Record again. ${TYPE_BELOW}`,
-  no_mic: `No working microphone was found. Check that one is connected and not in use by another app. ${TYPE_BELOW}`,
-  unsupported: `This browser can't record audio here. Recording needs a recent browser over a secure connection. ${TYPE_BELOW}`,
-  recorder: `Recording failed and nothing was kept. ${TYPE_BELOW}`,
-  too_large: `The recording got too large and was discarded. ${TYPE_BELOW}`,
+  denied: `Microphone access was blocked. To record, allow the microphone for this site in your browser's site settings, then choose Record again. ${TYPE_INSTEAD}`,
+  no_mic: `No working microphone was found. Check that one is connected and not in use by another app. ${TYPE_INSTEAD}`,
+  unsupported: `This browser can't record audio here. Recording needs a recent browser over a secure connection. ${TYPE_INSTEAD}`,
+  recorder: `Recording failed and nothing was kept. ${TYPE_INSTEAD}`,
+  too_large: `The recording got too large and was discarded. ${TYPE_INSTEAD}`,
   unavailable: "Voice processing is unavailable. Your saved records are still on this device.",
-  no_speech: `No speech was heard in the recording. The audio was discarded. ${TYPE_BELOW}`,
-  too_long: `The recording was longer than 2 minutes and was discarded. Record a shorter clip. ${TYPE_BELOW}`,
-  rejected: `Sva could not use this recording. The audio was discarded. ${TYPE_BELOW}`,
+  no_speech: `No speech was heard in the recording. The audio was discarded. ${TYPE_INSTEAD}`,
+  too_long: `The recording was longer than 2 minutes and was discarded. Record a shorter clip. ${TYPE_INSTEAD}`,
+  rejected: `Sva could not use this recording. The audio was discarded. ${TYPE_INSTEAD}`,
   invalid_reply: "Sva sent an unexpected reply. Nothing was opened.",
 };
 
@@ -70,7 +71,7 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-export function RecordConsultation({ profileId, profileName, locale, session, isCurrent, onCreate, questionCount, onPrepareQuestions }: Props) {
+export function RecordConsultation({ profileId, profileName, locale, session, isCurrent, onCreate, questionCount, onPrepareQuestions, onCaptureChange }: Props) {
   // Cloud is used only when this tab opted in and the server has a key; until that check resolves, it stays local.
   const [cloudBox] = useState(() => ({ on: false }));
   const [cloud, setCloud] = useState(false);
@@ -113,7 +114,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
       const input = draftFromTranscript(t, profileId, locale);
       if (!input) {
         rec.reset();
-        setOpenError(`The transcript could not be opened. ${TYPE_BELOW}`);
+        setOpenError(`The transcript could not be opened. ${TYPE_INSTEAD}`);
         return;
       }
       try {
@@ -132,6 +133,8 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
   const hosted = useHostedDemo();
   const sttReady = cap.stt;
   const phase = snap?.phase ?? "idle";
+  const captureActive = phase !== "idle" && phase !== "cancelled" && phase !== "error";
+  useEffect(() => onCaptureChange(captureActive), [captureActive, onCaptureChange]);
   const startRef = useRef<HTMLButtonElement>(null);
   useReturnFocus(phase === "attesting", startRef);
   const working = phase === "stopping" || phase === "transcribing";
@@ -146,7 +149,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
   const elapsed = rec && snap ? rec.elapsed() : 0;
 
   return (
-    <section className={`record-hero glass-strong record-${phase}`} aria-labelledby="record-heading">
+    <section className={`record-hero card glass-strong consultation-option record-${phase}`} aria-labelledby="record-heading">
       <div className="record-head">
         <AyuAvatar
           state={
@@ -196,7 +199,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
             <p className="hint" id="record-unavailable">
               {cap.state === "checking"
                 ? "Checking speech recognition."
-                : `Speech recognition is not available right now, so recording is off. ${cap.state === "ready" ? "" : `${summary(cap)} `}${TYPE_BELOW}`}
+                : `Speech recognition is not available right now, so recording is off. ${cap.state === "ready" ? "" : `${summary(cap)} `}${TYPE_INSTEAD}`}
             </p>
           )}
           <div className="actions">

@@ -70,6 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       type="button"
       className={cls}
       disabled={!active}
+      aria-label="Talk to Ayu"
       aria-expanded={ayuOpen}
       aria-controls="ayu-sheet"
       onClick={() => setAyuOpen((o) => !o)}

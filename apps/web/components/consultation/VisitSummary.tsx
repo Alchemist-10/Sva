@@ -46,12 +46,13 @@ export function VisitSummary({ transcript, consultationAt, onShowTranscript }: P
                   <dd key={segmentId + text}>
                     <q lang={LANG[transcript.locale]}>{text}</q>
                     <span className="row-meta">{speakerLabel({ speaker, attributionSource })}</span>
+                    {speaker === "unknown" && <span className="visit-attribution">Confirm who said this before saving</span>}
                   </dd>
                 ))}
               </div>
             ))}
           </dl>
-          <button type="button" className="button button-ghost" onClick={onShowTranscript}>Open transcript</button>
+          <button type="button" className="link-button visit-source-link" onClick={onShowTranscript}>Open transcript</button>
         </>
       ) : (
         <p className="hint" role="status">
