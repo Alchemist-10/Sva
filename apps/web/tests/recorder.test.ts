@@ -212,6 +212,28 @@ describe("ConsultationRecorder", () => {
     expect(rec.snapshot().result?.segments).toHaveLength(1);
   });
 
+  it("sends the language picked on the consent screen for this recording", async () => {
+    const { rec, fetchMock } = setup();
+    rec.begin();
+    rec.attest(true);
+    await rec.start("hi-IN");
+    rec.stop();
+    const form = fetchMock.mock.calls[0][1]?.body as FormData;
+    expect(TranscribeMetadata.parse(JSON.parse(form.get("metadata") as string)).localeHint).toBe("hi-IN");
+  });
+
+  it("keeps a recording local when cloud is enabled after capture starts", async () => {
+    let cloud = false;
+    const { rec, fetchMock, recording } = setup({ cloud: () => cloud });
+    await recording();
+    cloud = true;
+    rec.stop();
+    const form = fetchMock.mock.calls[0][1]?.body as FormData;
+    expect(TranscribeMetadata.parse(JSON.parse(form.get("metadata") as string))).toMatchObject({
+      processing: "local", externalProcessingConsent: false,
+    });
+  });
+
   it("sends cloud with consent only when the cloud option is on, and expects a cloud reply", async () => {
     const metaOf = (f: ReturnType<typeof setup>["fetchMock"]) =>
       TranscribeMetadata.parse(JSON.parse((f.mock.calls[0][1]?.body as FormData).get("metadata") as string));

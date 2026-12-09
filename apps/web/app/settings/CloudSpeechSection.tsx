@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { cloudAvailable, readCloudSpeech, readSarvamKey, SARVAM_KEY_MAX, writeCloudSpeech, writeSarvamKey } from "@/lib/voice/cloudSpeech";
+import { cloudAvailable, readCloudPlayback, readCloudSpeech, readSarvamKey, SARVAM_KEY_MAX, writeCloudPlayback, writeCloudSpeech, writeSarvamKey } from "@/lib/voice/cloudSpeech";
 
 // Shown only when the server reports external providers are allowed. Turning the switch on is the
 // separate external-processing consent; the recorder and speech read this preference per request.
 export function CloudSpeechSection() {
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [on, setOn] = useState(() => readCloudSpeech());
+  const [playback, setPlayback] = useState(() => readCloudPlayback());
   const [key, setKey] = useState(() => readSarvamKey());
   const [keyError, setKeyError] = useState("");
 
@@ -37,7 +38,7 @@ export function CloudSpeechSection() {
         <>
           <label className="switch-row">
             <span>
-              <span className="row-title">Use Sarvam cloud speech</span>
+              <span className="row-title">Use Sarvam for transcription</span>
               <span className="row-meta">
                 Sends your recorded audio to Sarvam AI (India) for transcription. Better Malayalam and Hindi recognition. Off by default and turns off again when you reload. Text is not stored by
                 Sva&apos;s server.
@@ -53,6 +54,16 @@ export function CloudSpeechSection() {
                 setOn(e.target.checked);
               }}
             />
+          </label>
+          <label className="switch-row">
+            <span>
+              <span className="row-title">Natural playback with Sarvam</span>
+              <span className="row-meta">Sends the text you play to Sarvam to generate speech. Requires internet and a Sarvam key. Resets when you reload.</span>
+            </span>
+            <input type="checkbox" role="switch" className="switch" checked={playback} onChange={(event) => {
+              writeCloudPlayback(event.target.checked);
+              setPlayback(event.target.checked);
+            }} />
           </label>
           <div className="field">
             <label className="field-label" htmlFor="sarvam-key">

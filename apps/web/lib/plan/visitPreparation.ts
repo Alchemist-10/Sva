@@ -6,6 +6,11 @@ export const VisitTask = z.strictObject({
   text: z.string().trim().min(1).max(300),
   dueDate: z.string().refine(isLocalDate).nullable(),
   completed: z.boolean(),
+  source: z.strictObject({
+    consultationId: z.uuid(),
+    revision: z.number().int().positive(),
+    segmentId: z.uuid(),
+  }).optional(),
 });
 export type VisitTask = z.infer<typeof VisitTask>;
 export type VisitTaskChange = { kind: "add"; task: VisitTask } | { kind: "check"; id: string; completed: boolean } | { kind: "remove"; id: string };

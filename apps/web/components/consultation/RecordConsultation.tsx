@@ -72,6 +72,7 @@ const clock = (ms: number) => {
 };
 
 export function RecordConsultation({ profileId, profileName, locale, session, isCurrent, onCreate, questionCount, onPrepareQuestions, onCaptureChange }: Props) {
+  const [recordingLocale, setRecordingLocale] = useState<LocaleCode>(locale);
   // Cloud is used only when this tab opted in and the server has a key; until that check resolves, it stays local.
   const [cloudBox] = useState(() => ({ on: false }));
   const [cloud, setCloud] = useState(false);
@@ -111,7 +112,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
   useEffect(() => {
     if (!rec) return;
     const open = async (t: Transcript) => {
-      const input = draftFromTranscript(t, profileId, locale);
+      const input = draftFromTranscript(t, profileId, recordingLocale);
       if (!input) {
         rec.reset();
         setOpenError(`The transcript could not be opened. ${TYPE_INSTEAD}`);
@@ -128,7 +129,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
     return rec.subscribe((s) => {
       if (s.phase === "done" && s.result) void open(s.result);
     });
-  }, [rec, profileId, locale, retain, onCreate]);
+  }, [rec, profileId, recordingLocale, retain, onCreate]);
 
   const hosted = useHostedDemo();
   const sttReady = cap.stt;
@@ -245,7 +246,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
               <div>
                 <dt>Profile</dt>
                 <dd>
-                  {profileName} · <span lang={LANG[locale]}>{LOCALE_NAMES[locale]}</span>
+                  {profileName}
                 </dd>
               </div>
               <div>
@@ -265,6 +266,16 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
                 <dd>2:00, then it stops and transcribes</dd>
               </div>
             </dl>
+            <div className="field">
+              <label className="field-label" htmlFor="recording-language">Language spoken in this visit</label>
+              <select id="recording-language" className="select" value={recordingLocale}
+                onChange={(event) => setRecordingLocale(event.target.value as LocaleCode)}>
+                {Object.entries(LOCALE_NAMES).map(([code, label]) => (
+                  <option key={code} lang={LANG[code as LocaleCode]} value={code}>{label}</option>
+                ))}
+              </select>
+              <p className="hint">For mixed speech, choose the main language.</p>
+            </div>
             <label className="switch-row">
               <span>
                 <span className="row-title">Keep the transcript on this device</span>
@@ -284,7 +295,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
                 onClick={() => {
                   // The press itself is the all-participants attestation; nothing is preselected.
                   rec.attest(true);
-                  void rec.start();
+                  void rec.start(recordingLocale);
                 }}
               >
                 <Mic size={20} strokeWidth={1.75} aria-hidden="true" />

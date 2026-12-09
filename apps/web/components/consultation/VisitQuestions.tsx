@@ -11,7 +11,8 @@ import {
 import type { Session } from "@/lib/session/session";
 import { processingPlace, useHostedDemo } from "@/lib/hosting";
 import { useCapability } from "@/lib/status/useCapability";
-import { SpeechPlayer } from "@/lib/voice/player";
+import { SpeechPlayer, VOICE_LABEL, type Voice } from "@/lib/voice/player";
+import { cloudSpeechHeaders } from "@/lib/voice/cloudSpeech";
 import { attachLifecycle, browserDeps, COMMAND, ConsultationRecorder } from "@/lib/voice/recorder";
 import { useSession } from "../ProfileProvider";
 import { LANG, LOCALE_NAMES } from "./labels";
@@ -133,13 +134,19 @@ export function ReviewQuestions({ draft, revision, store, onSaved }: ReviewProps
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [spoken, setSpoken] = useState<string | null>(null);
+  const [voice, setVoice] = useState<Voice | null>(null);
+  const [playbackBlocked, setPlaybackBlocked] = useState(false);
   const [player] = useState(() => new SpeechPlayer({
     fetch: (...args) => fetch(...args),
     createAudio: () => new Audio(),
     createUrl: (blob) => URL.createObjectURL(blob),
     revokeUrl: (url) => URL.revokeObjectURL(url),
+    speechHeaders: cloudSpeechHeaders,
+    preferDeviceVoice: true,
+    onVoice: setVoice,
     onState: (state, message) => {
-      if (state === "idle" || state === "error" || state === "blocked") setSpoken(null);
+      if (state === "idle" || state === "error") setSpoken(null);
+      setPlaybackBlocked(state === "blocked");
       setNotice(message ?? "");
     },
   }));
@@ -222,15 +229,20 @@ export function ReviewQuestions({ draft, revision, store, onSaved }: ReviewProps
             matchingUnavailable={!!batch?.questionIds.includes(question.id) && !!current?.unavailable}
             onSave={(answer) => void save(question.id, answer)}
             playback={spoken === question.id ? (
-              <button type="button" className="button" onClick={() => player.stop()}>Stop reading</button>
+              <>
+                {playbackBlocked && <button type="button" className="button" onClick={() => void player.resume()}>Play question</button>}
+                <button type="button" className="button" onClick={() => player.stop()}>Stop reading</button>
+              </>
             ) : (
               <button type="button" className="button" disabled={!tts || !!spoken} onClick={() => {
+                setVoice(null);
                 void player.speak(question.text, question.locale, session.signal);
                 setSpoken(question.id);
               }}>Read my question aloud</button>
             )} />
         ))}
       </ul>
+      {voice && <p className="row-meta">{VOICE_LABEL[voice]}</p>}
       <p className="hint" role="status">{notice}</p>
     </section>
   );
