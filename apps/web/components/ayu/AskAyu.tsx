@@ -1,6 +1,6 @@
 "use client";
 
-import { Mic, SendHorizontal } from "lucide-react";
+import { Mic, SendHorizontal, Square, Volume2 } from "lucide-react";
 import { AyuAvatar, type AyuState } from "./AyuAvatar";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
@@ -234,7 +234,7 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
                   : { label: "Ready", hint: micReady ? "Type a question or press Speak." : "Type a question. Speaking is not available right now." };
 
   const mood: AyuState =
-    phase === "listening" || phase === "requesting"
+    phase === "listening"
       ? "listening"
       : phase === "stopping" || phase === "transcribing" || step.kind === "thinking"
         ? "thinking"
@@ -263,27 +263,23 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
         <UrgentHelp onBack={() => setStep({ kind: "ready" })} />
       ) : (
         <>
-          <div className="ayu-stage">
+          <div className={listening ? "ayu-stage ayu-stage-live" : "ayu-stage"}>
             <AyuAvatar state={mood} size={88} />
             <div className="listening-strip" role="status" aria-live="polite">
               <p className="record-state">
-                {phase === "listening" && <span className="record-dot" aria-hidden="true" />}
+                {listening && <Mic size={18} aria-hidden="true" />}
                 {strip.label}
               </p>
               <p className="hint">{strip.hint}</p>
             </div>
+            {listening && (
+              <button type="button" className="button button-danger ayu-stop" onClick={() => rec?.stop()}>
+                <Square size={16} aria-hidden="true" /> Stop
+              </button>
+            )}
           </div>
           <div className="actions">
-            {phase === "listening" ? (
-              <>
-                <button type="button" className="button button-primary" onClick={() => rec?.stop()}>
-                  Stop
-                </button>
-                <button type="button" className="button" onClick={() => rec?.cancel()} aria-label="Cancel and discard the audio">
-                  Cancel
-                </button>
-              </>
-            ) : capturing ? (
+            {capturing ? (
               <button type="button" className="button" onClick={() => rec?.cancel()} aria-label="Cancel and discard the audio">
                 Cancel
               </button>
@@ -353,9 +349,19 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
             </div>
           )}
           {step.kind === "answered" && (
-            <div className="ayu-turn">
-              <p className="row-meta">Ayu</p>
-              <p className="ayu-caption">{step.answer.caption}</p>
+            <div className="ayu-turn ayu-response" role="region" aria-label="Ayu’s response">
+              <div className="ayu-response-head">
+                <span className="row-title"><Volume2 size={18} aria-hidden="true" /> Ayu</span>
+                {ttsReady && !capturing && !speaking && playing.state !== "blocked" && (
+                  <button type="button" className="link-button" onClick={() => void player.speak(step.answer.spoken, locale, session.signal)}>
+                    Play again
+                  </button>
+                )}
+              </div>
+              <p className="ayu-caption" lang={locale} aria-live="polite">{ttsReady ? step.answer.spoken : step.answer.caption}</p>
+              {ttsReady && step.answer.caption !== step.answer.spoken && !step.answer.spoken.startsWith(step.answer.caption) && (
+                <p className="row-meta" lang={locale}>{step.answer.caption}</p>
+              )}
               {step.answer.kind === "follow_up" &&
                 step.answer.quotes.map((q) => (
                   <blockquote key={q} className="evidence" lang={locale}>
@@ -428,11 +434,6 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
                 </ul>
               )}
               {step.offline && <p className="hint">The Sva server could not be reached, so Sva answered on this device with the same basic rules.</p>}
-                            {ttsReady && !speaking && playing.state !== "blocked" && (
-                <button type="button" className="link-button" onClick={() => void player.speak(step.answer.spoken, locale, session.signal)}>
-                  Hear again
-                </button>
-              )}
               {playing.message && <p className="hint">{playing.message}</p>}
             </div>
           )}

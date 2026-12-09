@@ -296,7 +296,7 @@ function QuestionReviewRow({
             <div className="visit-quote">
               <p className="field-label">Transcript quote</p>
               <blockquote className="segment-text" lang={lang}>{quote.text}</blockquote>
-              {unknownSpeaker && <p className="row-meta">{answered ? "Speaker confirmed for this answer" : "Speaker unconfirmed"}</p>}
+              {unknownSpeaker && <p className={answered ? "row-meta" : "visit-attribution"}>{answered ? "Speaker confirmed for this answer" : "Confirm who said this before saving"}</p>}
             </div>
           ) : !matches.length && (
             <p className="hint" role="status">

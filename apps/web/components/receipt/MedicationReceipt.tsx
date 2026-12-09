@@ -37,6 +37,7 @@ type Props = {
   overview: boolean;
   onReview: () => void;
   onShowTranscript: () => void;
+  onPendingChange: (revision: number, pending: boolean) => void;
 };
 
 function MedicationChoices<V extends string>({ label, current, onChange, options }: {
@@ -56,7 +57,7 @@ function MedicationChoices<V extends string>({ label, current, onChange, options
   );
 }
 
-export function MedicationReceipt({ transcript, retained, lang, consultationAt, hidden = false, overview, onReview, onShowTranscript }: Props) {
+export function MedicationReceipt({ transcript, retained, lang, consultationAt, hidden = false, overview, onReview, onShowTranscript, onPendingChange }: Props) {
   const { active, plans, session: manager } = useProfiles();
   const session = useSession();
   const [id] = useState(() => crypto.randomUUID());
@@ -75,7 +76,8 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
   const [applied, setApplied] = useState<number | null>(null);
   const [correcting, setCorrecting] = useState(false);
   // Suggestions from the transcript (#13): values and evidence only, never a method or checks.
-  const [found, setFound] = useState<Checked | null>(null);
+  const [extracted, setExtracted] = useState<{ revision: number; result: Checked } | null>(null);
+  const found = extracted?.revision === transcript.revision ? extracted.result : null;
   const [suggesting, setSuggesting] = useState(false);
   const canSuggest = useCapability().extraction;
   const [suggestError, setSuggestError] = useState<string | null>(null);
@@ -138,7 +140,7 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
       );
       if (signal.aborted) return;
       reviewedRevision.current = transcript.revision;
-      setFound(r);
+      setExtracted({ revision: transcript.revision, result: r });
       if (edits.current !== previousEdits) return;
       if (r.suggestions.length === 1) {
         fill(r.suggestions[0]);
@@ -149,7 +151,7 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
       }
     } catch (e) {
       if (signal.aborted || !manager.isCurrent(s)) return;
-      setFound(null);
+      setExtracted(null);
       setSuggestError(e instanceof ExtractUnavailable ? e.message : "Suggestions are unavailable right now.");
     } finally {
       if (suggestionRequest.current === controller) {
@@ -175,6 +177,8 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
   const problems = proposal ? blockers(transcript, proposal, verification) : ["Check the values: numbers must be positive, times like 08:00."];
   const ready = !!proposal && !!verification && problems.length === 0;
   const segs = new Map(transcript.segments.map((s) => [s.id, s]));
+  const pending = !!found?.suggestions.length && (applied === null || correcting);
+  useEffect(() => onPendingChange(transcript.revision, pending), [onPendingChange, transcript.revision, pending]);
 
   // A correction needs a new method and a new check of every field.
   const startCorrection = () => {
@@ -258,7 +262,7 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
               </p>
             </div>
           </div>
-          <button id="visit-open-medication" type="button" className="button button-primary" onClick={onReview}>
+          <button id="visit-open-medication" type="button" className="link-button visit-secondary-action" onClick={onReview}>
             {found && !count && !form.name.trim() ? "Add medicine" : "Review medicine"} <ArrowRight size={17} aria-hidden="true" />
           </button>
         </div>
@@ -484,6 +488,7 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
                             <span className="row-meta">
                               {" "}
                               Revision {e.revision} · {speakerLabel(segs.get(e.segmentId)!)}
+                              {segs.get(e.segmentId)?.speaker === "unknown" && <span className="visit-attribution">Confirm who said this before saving</span>}
                             </span>
                           </span>
                         )}

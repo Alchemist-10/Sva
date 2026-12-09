@@ -40,7 +40,7 @@ export function NewTranscriptForm({ profileId, defaultLocale, onCreate }: Props)
       setText("");
       setRetain(false);
     } catch {
-      setError("Couldn't open the transcript. Nothing was saved.");
+      setError("Couldn't add the transcript. Nothing was saved.");
     } finally {
       setBusy(false);
     }
@@ -126,7 +126,7 @@ export function NewTranscriptForm({ profileId, defaultLocale, onCreate }: Props)
       )}
       <div className="actions">
         <button type="submit" className="button button-primary" disabled={busy}>
-          Open transcript
+          Add the transcript
         </button>
       </div>
     </form>
