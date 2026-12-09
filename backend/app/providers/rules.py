@@ -15,6 +15,7 @@ import datetime as dt
 import re
 import uuid
 from dataclasses import dataclass, field
+from typing import Literal
 
 from sva_contracts import ExtractRequest, ExtractResponse, SpeechWarning
 
@@ -110,10 +111,10 @@ class Anchor:
 
 
 class RulesExtractor:
-    name = "rules"
-    mode = "local"
+    name: Literal["rules"] = "rules"
+    mode: Literal["local"] = "local"
 
-    def state(self) -> str:
+    def state(self) -> Literal["ready"]:
         return "ready"
 
     def extract(self, req: ExtractRequest) -> ExtractResponse:
@@ -186,7 +187,7 @@ def _anchors(segs: list[Seg], sents: list[list[tuple[int, int]]], ends: list[int
             name = Hit(i, n.start(1), n.end(1), _raw(s, n.start(1), n.end(1))) if n and n.group(1).lower() not in STOP | P.stop else None
             prev = out[-1] if out else None
             same = prev and prev.seg == i and _sentence_of(sents[i], prev.start) == _sentence_of(sents[i], m.start())
-            if name is None and same:
+            if name is None and same and prev is not None:
                 prev.strengths.append(hit)
                 continue
             out.append(Anchor(i, name.start if name else m.start(), m.end(), name, [hit]))
@@ -244,7 +245,10 @@ def _scopes(anchors: list[Anchor], segs: list[Seg], sents: list[list[tuple[int, 
 def _merge_same_name(anchors: list[Anchor]) -> list[Anchor]:
     out: list[Anchor] = []
     for a in anchors:
-        twin = next((b for b in out if a.name and b.name and b.name.value.lower() == a.name.value.lower()), None)
+        twin = next(
+            (b for b in out if a.name and b.name and isinstance(a.name.value, str) and isinstance(b.name.value, str) and b.name.value.lower() == a.name.value.lower()),
+            None,
+        )
         if twin:
             twin.strengths += a.strengths
             twin.scope += a.scope

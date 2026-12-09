@@ -10,8 +10,9 @@ fallback for a local provider.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Literal, Protocol
+from typing import Literal, Protocol
 
 from sva_contracts import ProviderStatus
 
@@ -26,8 +27,11 @@ State = Literal["ready", "starting", "unavailable", "disabled"]
 
 
 class Provider(Protocol):
-    name: ProviderName
-    mode: Literal["local", "cloud", "none"]
+    @property
+    def name(self) -> ProviderName: ...
+
+    @property
+    def mode(self) -> Literal["local", "cloud", "none"]: ...
 
     def state(self) -> State: ...
 

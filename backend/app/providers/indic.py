@@ -11,14 +11,15 @@ import uuid
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from time import monotonic
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
 
-from sva_contracts import Locale, SCHEMA_VERSION, TranscriptSegment, TranscribeResponse
+from sva_contracts import SCHEMA_VERSION, Locale, TranscribeResponse, TranscriptSegment
 
 from .whisper import SAMPLE_RATE, SpeechFailure, busy, decode_audio, timed_out
 
 if TYPE_CHECKING:
-    from onnx_asr.asr import Asr
+    class Asr(Protocol):
+        def recognize(self, samples: Any, *, sample_rate: int = ...) -> str: ...
 
 # shortcut: hard 20 s cuts can split a word at the boundary, upgrade to VAD-based segmentation.
 CHUNK_SAMPLES = 20 * SAMPLE_RATE
@@ -35,10 +36,13 @@ def _load_models(base_dir: str) -> dict[Locale, Asr] | None:
         os.environ["ORT_DISABLE_TELEMETRY"] = "1"
         import onnx_asr
 
-        return {
-            locale: onnx_asr.load_model("nemo-conformer-ctc", str(path), quantization="int8")
-            for locale, path in paths.items()
-        }
+        return cast(
+            "dict[Locale, Asr]",
+            {
+                locale: onnx_asr.load_model("nemo-conformer-ctc", str(path), quantization="int8")
+                for locale, path in paths.items()
+            },
+        )
     except (OSError, RuntimeError, ValueError):
         return None
 

@@ -11,7 +11,6 @@ from sva_contracts import QuestionMatchesRequest, QuestionMatchesResponse
 
 from .providers.answer_ranker import AnswerRanker
 
-
 MAX_BODY_BYTES = 256 * 1024
 MATCH_TIMEOUT_SECONDS = 20
 

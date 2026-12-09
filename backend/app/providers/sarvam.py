@@ -14,7 +14,13 @@ import httpx
 import numpy as np
 from numpy.typing import NDArray
 
-from sva_contracts import Locale, SCHEMA_VERSION, SpeechWarning, TranscriptSegment, TranscribeResponse
+from sva_contracts import (
+    SCHEMA_VERSION,
+    Locale,
+    SpeechWarning,
+    TranscribeResponse,
+    TranscriptSegment,
+)
 
 from .whisper import SAMPLE_RATE, SpeechFailure, decode_audio, timed_out
 

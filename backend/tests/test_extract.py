@@ -7,7 +7,14 @@ from pydantic import ValidationError
 
 from app.config import Settings
 from app.main import create_app
-from sva_contracts import CRITICAL_FIELDS, ErrorEnvelope, ExtractRequest, ExtractResponse, Health, check_evidence
+from sva_contracts import (
+    CRITICAL_FIELDS,
+    ErrorEnvelope,
+    ExtractRequest,
+    ExtractResponse,
+    Health,
+    check_evidence,
+)
 
 CASES = Path(__file__).resolve().parents[2] / "contracts" / "fixtures" / "cases"
 DEMO = ("For this fictional patient, continue metformin 500 milligram tablets. Take one tablet after breakfast every day. "

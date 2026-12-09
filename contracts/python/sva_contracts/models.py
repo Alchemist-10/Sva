@@ -9,10 +9,16 @@ absence of a clinical value is expressed explicitly (null or status
 from __future__ import annotations
 
 import datetime as dt
-import re
-from typing import Annotated, Literal, Union
+from typing import TYPE_CHECKING, Annotated, Any, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 SCHEMA_VERSION = "1.0"
 
@@ -100,7 +106,7 @@ class ErrorBody(Strict):
     retryable: bool
 
     @model_validator(mode="after")
-    def _single_line(self) -> "ErrorBody":
+    def _single_line(self) -> ErrorBody:
         if "\n" in self.message or "\r" in self.message:
             raise ValueError("error message must be a single line")
         return self
@@ -128,7 +134,7 @@ class Health(Strict):
     extraction: ProviderStatus
 
     @model_validator(mode="after")
-    def _ready_matches(self) -> "Health":
+    def _ready_matches(self) -> Health:
         all_ready = all(p.state == "ready" for p in (self.stt, self.tts, self.extraction))
         if self.status == "ready" and not all_ready:
             raise ValueError("status ready requires every mandatory provider ready")
@@ -157,7 +163,7 @@ class Capabilities(Strict):
     limits: Limits
 
     @model_validator(mode="after")
-    def _cloud_needs_flag(self) -> "Capabilities":
+    def _cloud_needs_flag(self) -> Capabilities:
         clouds = [p for p in (self.stt.status, self.tts.status, self.extraction) if p.mode == "cloud" and p.state != "disabled"]
         if clouds and not self.externalProvidersAllowed:
             raise ValueError("cloud provider enabled while external providers are disallowed")
@@ -178,7 +184,7 @@ class TranscribeMetadata(Strict):
     externalProcessingConsent: bool
 
     @model_validator(mode="after")
-    def _consent(self) -> "TranscribeMetadata":
+    def _consent(self) -> TranscribeMetadata:
         if self.purpose == "consultation" and not self.participantAttestation:
             raise ValueError("consultation capture requires all-participants attestation")
         if self.processing == "cloud" and not self.externalProcessingConsent:
@@ -195,7 +201,7 @@ class TranscriptSegment(Strict):
     attributionSource: AttributionSource
 
     @model_validator(mode="after")
-    def _timing_and_attribution(self) -> "TranscriptSegment":
+    def _timing_and_attribution(self) -> TranscriptSegment:
         if (self.startMs is None) != (self.endMs is None):
             raise ValueError("startMs and endMs must both be null or both set")
         if self.startMs is not None and self.endMs is not None and self.endMs < self.startMs:
@@ -226,7 +232,7 @@ class TranscribeResponse(Strict):
     warnings: list[SpeechWarning]
 
     @model_validator(mode="after")
-    def _no_inferred_speaker(self) -> "TranscribeResponse":
+    def _no_inferred_speaker(self) -> TranscribeResponse:
         _unique_ids(self.segments)
         if any(s.speaker != "unknown" for s in self.segments):
             raise ValueError("speech providers must not attribute speakers")
@@ -252,7 +258,7 @@ class TranscriptRevision(Strict):
     segments: Annotated[list[TranscriptSegment], Field(min_length=1)]
 
     @model_validator(mode="after")
-    def _ids(self) -> "TranscriptRevision":
+    def _ids(self) -> TranscriptRevision:
         _unique_ids(self.segments)
         return self
 
@@ -270,7 +276,7 @@ class Evidence(Strict):
     quote: Annotated[str, StringConstraints(min_length=1, max_length=1000)]
 
     @model_validator(mode="after")
-    def _span(self) -> "Evidence":
+    def _span(self) -> Evidence:
         if self.endChar - self.startChar != cp_len(self.quote):
             raise ValueError("span length must equal quote length in code points")
         return self
@@ -285,9 +291,12 @@ class _FieldBase(Strict):
     origin: FieldOrigin
     evidence: Evidence | None
 
+    if TYPE_CHECKING:
+        value: Any
+
     @model_validator(mode="after")
     def _status(self):
-        v = getattr(self, "value")
+        v = self.value
         if self.status == "present" and v is None:
             raise ValueError("present field needs a value")
         if self.status != "present" and v is not None:
@@ -338,7 +347,7 @@ class DateField(_FieldBase):
     value: LocalDate | None
 
     @model_validator(mode="after")
-    def _real_date(self) -> "DateField":
+    def _real_date(self) -> DateField:
         if self.value is not None:
             _valid_date(self.value)
         return self
@@ -390,7 +399,7 @@ class NoteProposal(_ProposalBase):
 
 
 Proposal = Annotated[
-    Union[MedicationProposal, FollowUpProposal, MeasurementTaskProposal, NoteProposal],
+    MedicationProposal | FollowUpProposal | MeasurementTaskProposal | NoteProposal,
     Field(discriminator="kind"),
 ]
 
@@ -421,7 +430,7 @@ class QuestionMatchesRequest(Strict):
     ]
 
     @model_validator(mode="after")
-    def _valid_candidates(self) -> "QuestionMatchesRequest":
+    def _valid_candidates(self) -> QuestionMatchesRequest:
         if any(len(set(query.candidates)) != len(query.candidates)
                or max(query.candidates) >= len(self.passages) for query in self.questions):
             raise ValueError("candidate indexes must refer to distinct passages")
@@ -441,7 +450,7 @@ class ExtractRequest(Strict):
     timezone: Timezone
 
     @model_validator(mode="after")
-    def _check(self) -> "ExtractRequest":
+    def _check(self) -> ExtractRequest:
         _unique_ids(self.segments)
         _valid_date(self.sessionLocalDate)
         return self
@@ -456,7 +465,7 @@ class ExtractResponse(Strict):
     warnings: list[SpeechWarning]
 
     @model_validator(mode="after")
-    def _check(self) -> "ExtractResponse":
+    def _check(self) -> ExtractResponse:
         for c in self.candidates:
             if c.kind != "note" and any(f.origin != "extraction" for _, f in proposal_fields(c)):
                 raise ValueError("extractor output cannot claim user edits")
@@ -484,7 +493,7 @@ class CandidateRecord(Strict):
     verification: Verification | None
 
     @model_validator(mode="after")
-    def _check(self) -> "CandidateRecord":
+    def _check(self) -> CandidateRecord:
         if (self.attribution == "unknown") != (self.attributionSource == "none"):
             raise ValueError("a known speaker requires user labeling")
         verified = self.state in ("verified", "applied")
@@ -506,11 +515,11 @@ def _check_verifiable(r: CandidateRecord) -> None:
         raise ValueError("ambiguous field blocks verification")
     if set(p.uncertainty) & {"CONFLICT", "UNSUPPORTED_SCHEDULE"}:
         raise ValueError("conflicting or unsupported instructions stay pending")
-    if set(r.verification.attestedFields) != set(fields):
+    if r.verification is None or set(r.verification.attestedFields) != set(fields):
         raise ValueError("every critical field must be individually attested")
     need = {"medication": ["name", "dose", "frequency"], "follow_up": ["date"], "measurement_task": ["metric", "frequency"]}[p.kind]
     if p.kind == "medication":
-        slots = {"daily": 1, "twice_daily": 2, "weekly": 1}.get(p.frequency.value)
+        slots = {"daily": 1, "twice_daily": 2, "weekly": 1}.get(p.frequency.value or "")
         if p.explicitTimes.value is not None and len(p.explicitTimes.value) != slots:
             raise ValueError("explicit times must match the frequency")
         if p.frequency.value == "twice_daily" and p.explicitTimes.status != "present":
@@ -532,7 +541,7 @@ class ConsultationReview(Strict):
     candidates: list[CandidateRecord]
 
     @model_validator(mode="after")
-    def _check(self) -> "ConsultationReview":
+    def _check(self) -> ConsultationReview:
         t = self.transcript
         if t.profileId != self.profileId or t.consultationId != self.consultationId:
             raise ValueError("transcript belongs to another profile or consultation")
@@ -681,7 +690,7 @@ class LogObservation(_IntentBase):
     slots: ObservationSlots
 
     @model_validator(mode="after")
-    def _unit(self) -> "LogObservation":
+    def _unit(self) -> LogObservation:
         if self.slots.value is not None and self.slots.unit is None and self.clarification is None:
             raise ValueError("a value without an explicit unit must request clarification")
         return self
@@ -703,11 +712,7 @@ class Unsupported(_IntentBase):
 
 
 IntentResult = Annotated[
-    Union[
-        QueryToday, QueryNextAppointment, QueryConsultation, LogDose, SnoozeReminder,
-        LogObservation, LogSymptom, StartConsultation, SwitchProfile, ConfirmAction,
-        CancelAction, Unsupported, UrgentHelp,
-    ],
+    QueryToday | QueryNextAppointment | QueryConsultation | LogDose | SnoozeReminder | LogObservation | LogSymptom | StartConsultation | SwitchProfile | ConfirmAction | CancelAction | Unsupported | UrgentHelp,
     Field(discriminator="intent"),
 ]
 

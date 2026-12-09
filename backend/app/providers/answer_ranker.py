@@ -4,8 +4,8 @@ from functools import cached_property
 from pathlib import Path
 
 import numpy as np
-from sva_contracts import QuestionMatchesRequest, QuestionMatchesResponse
 
+from sva_contracts import QuestionMatchesRequest, QuestionMatchesResponse
 
 # E5 cosine scores are not calibrated probabilities. These thresholds are
 # conservative starting points and only produce reviewable suggestions.
@@ -63,7 +63,7 @@ class AnswerRanker:
                 "attention_mask": mask,
                 "token_type_ids": np.asarray([item.type_ids for item in encoded], dtype=np.int64),
             }
-            hidden, = session.run(["last_hidden_state"], {name: inputs[name] for name in input_names})
+            hidden = np.asarray(session.run(["last_hidden_state"], {name: inputs[name] for name in input_names})[0])
             pooled = (hidden * mask[:, :, None]).sum(axis=1) / mask.sum(axis=1, keepdims=True)
             vectors.append(pooled / np.maximum(np.linalg.norm(pooled, axis=1, keepdims=True), 1e-12))
 

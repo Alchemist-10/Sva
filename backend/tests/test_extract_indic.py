@@ -3,7 +3,6 @@ import os
 from pathlib import Path
 
 import pytest
-
 from test_extract import IDS, body, meds, post, run, view
 
 ROOT = Path(__file__).resolve().parents[2]

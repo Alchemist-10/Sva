@@ -2,7 +2,6 @@ import json
 import os
 
 import pytest
-
 from test_extract import IDS, body, meds, post, run
 from test_extract_indic import DOCTOR, ROOT, manifest
 

@@ -13,21 +13,36 @@ from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException
 from starlette.requests import ClientDisconnect
 
-from sva_contracts import Capabilities, ErrorEnvelope, Health, Limits, SpeechCapability, TranscribeResponse
+from sva_contracts import (
+    Capabilities,
+    ErrorBody,
+    ErrorEnvelope,
+    Health,
+    Limits,
+    Locale,
+    SpeechCapability,
+    TranscribeResponse,
+)
 
 from . import config
 from .extract import add_extract_route
-from .question_matches import add_question_matches_route
+from .intent import IntentFailure, read_intent_request, respond
 from .providers.espeak import LocalEspeak, SpeakFailure
 from .providers.indic import LocalIndic
 from .providers.registry import Provider, resolve, status
 from .providers.sarvam import SarvamSTT, SarvamTTS, request_key
 from .providers.whisper import LocalWhisper, SpeechFailure, busy, timed_out
-from .intent import IntentFailure, read_intent_request, respond
+from .question_matches import add_question_matches_route
 from .speak import read_speak_request
-from .transcribe import MAX_COMMAND_SECONDS, MAX_CONSULTATION_SECONDS, MAX_UPLOAD_BYTES, REQUEST_TIMEOUT_SECONDS, read_upload
+from .transcribe import (
+    MAX_COMMAND_SECONDS,
+    MAX_CONSULTATION_SECONDS,
+    MAX_UPLOAD_BYTES,
+    REQUEST_TIMEOUT_SECONDS,
+    read_upload,
+)
 
-LOCALES = ["en-IN", "ml-IN", "hi-IN"]
+LOCALES: list[Locale] = ["en-IN", "ml-IN", "hi-IN"]
 INDIC_LOCALES = ("ml-IN", "hi-IN")
 LIMITS = Limits(maxUploadBytes=MAX_UPLOAD_BYTES, maxConsultationSeconds=MAX_CONSULTATION_SECONDS,
                 maxCommandSeconds=MAX_COMMAND_SECONDS, maxSpeakChars=500)
@@ -38,7 +53,10 @@ HTTP_CODES = {400: "INVALID_INPUT", 404: "INVALID_INPUT", 405: "INVALID_INPUT", 
 
 
 def error(code: str, message: str, http: int, retryable: bool = False) -> JSONResponse:
-    body = ErrorEnvelope(error={"code": code, "message": message, "retryable": retryable}, requestId=str(uuid.uuid4()))
+    body = ErrorEnvelope(
+        error=ErrorBody.model_validate({"code": code, "message": message, "retryable": retryable}),
+        requestId=str(uuid.uuid4()),
+    )
     return JSONResponse(body.model_dump(), status_code=http, headers=NO_STORE)
 
 

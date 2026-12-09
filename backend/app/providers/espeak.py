@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import unicodedata
 from dataclasses import dataclass, field
+from typing import Literal
 
 VOICES = {"en-IN": "en-gb", "ml-IN": "ml", "hi-IN": "hi"}
 RATE_WPM = "140"
@@ -34,15 +35,15 @@ def clean_text(text: str) -> str:
 @dataclass
 class LocalEspeak:
     binary: str = "espeak-ng"
-    name: str = "espeak-ng"
-    mode: str = "local"
+    name: Literal["espeak-ng"] = "espeak-ng"
+    mode: Literal["local"] = "local"
     _ready: bool | None = field(default=None, init=False)
     _slot: asyncio.Lock = field(default_factory=asyncio.Lock, init=False)
 
     def _path(self) -> str | None:
         return shutil.which(self.binary)
 
-    def state(self) -> str:
+    def state(self) -> Literal["ready", "unavailable"]:
         if self._ready is None:
             self._ready = self._check_voices()
         return "ready" if self._ready else "unavailable"

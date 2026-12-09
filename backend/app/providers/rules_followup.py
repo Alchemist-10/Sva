@@ -15,10 +15,23 @@ from __future__ import annotations
 import calendar
 import datetime as dt
 import re
-from functools import lru_cache
+from functools import cache
 from types import SimpleNamespace
 
-from .rules_indic import COUNTS, EITHER, IND, L, NUM, R, SEP, WEEKDAYS, _n, _pick, _table, alt
+from .rules_indic import (
+    COUNTS,
+    EITHER,
+    IND,
+    NUM,
+    SEP,
+    WEEKDAYS,
+    L,
+    R,
+    _n,
+    _pick,
+    _table,
+    alt,
+)
 
 EN_N = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
         "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15}
@@ -70,7 +83,7 @@ PLACE = (["ആശുപത്രി", "ഹോസ്പിറ്റൽ", "ക്�
 PLACE_STOP = (["വീണ്ടും", "ഈ", "ആ", "फिर", "से", "को", "में", "इस", "उस", "दोबारा"], [], [])
 
 
-@lru_cache(maxsize=None)
+@cache
 def patterns(locale: str) -> SimpleNamespace:
     p = lambda e: alt(_pick(e, locale))  # noqa: E731
     nums = _table(NUMS, locale)

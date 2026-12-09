@@ -2,11 +2,10 @@ import os
 
 import pytest
 from fastapi.testclient import TestClient
-from sva_contracts import QuestionMatchesRequest
 
 from app.main import create_app
 from app.providers.answer_ranker import AnswerRanker, best_match
-
+from sva_contracts import QuestionMatchesRequest
 
 HINGLISH = "Follow-up ke liye do hafte baad aaiye."
 STT_QUOTE = "कोलो अब के लिए दो हफ़्ते बाद आए"

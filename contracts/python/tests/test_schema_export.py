@@ -1,4 +1,3 @@
-import json
 import pathlib
 
 from export_schema import render

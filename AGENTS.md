@@ -145,8 +145,8 @@ Experience:
 | `apps/web` | `cd apps/web && npm ci && npm run lint && npm run typecheck && npm test && npm run build` |
 | `apps/server` | `cd apps/server && npm ci && npm run lint && npm run typecheck && npm test` (integration tests need `DATABASE_URL`; `docker compose --profile local-db up -d db` starts one) |
 | `packages/db` | `cd packages/db && npm ci && npm run typecheck && npm run check` (migration drift) |
-| `contracts` | `cd contracts/ts && npm ci && npm test`; `cd contracts/python && python -m pytest` |
-| `backend` | `cd backend && python -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python -m pytest -q` |
+| `contracts` | `cd contracts/ts && npm ci && npm test`; `cd contracts/python && uv venv && uv pip install -r requirements.txt && uvx ruff==0.17.6 check --config ../../ruff.toml . && uvx pyright==1.1.414 --pythonpath .venv/bin/python sva_contracts && .venv/bin/python -m pytest -q` |
+| `backend` | `cd backend && uv venv && uv pip install -r requirements.txt && uvx ruff==0.17.6 check --config ../ruff.toml . && uvx pyright==1.1.414 --pythonpath .venv/bin/python app && .venv/bin/python -m pytest -q` |
 | `apps/mobile` | `cd apps/mobile && npm ci && npx cap sync android` (build in CI) |
 | `site` | `cd site && npm ci && npm run build` |
 | Whole stack | `docker compose up --build` then `bash scripts/smoke.sh` |

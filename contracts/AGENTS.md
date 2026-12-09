@@ -30,9 +30,11 @@ Shared wire and evidence contracts (schema version `1.0`) for the web app, the F
 ## Commands
 
 ```sh
-# Python (3.11+)
+# Python (3.12+)
 cd contracts/python
-python -m venv .venv && .venv/bin/pip install -r requirements.txt
+uv venv && uv pip install -r requirements.txt
+uvx ruff==0.17.6 check --config ../../ruff.toml .
+uvx pyright==1.1.414 --pythonpath .venv/bin/python sva_contracts
 .venv/bin/python -m pytest -q
 .venv/bin/python export_schema.py      # after changing models; the drift test fails otherwise
 

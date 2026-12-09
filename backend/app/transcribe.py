@@ -1,7 +1,7 @@
 """Validate the local transcription request before reading or decoding its audio."""
 
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 
 from fastapi import Request
 from pydantic import ValidationError
@@ -19,7 +19,7 @@ MAX_COMMAND_SECONDS = 30
 REQUEST_TIMEOUT_SECONDS = 120
 
 
-async def _bounded_body(request: Request) -> AsyncIterator[bytes]:
+async def _bounded_body(request: Request) -> AsyncGenerator[bytes, None]:
     received = 0
     async for chunk in request.stream():
         received += len(chunk)

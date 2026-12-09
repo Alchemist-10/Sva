@@ -13,21 +13,30 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
+      - uses: astral-sh/setup-uv@v7
+        with: { python-version: "3.12", enable-cache: true }
       - uses: actions/setup-node@v4
         with: { node-version: "22.20.0" }
-      - run: pip install -r contracts/python/requirements.txt
-      - run: cd contracts/python && python -m pytest -q
+      - run: |
+          cd contracts/python
+          uv venv && uv pip install -r requirements.txt
+          uvx ruff==0.17.6 check --config ../../ruff.toml .
+          uvx pyright==1.1.414 --pythonpath .venv/bin/python sva_contracts
+          .venv/bin/python -m pytest -q
       - run: cd contracts/ts && npm ci --no-audit --no-fund && npm run typecheck && npm test
 
   backend:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: cd backend && pip install -r requirements.txt && python -m pytest -q
+      - uses: astral-sh/setup-uv@v7
+        with: { python-version: "3.12", enable-cache: true }
+      - run: |
+          cd backend
+          uv venv && uv pip install -r requirements.txt
+          uvx ruff==0.17.6 check --config ../ruff.toml .
+          uvx pyright==1.1.414 --pythonpath .venv/bin/python app
+          .venv/bin/python -m pytest -q
 
   web:
     runs-on: ubuntu-24.04

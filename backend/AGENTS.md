@@ -24,7 +24,9 @@ Stateless FastAPI service for speech, extraction and intent parsing. Root `AGENT
 
 ```sh
 cd backend
-python -m venv .venv && .venv/bin/pip install -r requirements.txt   # installs ../contracts/python
+uv venv && uv pip install -r requirements.txt   # installs ../contracts/python
+uvx ruff==0.17.6 check --config ../ruff.toml .
+uvx pyright==1.1.414 --pythonpath .venv/bin/python app
 .venv/bin/python -m pytest -q   # real-eSpeak tests skip unless espeak-ng is installed
 docker compose run --rm --no-deps -v "$PWD/tests:/src/backend/tests:ro" api python -m pytest -q -p no:cacheprovider tests/test_speak.py -k real   # from repo root, use backend/tests
 .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000

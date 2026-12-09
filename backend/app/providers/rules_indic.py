@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from functools import lru_cache
+from functools import cache
 from types import SimpleNamespace
 
 IND = "ऀ-ॣ०-ॿഀ-ൿ"
@@ -165,7 +165,7 @@ def _table(d: dict, locale: str) -> dict[str, object]:
     return {_n(w): k for k, e in d.items() for w in _pick(e, locale)}
 
 
-@lru_cache(maxsize=None)
+@cache
 def patterns(locale: str, latin_unit: str) -> SimpleNamespace:
     p = lambda e: alt(_pick(e, locale))  # noqa: E731
     units = _table(UNITS, locale)
@@ -238,6 +238,7 @@ def dose_value(P: SimpleNamespace):
 
 
 def meal_value(m: re.Match):
+    assert m.lastgroup is not None
     rel, meal = m.lastgroup.split("_")
     return {"relation": rel, "meal": meal}, False
 

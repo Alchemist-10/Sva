@@ -14,9 +14,17 @@ from typing import TYPE_CHECKING, Literal
 
 import av
 import numpy as np
+from av.error import FFmpegError
 from numpy.typing import NDArray
 
-from sva_contracts import ErrorCode, Locale, SCHEMA_VERSION, SpeechWarning, TranscriptSegment, TranscribeResponse
+from sva_contracts import (
+    SCHEMA_VERSION,
+    ErrorCode,
+    Locale,
+    SpeechWarning,
+    TranscribeResponse,
+    TranscriptSegment,
+)
 
 if TYPE_CHECKING:
     from faster_whisper import WhisperModel
@@ -31,7 +39,7 @@ MEDIA_FORMATS = {
     "audio/x-m4a": "mov",
 }
 LANGUAGES: dict[Locale, str] = {"en-IN": "en", "ml-IN": "ml", "hi-IN": "hi"}
-LOCALES = {language: locale for locale, language in LANGUAGES.items()}
+LOCALES: dict[str, Locale] = {language: locale for locale, language in LANGUAGES.items()}
 # Decoding is greedy at temperature 0 with no fallback, so the same clip gives the same
 # transcript and a looping decode is not retried at higher temperatures. New tokens per
 # 30 s window are bounded by the clip length: correct Malayalam fixture text is up to
@@ -72,7 +80,7 @@ def decode_audio(audio: bytes, media_type: str, max_seconds: int, deadline: floa
     sample_count = 0
     resampler = av.AudioResampler(format="s16", layout="mono", rate=SAMPLE_RATE)
     try:
-        with av.open(BytesIO(audio), format=MEDIA_FORMATS[media_type]) as container:
+        with av.open(BytesIO(audio), mode="r", format=MEDIA_FORMATS[media_type]) as container:
             if len(container.streams) != 1 or len(container.streams.audio) != 1:
                 raise unsupported_media()
 
@@ -89,7 +97,7 @@ def decode_audio(audio: bytes, media_type: str, max_seconds: int, deadline: floa
                     raise timed_out()
                 append_frames(resampler.resample(frame))
             append_frames(resampler.resample(None))
-    except (av.FFmpegError, ValueError, OverflowError) as exc:
+    except (FFmpegError, ValueError, OverflowError) as exc:
         raise unsupported_media() from exc
 
     if not chunks:
