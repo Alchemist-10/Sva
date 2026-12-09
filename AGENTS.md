@@ -36,21 +36,37 @@ Do not explore the repository broadly. If the issue does not give you enough to 
    gh issue comment <n> --repo moneytosms/Sva --body "Claimed. Agent: <tool/model>. Branch: issue/<n>-<slug>."
    ```
    Then re-read the issue: if someone else is also assigned or claimed first, unassign yourself and pick another.
-3. **Branch from fresh main.**
+3. **Branch from fresh main, and pull frequently.**
    ```sh
    git fetch origin && git switch -c issue/<n>-<slug> origin/main
+   ```
+   While you work (before big edits, before final verify, and right before merging), pull the latest `main` so you pick up teammates' and other agents' merged work early:
+   ```sh
+   git fetch origin && git merge origin/main
    ```
 4. **Read first**, then implement only what the issue asks, only in the files it says you own (section 3).
 5. **Verify.** Run every command in the issue's "Verify" section and the gate commands for each package you touched (section 6). All must pass. Do not delete or skip tests to pass.
 6. **Record.** Add one line under `## [Unreleased]` in `CHANGELOG.md` (Added / Changed / Removed / Fixed). If you learned something a future agent would trip on, add a 2-4 line entry to `docs/learnings.md`. If you made a decision the issue left open, add an entry to `docs/decisions.md`. If you created a meaningful new directory, create or update its `AGENTS.md` (section 7).
-7. **Open the PR.**
+7. **Merge to `main` (PR or direct).** Pull the latest `main` again (`git fetch origin && git merge origin/main`); if `origin/main` had new commits, resolve any conflicts and re-run the gate before landing. You have collaborator access and may land your own verified work either way:
+   - **Via PR (recommended when bundled or large):**
+     ```sh
+     git push -u origin HEAD
+     gh pr create --repo moneytosms/Sva --base main --title "<conventional title> (#<n>)" --body-file <file>
+     gh pr merge --repo moneytosms/Sva --merge --delete-branch
+     ```
+     PR body: `Closes #<n>`, what changed (paths), the acceptance checklist from the issue with each item ticked or explained, the exact commands you ran with results, anything not done and why, screenshots for UI at 360 px.
+   - **Direct merge to `main` (for clean, small verified tickets):**
+     ```sh
+     git switch main && git pull --ff-only origin main
+     git merge --no-ff issue/<n>-<slug> -m "<conventional title> (#<n>)"
+     git push origin main && git branch -d issue/<n>-<slug>
+     ```
+     Never push unverified work straight to `main` without running the verify and package gates first.
+8. **Close and hand off.** If you merged directly without `Closes #<n>`, close the issue and record what landed:
    ```sh
-   git fetch origin && git merge origin/main   # resolve conflicts, re-run verify
-   git push -u origin HEAD
-   gh pr create --repo moneytosms/Sva --base main --title "<conventional title> (#<n>)" --body-file <file>
+   gh issue close <n> --repo moneytosms/Sva --comment "Done: merged to main (<commit or PR URL>). Verified: <commands>."
    ```
-   PR body: `Closes #<n>`, what changed (paths), the acceptance checklist from the issue with each item ticked or explained, the exact commands you ran with results, anything not done and why, screenshots for UI at 360 px.
-8. **Hand off.** Comment on the issue: "Ready for review: <PR URL>". Do not merge your own PR. The lead (or a delegated reviewer) merges.
+   Do not leave completed issues open (it blocks downstream tickets).
 
 If you stop before finishing, push your branch and comment what is done, what is left, and the next step; then unassign yourself.
 
@@ -143,9 +159,9 @@ A ticket that creates a meaningful module (for example `apps/server`, `packages/
 
 ## 8. Git
 
-- One issue, one branch (`issue/<n>-<slug>`), one PR. Never push to `main`. Never force-push a shared branch, never rewrite published history, never `git reset --hard` or `git clean -fd` someone else's work.
+- Work on `issue/<n>-<slug>`, pull `origin/main` frequently (`git fetch origin && git merge origin/main`), and never force-push, rewrite published history, or `git reset --hard` / `git clean -fd` someone else's work. Only push to `main` (directly or via PR merge) after pulling latest `origin/main` and passing all ticket `Verify` and package gate commands.
 - Conventional commits, imperative, 72 characters or fewer, issue number at the end: `feat(server): add care link scopes (#123)`. No AI attribution lines.
-- Merge `origin/main` into your branch (do not rebase published branches) and re-run the gate before asking for review.
+- Merge `origin/main` into your branch (do not rebase published branches) and re-run the gate if `origin/main` changed before merging.
 
 ## 9. Ticket anatomy (for whoever writes tickets)
 
@@ -153,4 +169,4 @@ Every implementation issue has: title `[KEY] imperative summary`; milestone; lab
 
 ## 10. Team
 
-Lead: @moneytosms (scope, priorities, review, merges, releases). Contributors: @nidheerakesh (also native Malayalam and Hindi reviewer), Akshay (@Alchemist-10; deployment owner: Azure subscription, VM, DNS, production secrets; issues in the `area:deploy` lane are his), and one more contributor. No other area is reserved. Agents never deploy, change DNS, spend money, rotate secrets, publish releases, merge PRs or change repository settings without explicit approval from the lead (or, for `area:deploy` work, from Akshay) given on the issue or in the session. Approval covers only the action named; ask again for the next one.
+Lead: @moneytosms (scope, priorities, releases). Contributors: @nidheerakesh (also native Malayalam and Hindi reviewer), Akshay (@Alchemist-10; deployment owner: Azure subscription, VM, DNS, production secrets; issues in the `area:deploy` lane are his), and one more contributor. No other area is reserved. Collaborator agents may merge verified ticket branches/PRs to `main` (section 2), but agents never deploy, change DNS, spend money, rotate secrets, publish releases or change repository settings without explicit approval from the lead (or, for `area:deploy` work, from Akshay) given on the issue or in the session. Approval covers only the action named; ask again for the next one.
