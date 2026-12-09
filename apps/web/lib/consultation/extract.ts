@@ -99,9 +99,9 @@ export function checkFollowUps(t: TranscriptRevision, json: unknown, consultatio
   return { suggestions: ok.map((p) => prefillFollowUp(p, consultationDate)), dropped, skipped };
 }
 
-type Opts = { sessionId: string; consultationAt: string; timezone: string; signal: AbortSignal };
+export type ExtractOptions = { sessionId: string; consultationAt: string; timezone: string; signal: AbortSignal };
 
-export async function suggestMedications(t: TranscriptRevision, opts: Opts): Promise<Checked> {
+export async function suggestMedications(t: TranscriptRevision, opts: ExtractOptions): Promise<Checked> {
   const checked = checkResponse(t, await requestExtract(t, opts));
   if (checked.suggestions.length < 2) return checked;
 
@@ -141,11 +141,11 @@ export async function suggestMedications(t: TranscriptRevision, opts: Opts): Pro
   }
 }
 
-export async function suggestFollowUps(t: TranscriptRevision, opts: Opts): Promise<FuChecked> {
+export async function suggestFollowUps(t: TranscriptRevision, opts: ExtractOptions): Promise<FuChecked> {
   return checkFollowUps(t, await requestExtract(t, opts), localDateIn(opts.consultationAt, opts.timezone));
 }
 
-async function requestExtract(t: TranscriptRevision, opts: Opts): Promise<unknown> {
+export async function requestExtract(t: TranscriptRevision, opts: ExtractOptions): Promise<unknown> {
   let res: Response;
   try {
     res = await fetch("/api/extract", {

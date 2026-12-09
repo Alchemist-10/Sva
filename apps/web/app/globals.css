@@ -1608,6 +1608,26 @@ h3.section-heading {
   font-weight: 650;
 }
 
+.visit-summary-quotes {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+
+.visit-summary-quotes > div {
+  border-inline-start: 2px solid var(--sva-rule);
+  padding-inline-start: 10px;
+  overflow-wrap: anywhere;
+}
+
+.visit-summary-quotes dd {
+  margin: 2px 0 6px;
+}
+
+.visit-summary-quotes .row-meta {
+  margin: 0;
+}
+
 .visit-question-list {
   margin: 0;
   padding: 0;

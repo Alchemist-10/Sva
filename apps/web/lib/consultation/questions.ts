@@ -45,7 +45,7 @@ const terms = (text: string) =>
   new Set((text.normalize("NFKC").toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])
     .filter((token) => token.length >= 4 && !COMMON.has(token)));
 
-function answerExcerpts(text: string): string[] {
+export function answerExcerpts(text: string): string[] {
   // Keep punctuation and negation exactly as written, including decimals such as 2.5.
   return text.split(/(?<=[.!?।;])\s+|\n+|(?<=,)\s+(?=(?:you|we|please|come|return|bring|take|carry|do not|don['’]?t)\b)/iu)
     .map((part) => part.trim()).filter(Boolean);
