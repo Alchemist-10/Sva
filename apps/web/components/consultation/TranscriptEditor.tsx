@@ -186,7 +186,7 @@ export function TranscriptEditor({ store, draft, profileName, onChanged, onDisca
           <div className="visit-icon-label">
             <ClipboardCheck size={21} aria-hidden="true" />
             <div>
-              <p className="row-title">Ready for your review</p>
+              <p className="row-title">Needs your review</p>
               <p className="row-meta">{[medicinePending && "Medicine", followUpPending && "Follow-up"].filter(Boolean).join(" · ")}</p>
             </div>
           </div>
