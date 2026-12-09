@@ -7,7 +7,11 @@
 import { ErrorEnvelope } from "@sva/contracts";
 
 export type PlayerState = "idle" | "loading" | "playing" | "blocked" | "error";
-export type Voice = "prerendered" | "espeak" | "sarvam";
+export type Voice = "prerendered" | "espeak" | "sarvam" | "device";
+
+export const VOICE_LABEL: Record<Voice, string> = {
+  prerendered: "Recorded voice", espeak: "Basic local voice", sarvam: "Sarvam natural voice", device: "Device voice",
+};
 
 export type AudioLike = {
   src: string;
@@ -28,6 +32,7 @@ export type PlayerDeps = {
   onVoice?: (v: Voice) => void;
   // Extra request headers for /api/speak (cloud consent and key). Empty unless cloud speech is active.
   speechHeaders?: () => Record<string, string>;
+  preferDeviceVoice?: boolean;
 };
 
 const FAILED = "Ayu could not speak just now. The text is shown above.";
@@ -40,6 +45,7 @@ export class SpeechPlayer {
   private url: string | null = null;
   private cache: { key: string; blob: Blob; voice: Voice } | null = null;
   private unlisten: (() => void) | null = null;
+  private deviceStop: (() => void) | null = null;
 
   constructor(private readonly d: PlayerDeps) {}
 
@@ -52,7 +58,62 @@ export class SpeechPlayer {
       sessionSignal.addEventListener("abort", off, { once: true });
       this.unlisten = () => sessionSignal.removeEventListener("abort", off);
     }
-    const key = `${locale}\n${text}`;
+    const headers = this.d.speechHeaders?.() ?? {};
+    const cloud = headers["X-Sva-External-Consent"] === "true";
+    if (!cloud && this.d.preferDeviceVoice && this.playOnDevice(text, locale, token, () => {
+      void this.playAudio(text, locale, token, headers, cloud, sessionSignal);
+    })) return;
+    await this.playAudio(text, locale, token, headers, cloud, sessionSignal);
+  }
+
+  private playOnDevice(text: string, locale: string, token: number, fallback: () => void): boolean {
+    if (typeof window === "undefined" || !window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return false;
+    const engine = window.speechSynthesis;
+    const language = locale.split("-")[0];
+    const voices = engine.getVoices().filter((voice) => voice.localService && voice.lang.split("-")[0] === language);
+    const voice = voices.find((item) => item.lang.toLowerCase() === locale.toLowerCase()) ?? voices[0];
+    if (!voice) return false;
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.lang = voice.lang;
+    speech.voice = voice;
+    const failed = () => {
+      if (token !== this.token) return;
+      this.deviceStop?.();
+      this.deviceStop = null;
+      fallback();
+    };
+    const timeout = setTimeout(failed, 3000);
+    this.deviceStop = () => {
+      clearTimeout(timeout);
+      speech.onstart = null;
+      speech.onend = null;
+      speech.onerror = null;
+      engine.cancel();
+    };
+    speech.onstart = () => {
+      clearTimeout(timeout);
+      if (token !== this.token) return;
+      this.d.onVoice?.("device");
+      this.d.onState("playing");
+    };
+    speech.onend = () => {
+      if (token !== this.token) return;
+      clearTimeout(timeout);
+      this.deviceStop = null;
+      this.finish("idle");
+    };
+    speech.onerror = failed;
+    this.d.onState("loading");
+    try {
+      engine.speak(speech);
+    } catch {
+      failed();
+    }
+    return true;
+  }
+
+  private async playAudio(text: string, locale: string, token: number, headers: Record<string, string>, cloud: boolean, sessionSignal?: AbortSignal): Promise<void> {
+    const key = `${cloud ? "cloud" : "local"}\n${locale}\n${text}`;
     let hit = this.cache?.key === key ? this.cache : null;
     if (!hit) {
       this.ctl = new AbortController();
@@ -65,7 +126,7 @@ export class SpeechPlayer {
       if (pre) {
         hit = { key, blob: pre, voice: "prerendered" };
       } else {
-        const res = await this.fetchSpeech(text, locale, signal);
+        const res = await this.fetchSpeech(text, locale, signal, headers);
         if (!live()) return;
         if ("error" in res) {
           this.d.onState("error", res.error);
@@ -73,7 +134,7 @@ export class SpeechPlayer {
         }
         hit = { key, blob: res.blob, voice: res.voice };
       }
-      this.cache = hit;
+      this.cache = cloud && hit.voice === "espeak" ? null : hit;
     }
     this.d.onVoice?.(hit.voice);
     this.url = this.d.createUrl(hit.blob);
@@ -91,11 +152,11 @@ export class SpeechPlayer {
     return r.blob();
   }
 
-  private async fetchSpeech(text: string, locale: string, signal: AbortSignal): Promise<{ blob: Blob; voice: Voice } | { error: string }> {
+  private async fetchSpeech(text: string, locale: string, signal: AbortSignal, headers: Record<string, string>): Promise<{ blob: Blob; voice: Voice } | { error: string }> {
     try {
       const r = await this.d.fetch("/api/speak", {
         method: "POST",
-        headers: { "content-type": "application/json", ...this.d.speechHeaders?.() },
+        headers: { "content-type": "application/json", ...headers },
         body: JSON.stringify({ text, locale }),
         signal,
       });
@@ -134,6 +195,8 @@ export class SpeechPlayer {
   }
 
   private release(): void {
+    this.deviceStop?.();
+    this.deviceStop = null;
     this.unlisten?.();
     this.unlisten = null;
     this.ctl?.abort();
@@ -152,7 +215,7 @@ export class SpeechPlayer {
 
   stop(): void {
     this.token++;
-    const active = this.audio !== null || this.ctl !== null;
+    const active = this.audio !== null || this.ctl !== null || this.deviceStop !== null;
     this.release();
     if (active) this.d.onState("idle");
   }

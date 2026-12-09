@@ -7,6 +7,7 @@ import {
   readSarvamKey,
   sarvamKeyHeaders,
   writeCloudSpeech,
+  writeCloudPlayback,
   writeSarvamKey,
 } from "./cloudSpeech";
 
@@ -14,6 +15,7 @@ const allowed = (async () => Response.json(caps(true))) as unknown as typeof fet
 
 afterEach(async () => {
   writeCloudSpeech(false);
+  writeCloudPlayback(false);
   writeSarvamKey("");
   await cloudAvailable((async () => Response.json(caps(false))) as unknown as typeof fetch);
 });
@@ -67,19 +69,23 @@ describe("cloudAvailable", () => {
 });
 
 describe("cloud speech headers", () => {
-  it("sends consent only when the switch is on and the server allows external providers", async () => {
+  it("requires separate playback consent and keeps local recording independent", async () => {
     expect(cloudSpeechHeaders()).toEqual({});
     await cloudAvailable(allowed);
     expect(cloudSpeechHeaders()).toEqual({});
     writeCloudSpeech(true);
-    expect(cloudSpeechHeaders()).toEqual({ "X-Sva-External-Consent": "true" });
+    expect(cloudSpeechHeaders()).toEqual({});
     writeCloudSpeech(false);
+    writeCloudPlayback(true);
+    expect(cloudSpeechActive()).toBe(false);
+    expect(cloudSpeechHeaders()).toEqual({ "X-Sva-External-Consent": "true" });
+    writeCloudPlayback(false);
     expect(cloudSpeechHeaders()).toEqual({});
   });
 
   it("adds the key only when one is set", async () => {
     await cloudAvailable(allowed);
-    writeCloudSpeech(true);
+    writeCloudPlayback(true);
     expect(sarvamKeyHeaders()).toEqual({});
     writeSarvamKey("sk-test-1");
     expect(cloudSpeechHeaders()).toEqual({ "X-Sva-External-Consent": "true", "X-Sarvam-Key": "sk-test-1" });

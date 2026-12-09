@@ -8,7 +8,7 @@ import type { MedicationProposal } from "@/lib/plan/medication";
 import { type Readback, readback, type ReadbackLocale, tooLong } from "@/lib/plan/readback";
 import type { Session } from "@/lib/session/session";
 import { cloudSpeechHeaders } from "./cloudSpeech";
-import { type PlayerDeps, type PlayerState, SpeechPlayer } from "./player";
+import { type PlayerDeps, type PlayerState, SpeechPlayer, type Voice } from "./player";
 
 export type ReadAloudView = {
   state: PlayerState;
@@ -17,6 +17,7 @@ export type ReadAloudView = {
   stale: boolean;
   note: string;
   message: string;
+  voice: Voice | null;
 };
 
 export type Guard = <T>(s: Session, work: Promise<T>) => Promise<T>;
@@ -24,7 +25,7 @@ export type ReadAloudDeps = Pick<PlayerDeps, "fetch" | "createAudio" | "createUr
   onView: (v: ReadAloudView) => void;
 };
 
-export const IDLE: ReadAloudView = { state: "idle", caption: null, stale: false, note: "", message: "" };
+export const IDLE: ReadAloudView = { state: "idle", caption: null, stale: false, note: "", message: "", voice: null };
 
 const NAMES: Record<ReadbackLocale, string> = { "en-IN": "English", "ml-IN": "Malayalam", "hi-IN": "Hindi" };
 const NO_VOICE = "Speech is unavailable right now. Read the text below.";
@@ -41,6 +42,8 @@ export class ReadAloud {
     this.player = new SpeechPlayer({
       ...d,
       speechHeaders: cloudSpeechHeaders,
+      preferDeviceVoice: true,
+      onVoice: (voice) => this.set({ voice }),
       onState: (state, message) => this.set({ state, message: message ?? "" }),
     });
   }
@@ -57,7 +60,7 @@ export class ReadAloud {
     const signal = AbortSignal.any([session.signal, ctl.signal]);
     const want = readback(p, locale, revision);
     this.key = want.key;
-    this.set({ state: "loading", caption: null, stale: false, note: "", message: "" });
+    this.set({ state: "loading", caption: null, stale: false, note: "", message: "", voice: null });
     let voices: readonly string[] | null;
     try {
       voices = await guard(session, this.voices(signal));

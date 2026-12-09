@@ -26,6 +26,18 @@ function player(speechHeaders?: () => Record<string, string>, fetchMock = vi.fn(
 }
 
 describe("speech request headers", () => {
+  it("replays local audio after cloud consent is turned off", async () => {
+    let consent = true;
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => new Response(wav(), {
+      headers: { "content-type": "audio/wav", "x-sva-voice": new Headers(init?.headers).has("X-Sva-External-Consent") ? "sarvam" : "espeak" },
+    }));
+    const { p, voices } = player((): Record<string, string> => consent ? { "X-Sva-External-Consent": "true" } : {}, fetchMock);
+    await p.speak("Hello.", "en-IN");
+    consent = false;
+    await p.speak("Hello.", "en-IN");
+    expect(voices).toEqual(["sarvam", "espeak"]);
+  });
+
   it("sends the consent and key headers only when the provider supplies them", async () => {
     const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(wav(), { headers: { "content-type": "audio/wav", "x-sva-voice": "sarvam" } }));
     const cloud = player(() => ({ "X-Sva-External-Consent": "true", "X-Sarvam-Key": "sk-1" }), fetchMock);

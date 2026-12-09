@@ -1,8 +1,9 @@
-// Per-tab opt-in for Sarvam cloud speech. Memory only (the privacy gate bans web storage), so consent
-// is given again after a reload. Recording and speech use cloud only when this is on AND the server reports a configured provider.
+// Per-tab opt-ins for Sarvam recording and playback. Both are memory-only and
+// require the server to allow external providers.
 import { Capabilities } from "@sva/contracts";
 
 let cloudSpeech = false;
+let cloudPlayback = false;
 let serverAllowed = false;
 let sarvamKey = "";
 
@@ -15,6 +16,14 @@ export function readCloudSpeech(): boolean {
 
 export function writeCloudSpeech(on: boolean): void {
   cloudSpeech = on;
+}
+
+export function readCloudPlayback(): boolean {
+  return cloudPlayback;
+}
+
+export function writeCloudPlayback(on: boolean): void {
+  cloudPlayback = on;
 }
 
 // Read at each request, so a toggle or a capability check applies without remounting the caller.
@@ -43,9 +52,9 @@ export function sarvamKeyHeaders(): Record<string, string> {
   return sarvamKey ? { "X-Sarvam-Key": sarvamKey } : {};
 }
 
-// Speech playback headers: consent and key only while cloud speech is active.
+// Playback requires its own opt-in, independently of recording.
 export function cloudSpeechHeaders(): Record<string, string> {
-  return cloudSpeechActive() ? { "X-Sva-External-Consent": "true", ...sarvamKeyHeaders() } : {};
+  return cloudPlayback && serverAllowed ? { "X-Sva-External-Consent": "true", ...sarvamKeyHeaders() } : {};
 }
 
 // False on any failure, so an unknown server state never enables cloud.

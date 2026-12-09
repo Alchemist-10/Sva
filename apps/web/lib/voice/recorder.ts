@@ -117,6 +117,7 @@ export class ConsultationRecorder {
   private chunks: Blob[] = [];
   private bytes = 0;
   private clip: Blob | null = null;
+  private cloudAtStart = false;
   private ctl: AbortController | null = null;
   private disarm: (() => void) | null = null;
   private readonly listeners = new Set<(s: Snapshot) => void>();
@@ -124,10 +125,10 @@ export class ConsultationRecorder {
   constructor(
     private readonly session: Session,
     private readonly isCurrent: (s: Session) => boolean,
-    private readonly locale: LocaleCode,
+    private locale: LocaleCode,
     private readonly deps: Deps,
     private readonly mode: Mode = CONSULTATION,
-    // Read at upload time: true only when the user opted in and the server has a cloud provider.
+    // Check before recording and again before upload so a later opt-in cannot change where an existing clip goes.
     private readonly cloud: () => boolean = () => false,
   ) {
     session.signal.addEventListener("abort", () => this.cancel(), { once: true });
@@ -172,8 +173,10 @@ export class ConsultationRecorder {
     if (this.snap.phase === "attesting") this.set({ attested: value });
   }
 
-  async start(): Promise<void> {
+  async start(locale = this.locale): Promise<void> {
     if (this.snap.phase !== "attesting" || (this.mode.attest && !this.snap.attested) || !this.live()) return;
+    this.locale = locale;
+    this.cloudAtStart = this.cloud();
     this.set({ phase: "requesting" });
     let stream: MediaStream;
     try {
@@ -268,7 +271,7 @@ export class ConsultationRecorder {
     const form = new FormData();
     const essence = clip.type.split(";")[0].trim().toLowerCase();
     form.set("audio", clip, `${this.mode.purpose}.${EXTENSIONS[essence] ?? "audio"}`);
-    const cloud = this.cloud();
+    const cloud = this.cloudAtStart && this.cloud();
     form.set(
       "metadata",
       JSON.stringify({

@@ -20,7 +20,7 @@ import {
 import { cloudAvailable, cloudSpeechActive, cloudSpeechHeaders } from "@/lib/voice/cloudSpeech";
 import { askAyu, checkQuestion, commandText, MAX_QUESTION_CHARS, typedQuestion, voiceQuestion } from "@/lib/ayu/ask";
 import { isUrgent } from "@/lib/plan/urgent";
-import { type PlayerState, SpeechPlayer } from "@/lib/voice/player";
+import { type PlayerState, SpeechPlayer, VOICE_LABEL, type Voice } from "@/lib/voice/player";
 import { attachLifecycle, browserDeps, COMMAND, COMMAND_LIMIT_MS, ConsultationRecorder, type Failure } from "@/lib/voice/recorder";
 import { useProfiles, useSession } from "../ProfileProvider";
 import { UrgentHelp } from "./UrgentHelp";
@@ -67,6 +67,7 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
   // Ayu's "which consultation?" waits here, tied to this session and profile.
   const [pending, setPending] = useState<PendingChoice | null>(null);
   const [playing, setPlaying] = useState<{ state: PlayerState; message: string }>({ state: "idle", message: "" });
+  const [voice, setVoice] = useState<Voice | null>(null);
   const [, setTick] = useState(0);
   const ctl = useRef<AbortController | null>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -92,6 +93,8 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
         revokeUrl: (u) => URL.revokeObjectURL(u),
         onState: (state, message) => setPlaying({ state, message: message ?? "" }),
         speechHeaders: cloudSpeechHeaders,
+        preferDeviceVoice: true,
+        onVoice: setVoice,
       }),
   );
   const snap = useSyncExternalStore(
@@ -153,6 +156,7 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
     ctl.current = null;
     setPending(a.kind === "choose" ? { sessionId: session.id, profileId: active.id, options: a.options } : null);
     setStep({ kind: "answered", question, answer: a, offline });
+    setVoice(null);
     // Started by the user's Ask, Stop or option press. Captions are English, so the voice is too.
     if (ttsReady) void player.speak(a.spoken, locale, session.signal);
   };
@@ -435,6 +439,7 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
               )}
               {step.offline && <p className="hint">The Sva server could not be reached, so Sva answered on this device with the same basic rules.</p>}
               {playing.message && <p className="hint">{playing.message}</p>}
+              {voice && <p className="row-meta">{VOICE_LABEL[voice]}</p>}
             </div>
           )}
         </>
