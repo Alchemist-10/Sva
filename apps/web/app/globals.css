@@ -1570,6 +1570,213 @@ h3.section-heading {
   max-width: 760px;
 }
 
+.visit-review-shell {
+  width: 100%;
+  max-width: 680px;
+  margin-inline: auto;
+  background: var(--sva-surface);
+}
+
+.visit-review {
+  display: grid;
+  gap: 20px;
+}
+
+.visit-review [hidden] {
+  display: none;
+}
+
+.visit-heading h2 {
+  margin: 0;
+  font-size: clamp(1.5rem, 5vw, 2rem);
+  letter-spacing: -.035em;
+  line-height: 1.2;
+}
+
+.visit-heading .row-meta {
+  margin: 6px 0 0;
+}
+
+.visit-back {
+  margin: 0 0 6px;
+}
+
+.visit-label {
+  margin: 0 0 8px;
+  color: var(--sva-muted);
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.visit-question-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.visit-question,
+.visit-source,
+.visit-more,
+.visit-edit-fields {
+  border-bottom: 1px solid var(--sva-rule);
+}
+
+.visit-disclosure-summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 10px;
+  font-weight: 650;
+  list-style: none;
+  cursor: pointer;
+}
+
+.visit-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.visit-disclosure-summary svg {
+  flex: none;
+}
+
+.visit-disclosure[open] > .visit-disclosure-summary > svg:last-child,
+.visit-disclosure[open] > .visit-disclosure-summary > .visit-disclosure-end > svg {
+  transform: rotate(180deg);
+}
+
+.visit-disclosure-end,
+.visit-icon-label,
+.visit-medicine-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.visit-disclosure-end {
+  flex-shrink: 0;
+}
+
+.visit-question-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.visit-question-copy .ayu-caption {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.visit-question-preview {
+  margin: 0;
+  font-weight: 400;
+}
+
+.visit-disclosure[open] > .visit-disclosure-summary .visit-question-preview {
+  display: none;
+}
+
+.visit-disclosure-body {
+  padding-block: 4px 14px;
+}
+
+.visit-quote {
+  border-inline-start: 2px solid var(--sva-rule);
+  padding-inline-start: 12px;
+}
+
+.visit-quote :is(p, blockquote) {
+  margin: 4px 0;
+}
+
+.visit-medicine-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--sva-rule);
+  border-radius: var(--sva-radius);
+  background: #fafbfd;
+}
+
+.visit-medicine-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.visit-medicine-copy p {
+  margin: 0;
+}
+
+.visit-medicine-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--sva-primary-soft);
+  color: var(--sva-primary);
+}
+
+.visit-medicine-detail,
+.visit-verification {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.visit-verification .hint {
+  margin: 0;
+}
+
+.visit-verify-list {
+  gap: 0;
+}
+
+.visit-verify-list .verify-item {
+  border: 0;
+  border-bottom: 1px solid var(--sva-rule);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.visit-verify-list .verify-on {
+  background: var(--sva-primary-soft);
+}
+
+.visit-medicine-footer {
+  border-top: 1px solid var(--sva-rule);
+  padding-top: 12px;
+}
+
+.visit-missing {
+  margin: 0;
+  color: var(--sva-warning);
+  font-weight: 650;
+}
+
+.visit-source + .visit-more {
+  margin-top: -16px;
+}
+
+@media (max-width: 420px) {
+  .visit-disclosure-summary {
+    gap: 6px;
+  }
+
+  .visit-disclosure-end {
+    gap: 4px;
+  }
+}
+
 .receipt .field + .field,
 .receipt .evidence-row + .field {
   margin-top: 8px;

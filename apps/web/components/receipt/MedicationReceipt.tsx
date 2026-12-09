@@ -1,7 +1,7 @@
 "use client";
 
 import type { Evidence, TranscriptRevision } from "@sva/contracts";
-import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock, PencilLine, Pill, Wand } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, ChevronDown, Clock, FileText, PencilLine, Pill, Wand } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { type Checked, ExtractUnavailable, type Suggestion, suggestMedications } from "@/lib/consultation/extract";
 import { ApplyRejected } from "@/lib/db/plans";
@@ -28,7 +28,16 @@ import { IconInput } from "../ui/Sheet";
 import { ReadAloudButton } from "./ReadAloud";
 import { selectionIn } from "./selection";
 
-type Props = { transcript: TranscriptRevision; retained: boolean; lang: string; consultationAt: string; hidden?: boolean };
+type Props = {
+  transcript: TranscriptRevision;
+  retained: boolean;
+  lang: string;
+  consultationAt: string;
+  hidden?: boolean;
+  overview: boolean;
+  onReview: () => void;
+  onShowTranscript: () => void;
+};
 
 function MedicationChoices<V extends string>({ label, current, onChange, options }: {
   label: string;
@@ -47,7 +56,7 @@ function MedicationChoices<V extends string>({ label, current, onChange, options
   );
 }
 
-export function MedicationReceipt({ transcript, retained, lang, consultationAt, hidden = false }: Props) {
+export function MedicationReceipt({ transcript, retained, lang, consultationAt, hidden = false, overview, onReview, onShowTranscript }: Props) {
   const { active, plans, session: manager } = useProfiles();
   const session = useSession();
   const [id] = useState(() => crypto.randomUUID());
@@ -61,12 +70,7 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
   const [hint, setHint] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [step, setStepRaw] = useState<1 | 2 | 3>(1);
-  // Each step starts at its own top, so the next question is in view on a phone.
-  const setStep = (n: 1 | 2 | 3) => {
-    setStepRaw(n);
-    requestAnimationFrame(() => document.getElementById("med-heading")?.scrollIntoView({ block: "start", behavior: "smooth" }));
-  };
+  const [editingFields, setEditingFields] = useState(false);
   // Version stored for this candidate once applied; a correction saves the next version.
   const [applied, setApplied] = useState<number | null>(null);
   const [correcting, setCorrecting] = useState(false);
@@ -228,32 +232,42 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
     );
   };
 
-  const STEP_NAMES = ["Medicine", "Schedule", "Verify"];
+
+  const missing = [
+    !form.name.trim() && "medicine name",
+    (!form.doseValue.trim() || !form.doseUnit.trim()) && "dose",
+    !form.frequency && "frequency",
+    form.frequency === "weekly" && !form.weekday && "day of the week",
+    !form.times.trim() && (!form.mealRelation || !form.meal) && "timing",
+  ].filter(Boolean);
+
+  if (overview) {
+    const count = found?.suggestions.length ?? 0;
+    return (
+      <section className="visit-medicine-summary" aria-labelledby="med-summary-heading" hidden={hidden}>
+        <h3 id="med-summary-heading" className="visit-label">Medicine to review</h3>
+        <div className="visit-medicine-row">
+          <div className="visit-medicine-copy">
+            <span className="visit-medicine-icon"><Pill size={19} aria-hidden="true" /></span>
+            <div>
+              <p className="row-title">{form.name.trim() || (count > 1 ? `${count} possible medicines` : "Medication")}</p>
+              <p className="row-meta">
+                {applied !== null && !correcting ? "In the care plan" : suggesting ? "Checking the transcript…" : form.name.trim()
+                  ? missing.length ? `Still needed: ${missing.join(", ")}` : "Needs verification"
+                  : count > 1 ? "Choose one to review" : "Review or add details from the transcript"}
+              </p>
+            </div>
+          </div>
+          <button id="visit-open-medication" type="button" className="button button-primary" onClick={onReview}>
+            {found && !count && !form.name.trim() ? "Add medicine" : "Review medicine"} <ArrowRight size={17} aria-hidden="true" />
+          </button>
+        </div>
+      </section>
+    );
+  }
 
   return (
-    <section className="section receipt" aria-labelledby="med-heading" hidden={hidden}>
-      <h3 id="med-heading" className="section-heading">
-        Add a medication from this transcript
-      </h3>
-      <ol className="step-tabs" aria-label="Steps">
-        {STEP_NAMES.map((name, i) => (
-          <li key={name} aria-current={step === i + 1 ? "step" : undefined} className={step > i + 1 ? "step-done" : undefined}>
-            <span className="step-num">{step > i + 1 ? <Check size={14} strokeWidth={2.5} aria-hidden="true" /> : i + 1}</span>
-            {name}
-          </li>
-        ))}
-      </ol>
-
-      {step === 1 && (
-        <>
-          <p className="hint">Check any fields filled from the transcript. To add a missing value, type it and select its exact words above.</p>
-          <div className="actions">
-            <button type="button" className="button button-glass" disabled={suggesting || !canSuggest || (applied !== null && !correcting)} onClick={() => void suggest(false)}>
-              <Wand size={16} strokeWidth={1.75} aria-hidden="true" />
-              {suggesting ? "Reading the transcript" : "Suggest from transcript"}
-            </button>
-            <span className="hint">{canSuggest ? "Understands common English, Malayalam and Hindi phrasings." : "Suggestions are not available right now."} You can always select the words yourself.</span>
-          </div>
+    <section className="visit-medicine-detail receipt" aria-labelledby="visit-detail-heading" hidden={hidden}>
           {suggestError && (
             <p className="notice" role="alert">
               {suggestError} Select the words in the transcript yourself.
@@ -267,7 +281,7 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
                 </p>
               )}
               {found.suggestions.length === 0 ? (
-                <p className="hint">No medication instruction was found. Select the words in the transcript yourself.</p>
+                <p className="hint">No medication was found. You can enter the details and link the transcript words.</p>
               ) : (
                 <p className="notice">
                   {found.suggestions.length > 1 && !filled ? "Choose a medicine to review." : "Suggested from the transcript. Check every field."}
@@ -280,7 +294,7 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
                       edits.current++;
                       fill(sug);
                     }}>
-                      Use suggestion {i + 1}: {sug.form.name || "name not heard"}
+                      {sug.form.name || `Unnamed medicine ${i + 1}`}
                     </button>
                   ))}
                 </div>
@@ -302,6 +316,25 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
               )}
             </div>
           )}
+
+      {(applied === null || correcting) && (
+        <details className="visit-disclosure visit-edit-fields" open={editingFields}
+          onToggle={(event) => setEditingFields(event.currentTarget.open)}>
+          <summary className="visit-disclosure-summary">
+            <span className="visit-icon-label"><PencilLine size={16} aria-hidden="true" /> Edit medicine details</span>
+            <ChevronDown size={17} aria-hidden="true" />
+          </summary>
+          <div className="visit-disclosure-body">
+          <p className="hint">Enter missing details and link the exact words in the transcript.</p>
+          <div className="actions">
+            <button type="button" className="button button-glass" disabled={suggesting || !canSuggest || (applied !== null && !correcting)} onClick={() => void suggest(false)}>
+              <Wand size={16} strokeWidth={1.75} aria-hidden="true" />
+              {suggesting ? "Reading the transcript" : "Suggest from transcript"}
+            </button>
+            <button type="button" className="button button-ghost" onClick={onShowTranscript}>
+              <FileText size={16} aria-hidden="true" /> Open transcript
+            </button>
+          </div>
           <div className="form">
             <div className="field">
               <label className="field-label" htmlFor="med-name">
@@ -335,23 +368,6 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
               </div>
             </div>
           </div>
-          {hint && (
-            <p className="hint" role="alert">
-              {hint}
-            </p>
-          )}
-          <div className="actions step-nav">
-            <button type="button" className="button button-primary button-large" disabled={!form.name.trim()} onClick={() => setStep(2)}>
-              Next: schedule
-              <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" />
-            </button>
-          </div>
-        </>
-      )}
-
-      {step === 2 && (
-        <>
-          <p className="hint">Leave anything the doctor did not say as Not said. Sva never fills in a schedule.</p>
           <div className="form">
             <div className="field">
               <span className="field-label">How often</span>
@@ -411,26 +427,12 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
               </div>
             </div>
           </div>
-          {hint && (
-            <p className="hint" role="alert">
-              {hint}
-            </p>
-          )}
-          {!proposal && <p className="problems">Check the values: numbers must be positive, times like 08:00.</p>}
-          <div className="actions step-nav">
-            <button type="button" className="button button-ghost" onClick={() => setStep(1)}>
-              <ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
-              Back
-            </button>
-            <button type="button" className="button button-primary button-large" disabled={!proposal} onClick={() => setStep(3)}>
-              Next: verify
-              <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" />
-            </button>
-          </div>
-        </>
-      )}
 
-      {step === 3 && proposal && (
+            {hint && <p className="hint" role="alert">{hint}</p>}
+          </div>
+        </details>
+      )}
+      {proposal && (
         <>
           {applied !== null && !correcting && (
             <div className="applied-banner" role="status">
@@ -441,17 +443,18 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
               </span>
             </div>
           )}
-          <div className="receipt-card" aria-labelledby="receipt-heading">
+          <div className="visit-verification" aria-labelledby="receipt-heading">
             <div className="card-head">
               <h3 id="receipt-heading" className="section-heading">
-                Care Receipt
+                Check each field
               </h3>
               <span className={applied !== null && !correcting ? "state state-ready" : "state state-pending"}>
                 {applied !== null && !correcting ? `In the care plan · version ${applied}` : "Needs verification"}
               </span>
             </div>
             <p className="hint">Tick each value only after you match it to the prescription or the clinician confirms it.</p>
-            <ul className="verify-list" aria-label="Check each field">
+            <ReadAloudButton proposal={proposal} revision={transcript.revision} locale={transcript.locale} guard={(s, w) => manager.guard(s, w)} />
+            <ul className="verify-list visit-verify-list" aria-label="Check each field">
               {MED_FIELDS.map((k) => {
                 const v = fieldValue(proposal, k);
                 const e = proposal[k].evidence;
@@ -463,6 +466,7 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
                         type="checkbox"
                         className="check"
                         checked={on}
+                        disabled={applied !== null && !correcting}
                         onChange={(ev) => {
                           const next = new Set(attested);
                           if (ev.target.checked) next.add(k);
@@ -473,7 +477,7 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
                       />
                       <span className="verify-text">
                         <span className="row-meta">{FIELD_LABELS[k]}</span>
-                        <span className="row-title">{v ?? <span className="muted">Not specified</span>}</span>
+                        <span className="row-title">{v ?? <span className="muted">Not stated</span>}</span>
                         {e && (
                           <span className="evidence" lang={lang}>
                             “{e.quote}”
@@ -489,9 +493,8 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
                 );
               })}
             </ul>
-            <ReadAloudButton proposal={proposal} revision={transcript.revision} locale={transcript.locale} guard={(s, w) => manager.guard(s, w)} />
-            <div className="field">
-              <span className="field-label">How did you verify it?</span>
+            <fieldset className="field" disabled={applied !== null && !correcting}>
+              <legend className="field-label">How did you verify it?</legend>
               <MedicationChoices<Method | ""> label="How did you verify it?" current={method} onChange={(value) => {
                 setMethod(value);
                 setResult(null);
@@ -499,28 +502,32 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
                 ["prescription_checked", "Checked against the written prescription"],
                 ["clinician_confirmed", "The clinician confirmed it with me"],
               ]} />
-            </div>
+            </fieldset>
           </div>
 
-          {problems.length > 0 && (
+
+        </>
+      )}
+      <div className="visit-medicine-footer">
+          {missing.length > 0 && (applied === null || correcting) && (
+            <p className="visit-missing">Still needed: {missing.join(", ")}.</p>
+          )}
+          {problems.length > 0 && (applied === null || correcting) && (
             <ul className="problems" aria-live="polite">
               {problems.map((p) => (
                 <li key={p}>{p}</li>
               ))}
             </ul>
           )}
+          {proposal && !verification && (applied === null || correcting) && (
+            <p className="hint">Confirm each field and choose how you verified it before adding this medicine.</p>
+          )}
           {correcting && applied && (
             <p className="notice">
               This corrects an applied medication. Saving creates version {applied + 1} and retires version {applied}. Check every field again.
             </p>
           )}
-          <div className="actions step-nav">
-            {(applied === null || correcting) && (
-              <button type="button" className="button button-ghost" onClick={() => setStep(2)}>
-                <ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
-                Back
-              </button>
-            )}
+          <div className="actions">
             {(applied === null || correcting) && (
               <button type="button" className="button button-primary button-large" disabled={!ready || busy} onClick={() => void apply()}>
                 <Check size={18} strokeWidth={2} aria-hidden="true" />
@@ -534,7 +541,7 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
                 disabled={busy}
                 onClick={() => {
                   startCorrection();
-                  setStep(1);
+                  setEditingFields(true);
                 }}
               >
                 <PencilLine size={18} strokeWidth={1.75} aria-hidden="true" />
@@ -547,8 +554,8 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
               {result}
             </p>
           )}
-        </>
-      )}
+
+      </div>
     </section>
   );
 }
