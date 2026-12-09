@@ -386,14 +386,22 @@ def _outer(hits: list[Hit]) -> list[Hit]:
 
 
 def _follow_sentences(segs: list[Seg], sents, ends: list[int], P, F) -> list[tuple[int, int, int]]:
-    # Sentences that ask the patient to come back and carry no medicine instruction.
+    # Keep English visit instructions apart from explicitly introduced
+    # clauses while retaining times and places listed after a comma.
     med = [STRENGTH, P.strength, DOSE, *P.dose, FREQUENCY, P.frequency, MEAL, P.meal]
     out = []
     for i, s in enumerate(segs):
         for a, b in sents[i]:
             b = min(b, ends[i])
-            if a < b and (fu.CUE_EN.search(s.text, a, b) or F.cue.search(s.text, a, b)) and not any(rx.search(s.text, a, b) for rx in med):
-                out.append((i, a, b))
+            if a >= b or s.text[a:b].rstrip().endswith("?"):
+                continue
+            boundaries = list(fu.CLAUSE_EN.finditer(s.text, a, b)) if fu.CUE_EN.search(s.text, a, b) else []
+            lows = [a, *(match.end() for match in boundaries)]
+            highs = [*(match.start() for match in boundaries), b]
+            for lo, hi in zip(lows, highs, strict=True):
+                has_cue = fu.CUE_EN.search(s.text, lo, hi) or F.cue.search(s.text, lo, hi)
+                if has_cue and not fu.NO_FOLLOW_UP_EN.search(s.text[lo:hi]) and not any(rx.search(s.text, lo, hi) for rx in med):
+                    out.append((i, lo, hi))
     return out
 
 

@@ -89,9 +89,10 @@ export function TranscriptEditor({ store, draft, profileName, onChanged, onDisca
   const hideReview = changingSource || !reviewingLatest;
   const overview = panel === null;
   const openPanel = (next: VisitPanel | null) => {
-    const opener = panel === "medication" ? "visit-open-medication" : "visit-more-toggle";
+    const opener = panel === "medication" ? "visit-open-medication" : panel === "follow_up" ? "visit-follow-up-review" : "visit-more-toggle";
     setPanel(next);
-    requestAnimationFrame(() => document.getElementById(next ? "visit-detail-heading" : opener ?? "visit-heading")?.focus());
+    requestAnimationFrame(() => (document.getElementById(next ? "visit-detail-heading" : opener)
+      ?? document.getElementById("visit-heading"))?.focus());
   };
   const showSource = () => {
     setSourceOpen(true);
@@ -131,8 +132,9 @@ export function TranscriptEditor({ store, draft, profileName, onChanged, onDisca
         onReview={() => openPanel("medication")}
         onShowTranscript={showSource}
       />
-      <FollowUpReceipt hidden={hideReview || panel !== "follow_up"}
-        key={`f:${draft.id}`} transcript={current} retained={draft.retained} consultationAt={draft.createdAt} lang={lang} />
+      <FollowUpReceipt hidden={hideReview || (!overview && panel !== "follow_up")}
+        key={`f:${draft.id}`} transcript={current} retained={draft.retained} consultationAt={draft.createdAt} lang={lang}
+        overview={overview} onReview={() => openPanel("follow_up")} onShowTranscript={showSource} />
       <MeasurementReceipt hidden={hideReview || panel !== "measurement_task"}
         key={`ms:${draft.id}`} transcript={current} retained={draft.retained} lang={lang} />
       <NoteReceipt hidden={hideReview || panel !== "note"}

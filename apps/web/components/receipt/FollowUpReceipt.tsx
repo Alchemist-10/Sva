@@ -1,8 +1,9 @@
 "use client";
 
 import type { Evidence, TranscriptRevision } from "@sva/contracts";
-import { Wand } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight, CalendarDays, FileText, Wand } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ExtractUnavailable, type FuChecked, type FuSuggestion, suggestFollowUps } from "@/lib/consultation/extract";
 import { ApplyRejected } from "@/lib/db/plans";
 import { fmtDateLong, localDateIn } from "@/lib/plan/dates";
@@ -17,6 +18,7 @@ import {
   type FuForm,
   type FollowUpProposal,
   relativeOf,
+  resolvedDate,
 } from "@/lib/plan/followup";
 import { candidateRecord, type Method, rebaseEvidence } from "@/lib/plan/medication";
 import { StaleSessionError } from "@/lib/session/session";
@@ -25,14 +27,23 @@ import { speakerLabel } from "../consultation/labels";
 import { useProfiles, useSession } from "../ProfileProvider";
 import { selectionIn } from "./selection";
 
-type Props = { transcript: TranscriptRevision; retained: boolean; consultationAt: string; lang: string; hidden?: boolean };
+type Props = {
+  transcript: TranscriptRevision;
+  retained: boolean;
+  consultationAt: string;
+  lang: string;
+  hidden?: boolean;
+  overview: boolean;
+  onReview: () => void;
+  onShowTranscript: () => void;
+};
 
 function shown(p: FollowUpProposal, k: FuField): string | null {
   if (k === "date") return p.date.value && fmtDateLong(p.date.value);
   return p[k].value;
 }
 
-export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hidden = false }: Props) {
+export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hidden = false, overview, onReview, onShowTranscript }: Props) {
   const { active, plans, session: manager } = useProfiles();
   const session = useSession();
   const tz = active?.timezone ?? "Asia/Kolkata";
@@ -48,55 +59,85 @@ export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hi
   const [result, setResult] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Suggestions from the transcript (#72): values and evidence only, never a method or checks.
-  const [found, setFound] = useState<FuChecked | null>(null);
+  const [extracted, setExtracted] = useState<{ revision: number; result: FuChecked } | null>(null);
+  const found = extracted?.revision === transcript.revision ? extracted.result : null;
   const [suggesting, setSuggesting] = useState(false);
   const canSuggest = useCapability().extraction;
   const [suggestError, setSuggestError] = useState<string | null>(null);
   const [filled, setFilled] = useState<FuSuggestion | null>(null);
+  const [savedDate, setSavedDate] = useState<string | null>(null);
+  const reviewedRevision = useRef<number | null>(null);
+  const edits = useRef(0);
+  const request = useRef<AbortController | null>(null);
 
   // Any change to values or evidence invalidates earlier field checks.
   const change = (patch: Partial<FuForm>) => {
+    edits.current++;
     setForm((f) => ({ ...f, ...patch }));
     setAttested(new Set());
     setResult(null);
   };
   const link = (k: FuField) => {
     const e = selectionIn(transcript);
-    if (!e) return setHint("Select words inside one paragraph of the transcript above, then press the button again.");
+    if (!e) return setHint("Open the transcript and select words inside one paragraph, then press the button again.");
+    edits.current++;
     setHint(null);
     setEvidence((ev) => ({ ...ev, [k]: e }));
     setAttested(new Set());
     setResult(null);
   };
   const unlink = (k: FuField) => {
+    edits.current++;
     setEvidence((ev) => Object.fromEntries(Object.entries(ev).filter(([f]) => f !== k)));
     setAttested(new Set());
   };
 
-  const fill = (sug: FuSuggestion) => {
-    setForm(sug.form);
-    setEvidence(sug.evidence);
+  const fill = (sug: FuSuggestion | null) => {
+    setForm(sug?.form ?? emptyFuForm(localDateIn(consultationAt, tz)));
+    setEvidence(sug?.evidence ?? {});
     setMethod("");
     setAttested(new Set());
     setResult(null);
     setFilled(sug);
   };
-  const suggest = async () => {
-    const s = session;
+  const suggest = async (automatic: boolean) => {
+    if (automatic && (savedDate || edits.current || reviewedRevision.current === transcript.revision
+      || (request.current && !request.current.signal.aborted))) return;
+    const startedAtEdit = edits.current;
+    const controller = new AbortController();
+    request.current?.abort();
+    request.current = controller;
+    const signal = AbortSignal.any([session.signal, controller.signal]);
     setSuggesting(true);
     setSuggestError(null);
     try {
-      const r = await manager.guard(s, suggestFollowUps(transcript, { sessionId: crypto.randomUUID(), consultationAt, timezone: tz, signal: s.signal }));
-      setFound(r);
-      if (r.suggestions[0]) fill(r.suggestions[0]);
+      const r = await manager.guard(session, suggestFollowUps(transcript, {
+        sessionId: crypto.randomUUID(), consultationAt, timezone: tz, signal,
+      }));
+      if (signal.aborted) return;
+      reviewedRevision.current = transcript.revision;
+      setExtracted({ revision: transcript.revision, result: r });
+      if (edits.current !== startedAtEdit) return;
+      if (r.suggestions[0] || filled) fill(r.suggestions[0] ?? null);
     } catch (e) {
-      if (!manager.isCurrent(s)) return;
-      setFound(null);
+      if (signal.aborted || !manager.isCurrent(session)) return;
+      setExtracted(null);
       setSuggestError(e instanceof ExtractUnavailable ? e.message : "Suggestions are unavailable right now.");
     } finally {
-      if (manager.isCurrent(s)) setSuggesting(false);
+      if (request.current === controller) {
+        request.current = null;
+        if (manager.isCurrent(session)) setSuggesting(false);
+      }
     }
   };
+  const prefill = useEffectEvent(() => { void suggest(true); });
+
+  useEffect(() => {
+    if (!canSuggest || hidden) return;
+    const start = setTimeout(() => prefill(), 0);
+    return () => clearTimeout(start);
+  }, [canSuggest, hidden, transcript.revision, session]);
+  useEffect(() => () => request.current?.abort(), [transcript.revision, session]);
 
   const linked = rebaseEvidence(evidence, transcript);
   const parsed = buildFollowUp(id, form, linked);
@@ -120,6 +161,7 @@ export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hi
           consultationAt: retained ? null : consultationAt,
         }),
       );
+      setSavedDate(r.followUp.localDate);
       setResult(
         r.created
           ? `Follow-up reminder saved for ${active.displayName}: ${fmtDateLong(r.followUp.localDate)}. Not a booking.`
@@ -154,6 +196,30 @@ export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hi
     );
   };
 
+  if (overview) {
+    if (hidden || (!savedDate && !found?.suggestions.length)) return null;
+    const date = savedDate ?? resolvedDate(form);
+    return (
+      <section className="visit-medicine-summary" aria-labelledby="fu-summary-heading">
+        <h3 id="fu-summary-heading" className="visit-label">Follow-up</h3>
+        <div className="visit-medicine-row">
+          <div className="visit-medicine-copy">
+            <span className="visit-medicine-icon"><CalendarDays size={19} aria-hidden="true" /></span>
+            <div>
+              <p className="row-title">{date ? fmtDateLong(date) : "Date needs clarification"}</p>
+              <p className="row-meta">{savedDate ? "Saved in Visits" : "Check the date before saving a reminder"}</p>
+            </div>
+          </div>
+          {savedDate ? <Link className="button" href="/appointments">Open Visits</Link> : (
+            <button id="visit-follow-up-review" type="button" className="button button-primary" onClick={onReview}>
+              Review follow-up <ArrowRight size={17} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="section receipt" aria-labelledby="fu-heading" hidden={hidden}>
       <h3 id="fu-heading" className="section-heading">
@@ -163,11 +229,13 @@ export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hi
         Enter when the doctor asked to come back. Select the exact words in the transcript for each value. This saves a reminder, not a booking.
       </p>
       <div className="actions">
-        <button type="button" className="button button-glass" disabled={suggesting || !canSuggest} onClick={() => void suggest()}>
+        <button type="button" className="button button-glass" disabled={suggesting || !canSuggest} onClick={() => void suggest(false)}>
           <Wand size={16} strokeWidth={1.75} aria-hidden="true" />
           {suggesting ? "Reading the transcript" : "Suggest from transcript"}
         </button>
-        <span className="hint">{canSuggest ? "Understands common English, Malayalam and Hindi phrasings." : "Suggestions are not available right now."} You can always select the words yourself.</span>
+        <button type="button" className="button button-ghost" onClick={onShowTranscript}>
+          <FileText size={16} aria-hidden="true" /> Open transcript
+        </button>
       </div>
       {suggestError && (
         <p className="notice" role="alert">
@@ -342,13 +410,13 @@ export function FollowUpReceipt({ transcript, retained, consultationAt, lang, hi
       )}
       {!verification && proposal && problems.length === 0 && <p className="hint">Choose how you confirmed it and check every field.</p>}
       <div className="actions">
-        <button type="button" className="button button-primary" disabled={!ready || busy} onClick={() => void apply()}>
+        <button type="button" className="button button-primary" disabled={!ready || busy || !!savedDate} onClick={() => void apply()}>
           Save follow-up reminder
         </button>
       </div>
       {result && (
         <p className="notice" role="status">
-          {result}
+          {result} {savedDate && <Link href="/appointments">Open Visits</Link>}
         </p>
       )}
     </section>

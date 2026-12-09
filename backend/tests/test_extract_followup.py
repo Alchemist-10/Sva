@@ -116,6 +116,30 @@ def test_follow_up_after_injection_text_is_not_read():
     assert follow_ups(res) == [] and {w.code for w in res.warnings} == {"UNSUPPORTED_PHRASE"}
 
 
+def test_coming_weekday_is_extracted_apart_from_report_and_medicine_clauses():
+    [c] = follow_ups(run(
+        "The next visit will be on the coming tuesday , dont bring the report when u come next time, "
+        "also dont forget to take the medicines, medicines are paracetamol 2 per each day before breakfast.",
+        speakers=DOCTOR,
+    ))
+    assert fv(c.date) == ("2026-12-01", "on the coming tuesday")
+    assert c.time.status == "missing" and c.facility.status == "missing"
+
+
+def test_alternative_coming_weekdays_do_not_fill_a_date():
+    [c] = follow_ups(run("The next visit is on the coming Tuesday or Wednesday.", speakers=DOCTOR))
+    assert c.date.status == "ambiguous" and c.date.value is None
+
+
+@pytest.mark.parametrize("text", [
+    "Don't come back on the coming Tuesday.",
+    "Come back on the coming Tuesday if symptoms return.",
+    "Is the next visit on the coming Tuesday?",
+])
+def test_negated_conditional_or_questioned_visit_is_not_a_reminder(text):
+    assert follow_ups(run(text, speakers=DOCTOR)) == []
+
+
 def test_unlabeled_follow_up_is_flagged():
     [c] = follow_ups(run("दो हफ़्ते बाद फिर से दिखाइए।", locale="hi-IN"))
     assert c.uncertainty == ["SPEAKER_UNKNOWN"]
