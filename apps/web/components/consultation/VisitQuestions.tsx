@@ -267,7 +267,7 @@ function QuestionReviewRow({
   };
 
   return (
-    <li className="visit-question">
+    <li className={answered ? "visit-question visit-verified" : "visit-question"}>
       <details className="visit-disclosure">
         <summary ref={trigger} className="visit-disclosure-summary">
           <span className="visit-question-copy">

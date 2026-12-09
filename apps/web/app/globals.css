@@ -1863,10 +1863,6 @@ h3.section-heading {
   box-shadow: none;
 }
 
-.visit-verify-list .verify-on {
-  background: var(--sva-primary-soft);
-}
-
 .visit-medicine-footer {
   border-top: 1px solid var(--sva-rule);
   padding-top: 12px;
@@ -2694,6 +2690,36 @@ h3.section-heading {
 .verify-on {
   border-color: rgba(46, 74, 103, 0.4);
   background: var(--sva-primary-soft);
+}
+
+.visit-review {
+  --visit-verified-fill: #eaf5ed;
+  --visit-verified-border: #9bc5aa;
+}
+
+.visit-review .visit-verified {
+  padding: 12px;
+  border: 1px solid var(--visit-verified-border);
+  border-radius: var(--sva-radius);
+  background: var(--visit-verified-fill);
+}
+
+.visit-review .visit-verified .state-ready {
+  background: #d7ecde;
+  color: var(--sva-ok);
+}
+
+.visit-review .visit-verify-list .verify-on,
+.visit-review .visit-follow-up-checks .choice:has(> input:checked) {
+  border-color: var(--visit-verified-border);
+  background: var(--visit-verified-fill);
+  box-shadow: inset 3px 0 var(--sva-ok);
+}
+
+.visit-review .visit-verify-list .check:checked,
+.visit-review .visit-follow-up-checks .choice > input:checked {
+  border-color: var(--sva-ok);
+  background-color: var(--sva-ok);
 }
 
 .verify-text {

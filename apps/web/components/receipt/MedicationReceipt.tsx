@@ -176,6 +176,7 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
   const verification = method && attested.size === MED_FIELDS.length ? { method, verifiedAt: new Date().toISOString(), attestedFields: [...attested] } : null;
   const problems = proposal ? blockers(transcript, proposal, verification) : ["Check the values: numbers must be positive, times like 08:00."];
   const ready = !!proposal && !!verification && problems.length === 0;
+  const verified = ready || (applied !== null && !correcting);
   const segs = new Map(transcript.segments.map((s) => [s.id, s]));
   const pending = !!found?.suggestions.length && (applied === null || correcting);
   useEffect(() => onPendingChange(transcript.revision, pending), [onPendingChange, transcript.revision, pending]);
@@ -447,13 +448,13 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
               </span>
             </div>
           )}
-          <div className="visit-verification" aria-labelledby="receipt-heading">
+          <div className={verified ? "visit-verification visit-verified" : "visit-verification"} aria-labelledby="receipt-heading">
             <div className="card-head">
               <h3 id="receipt-heading" className="section-heading">
                 Check each field
               </h3>
-              <span className={applied !== null && !correcting ? "state state-ready" : "state state-pending"}>
-                {applied !== null && !correcting ? `In the care plan · version ${applied}` : "Needs verification"}
+              <span className={verified ? "state state-ready" : "state state-pending"}>
+                {applied !== null && !correcting ? `In the care plan · version ${applied}` : ready ? "Verified · Ready to save" : "Needs verification"}
               </span>
             </div>
             <p className="hint">Tick each value only after you match it to the prescription or the clinician confirms it.</p>
