@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { ArrowLeft } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import { QuestionMatchesResponse, type TranscriptSegment } from "@sva/contracts";
 import type { ConsultationDraft, DraftStore, StoredRevision } from "@/lib/consultation/model";
 import {
@@ -211,12 +211,11 @@ export function ReviewQuestions({ draft, revision, store, onSaved }: ReviewProps
   }
 
   return (
-    <section className="section" aria-labelledby="review-questions-heading">
-      <h3 className="section-heading" id="review-questions-heading">Review your questions</h3>
-      <p className="hint">{paragraphs.length ? "Check the quoted words and confirm any unconfirmed speaker before marking a question answered." : "There are no available answer passages in this transcript."}</p>
-      <ul className="segments">
+    <section className="visit-question-section" aria-labelledby="review-questions-heading">
+      <h3 id="review-questions-heading" className="visit-label">Your questions</h3>
+      <ul className="visit-question-list">
         {questions.map((question) => (
-          <QuestionReviewRow key={`${revision.revision}:${question.id}:${question.answerSegmentId ?? ""}`}
+          <QuestionReviewRow key={question.id}
             question={question} paragraphs={paragraphs} lang={lang} busy={busy}
             suggestion={current?.matches.get(question.id)}
             checking={!!batch?.questionIds.includes(question.id) && !current}
@@ -259,49 +258,70 @@ function QuestionReviewRow({
   const selected = choice ? matches[Number(choice)] : matches.length === 1 ? matches[0] : undefined;
   const quote = answered && saved ? { segmentId: saved.id, text: question.answerExcerpt ?? saved.text } : selected;
   const unknownSpeaker = paragraphs.find(({ id }) => id === quote?.segmentId)?.speaker === "unknown";
+  const trigger = useRef<HTMLElement>(null);
+  const status = answered ? "Confirmed" : matches.length ? "Suggested" : checking ? "Checking…" : "Still open";
+
+  const saveFromDetails = (answer: QuestionAnswer) => {
+    trigger.current?.focus();
+    onSave(answer);
+  };
+
   return (
-    <li className="segment">
-      <p className="row-title ayu-caption" lang={LANG[question.locale]}>{question.text}</p>
-      <p className="row-meta">{answered ? "Answered" : "Open"}</p>
-      {quote && (
-        <div className="field">
-          <span className="row-meta">{answered ? "Confirmed answer" : "Possible answer from the transcript"}</span>
-          <blockquote className="segment-text" lang={lang}>{quote.text}</blockquote>
-          {unknownSpeaker && <span className="row-meta">{answered ? "Speaker confirmed for this question" : "Speaker unconfirmed"}</span>}
+    <li className="visit-question">
+      <details className="visit-disclosure">
+        <summary ref={trigger} className="visit-disclosure-summary">
+          <span className="visit-question-copy">
+            <span className="row-title ayu-caption" lang={LANG[question.locale]}>{question.text}</span>
+            {quote && <q className="row-meta visit-question-preview" lang={lang}>{quote.text}</q>}
+          </span>
+          <span className="visit-disclosure-end">
+            <span className={answered ? "state state-ready" : matches.length || checking ? "state" : "state state-pending"}>{status}</span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </span>
+        </summary>
+        <div className="visit-disclosure-body">
+          {!answered && matches.length > 1 && (
+            <div className="field">
+              <label className="field-label" htmlFor={`answer-${question.id}`}>Choose a possible answer</label>
+              <select id={`answer-${question.id}`} className="select" value={choice} disabled={busy}
+                onChange={(event) => setChoice(event.target.value)}>
+                <option value="">No answer selected</option>
+                {matches.map(({ segmentId, text }, index) => (
+                  <option key={`${segmentId}:${index}`} value={index} lang={lang}>{text}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          {quote ? (
+            <div className="visit-quote">
+              <p className="field-label">Transcript quote</p>
+              <blockquote className="segment-text" lang={lang}>{quote.text}</blockquote>
+              {unknownSpeaker && <p className="row-meta">{answered ? "Speaker confirmed for this answer" : "Speaker unconfirmed"}</p>}
+            </div>
+          ) : !matches.length && (
+            <p className="hint" role="status">
+              {checking ? "Checking the transcript…" : matchingUnavailable
+                ? "Automatic matching is unavailable. You can still review the transcript."
+                : "No clear answer found."}
+            </p>
+          )}
+          <div className="actions">
+            {answered ? (
+              <button type="button" className="button button-ghost" disabled={busy} onClick={() => saveFromDetails(null)}>Reopen question</button>
+            ) : (
+              <>
+                {quote && (
+                  <button type="button" className="button button-primary" disabled={busy}
+                    onClick={() => saveFromDetails({ segmentId: quote.segmentId, excerpt: quote.text, confirmDoctor: unknownSpeaker })}>
+                    {unknownSpeaker ? "Confirm the doctor said this" : "Mark answered"}
+                  </button>
+                )}
+                {playback}
+              </>
+            )}
+          </div>
         </div>
-      )}
-      {!answered && matches.length === 0 && (
-        <p className="hint" role="status">
-          {checking ? "Checking the transcript…" : matchingUnavailable
-            ? "Automatic matching is unavailable. You can still review the transcript."
-            : "No clear answer found."}
-        </p>
-      )}
-      {!answered && matches.length > 1 && (
-        <div className="field">
-          <label className="field-label" htmlFor={`answer-${question.id}`}>Review possible answers</label>
-          <select id={`answer-${question.id}`} className="select" value={choice} disabled={busy}
-            onChange={(event) => setChoice(event.target.value)}>
-            <option value="">No answer selected</option>
-            {matches.map(({ segmentId, text }, index) => (
-              <option key={`${segmentId}:${index}`} value={index} lang={lang}>{text.slice(0, 100)}</option>
-            ))}
-          </select>
-        </div>
-      )}
-      <div className="actions">
-        {answered ? (
-          <button type="button" className="button" disabled={busy} onClick={() => onSave(null)}>Reopen question</button>
-        ) : (
-          <>
-            <button type="button" className="button button-primary" disabled={!quote || busy}
-              onClick={() => quote && onSave({ segmentId: quote.segmentId, excerpt: quote.text, confirmDoctor: unknownSpeaker })}>
-              {unknownSpeaker ? "Confirm this as the doctor’s answer" : "Mark answered"}
-            </button>
-            {playback}
-          </>
-        )}
-      </div>
+      </details>
     </li>
   );
 }

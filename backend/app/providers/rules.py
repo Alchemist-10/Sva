@@ -28,6 +28,19 @@ UNIT = r"mill?i[\s-]?grams?|mg|micro[\s-]?grams?|mcg|grams?|g|mill?i[\s-]?lit(?:
 STRENGTH = re.compile(rf"\b({NUM})(?:\s*(?:or|to|-)\s*({NUM}))?\s*({UNIT})\b(?:\s+(?:or|to)\s+({NUM})\s*(?:{UNIT})\b)?", re.I)
 # At least 4 letters: shorter words before a strength are recogniser fragments ("met for min 500mg").
 NAME_BEFORE = re.compile(r"\b([A-Za-z][A-Za-z-]{3,39})\s+$")
+NAMED_MEDICINE = re.compile(
+    r"(?:^|[,;])\s*(?:please\s+)?(?:take|start|continue|begin)\s+"
+    r"(?:(?:the|your)\s+)?(?:medicine|medication)\s+(?:(?:called|named)\s+)?"
+    r"(?P<name>[a-z][a-z-]{3,39})"
+    r"(?=\s*(?:[,;.!?।॥]|$)|\s+(?:every|daily|once|twice|before|after|with|at|starting|from)\b)",
+    re.I,
+)
+NON_INSTRUCTION_CONTEXT = re.compile(r"\b(?:if|unless|when|in\s+case|do\s+not|don['’]t|never|avoid|rather\s+than)\b", re.I)
+NAME_ONLY_STOP = set(
+    "exactly regularly appropriately accordingly medicine medication prescribed correctly tomorrow today tonight yesterday "
+    "later earlier again first last next afterwards immediately carefully orally faithfully normally routinely "
+    "provided supplied given recommended needed ordered listed before after rest alone always sometimes only".split()
+)
 WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "half": 0.5, "half a": 0.5}
 COUNT = rf"{NUM}|one|two|three|four|half(?:\s+a)?"
 DOSE = re.compile(rf"\b(?:({COUNT})\s+(?:or|to|-)\s+)?({COUNT})\s+(tablets?|tabs?|capsules?)\b", re.I)
@@ -136,6 +149,10 @@ def _sentence_of(sents: list[tuple[int, int]], pos: int) -> tuple[int, int]:
     return next((s for s in sents if s[0] <= pos < s[1]), (pos, pos))
 
 
+def _non_instruction(text: str, start: int, end: int) -> bool:
+    return text[start:end].rstrip().endswith("?") or bool(NON_INSTRUCTION_CONTEXT.search(text, start, end))
+
+
 def _usable_end(text: str, sents: list[tuple[int, int]], P) -> int:
     return next((a for a, b in sents if INJECTION.search(text, a, b) or P.injection.search(text, a, b)), len(text))
 
@@ -161,6 +178,8 @@ def _anchors(segs: list[Seg], sents: list[list[tuple[int, int]]], ends: list[int
     out: list[Anchor] = []
     for i, s in enumerate(segs):
         for m, _ in _matches([(STRENGTH, None), (P.strength, None)], s.text, 0, ends[i]):
+            if _non_instruction(s.text, *_sentence_of(sents[i], m.start())):
+                continue
             qty = {"value": ind.strength_value(m.group(1), P), "unit": _unit(m.group(3), P), "raw": _raw(s, m.start(), m.end())}
             hit = Hit(i, m.start(), m.end(), qty, bool(m.group(2) or m.group(4)))
             n = NAME_BEFORE.search(s.text, 0, m.start()) or P.name.search(s.text, 0, m.start())
@@ -171,11 +190,34 @@ def _anchors(segs: list[Seg], sents: list[list[tuple[int, int]]], ends: list[int
                 prev.strengths.append(hit)
                 continue
             out.append(Anchor(i, name.start if name else m.start(), m.end(), name, [hit]))
-    return out
+    for i, seg in enumerate(segs):
+        if seg.speaker == "patient":
+            continue
+        for lo, hi in sents[i]:
+            if hi > ends[i]:
+                break
+            sentence = seg.text[lo:hi]
+            if _non_instruction(seg.text, lo, hi):
+                continue
+            for match in NAMED_MEDICINE.finditer(sentence):
+                start = lo + match.start("name")
+                end = lo + match.end("name")
+                if match["name"].lower() in STOP | P.stop | NAME_ONLY_STOP:
+                    continue
+                separator = re.search(r"[,;]", seg.text[end:hi])
+                clause_end = end + separator.start() if separator else hi
+                if any(anchor.seg == i and lo + match.start() <= anchor.start < clause_end for anchor in out):
+                    continue
+                name = Hit(i, start, end, _raw(seg, start, end), _hedged(seg.text, lo, hi, P))
+                # Keep a name-only proposal within the named instruction's clause.
+                out.append(Anchor(i, start, end, name, [], [(i, start, clause_end)]))
+    return sorted(out, key=lambda anchor: (anchor.seg, anchor.start))
 
 
 def _scopes(anchors: list[Anchor], segs: list[Seg], sents: list[list[tuple[int, int]]], ends: list[int]) -> None:
     for k, a in enumerate(anchors):
+        if a.scope:
+            continue
         nxt = anchors[k + 1] if k + 1 < len(anchors) else None
         prev = anchors[k - 1] if k else None
         lo = _sentence_of(sents[a.seg], a.start)[0]
@@ -215,10 +257,12 @@ def _find(rxs, a: Anchor, segs, sents, P) -> list[Hit]:
     hits = []
     for i, lo, hi in a.scope:
         for m, value in _matches(rxs, segs[i].text, lo, hi):
+            sa, sb = _sentence_of(sents[i], m.start())
+            if _non_instruction(segs[i].text, sa, sb):
+                continue
             v, unclear = value(m)
             if isinstance(v, dict) and "raw" in v:
                 v["raw"] = _raw(segs[i], m.start(), m.end())
-            sa, sb = _sentence_of(sents[i], m.start())
             hedged = _hedged(segs[i].text, sa, sb, P)
             hits.append(Hit(i, m.start(), m.end(), v, unclear or hedged))
     return hits

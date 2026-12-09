@@ -45,8 +45,8 @@ The web port is bound to `127.0.0.1` only. A phone on the same network needs HTT
 
 1. On the welcome screen, choose **Try the demo**. Meera and Arjun are fictional.
 2. On **Today**, choose **Start a consultation**. For a recording, choose **Start recording** and confirm everyone agreed. To rehearse without a microphone, choose **Type or paste what was said**, select **English**, and choose **Open transcript** after entering `Start ramipril 2.5 mg tablets. Take one tablet before breakfast every day.`
-3. Choose **Edit transcript**, label the paragraph **Doctor**, and save the new revision.
-4. Choose **Suggest from transcript**, check the source words, then choose **Next: schedule** and **Next: verify**. Leave unstated values empty.
+3. On **Visit review**, expand **Transcript**, choose **Edit transcript**, label the paragraph **Doctor**, and save the new revision.
+4. Choose **Review medicine** and check the fields and their source words on one screen. If several medicines are listed, choose one to review. Open **Edit medicine details** to correct a value or retry suggestions. Leave unstated values empty.
 5. Choose **Read aloud** to hear the proposal. Select the verification method, check every field and choose **Add to Meera's care plan**.
 6. On **Today**, check the dose and its reminder time. Use **Report this dose** to select and confirm a self-report, or choose **Talk to Ayu** and ask "What is due today?"
 

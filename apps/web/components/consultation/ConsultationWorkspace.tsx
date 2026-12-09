@@ -109,10 +109,11 @@ function Workspace({ profileId, profileName, locale, repo, session, isCurrent, q
               Back to transcripts
             </button>
           </div>
-          <div className="card glass">
+          <div className="card glass visit-review-shell">
             <TranscriptEditor
               store={storeFor(current)}
               draft={current}
+              profileName={profileName}
               onChanged={refresh}
               onQuestionSaved={(updated) => setDrafts((all) => all.map((draft) => draft.id === updated.id ? updated : draft))}
               onDiscarded={() => {

@@ -2,7 +2,7 @@
 // untrusted: it is validated against the contract, and a candidate whose evidence
 // does not match the exact current revision text is dropped. A suggestion only
 // fills form values and their evidence; it never carries a method, checks or state.
-import { type Evidence, evidenceProblem, ExtractRequest, ExtractResponse, proposalEvidence, type TranscriptRevision } from "@sva/contracts";
+import { type Evidence, evidenceProblem, ExtractRequest, ExtractResponse, QuestionMatchesRequest, QuestionMatchesResponse, proposalEvidence, type TranscriptRevision } from "@sva/contracts";
 import type { z } from "zod";
 import { localDateIn } from "@/lib/plan/dates";
 import { emptyFuForm, type FollowUpProposal, type FuField, type FuForm } from "@/lib/plan/followup";
@@ -102,7 +102,43 @@ export function checkFollowUps(t: TranscriptRevision, json: unknown, consultatio
 type Opts = { sessionId: string; consultationAt: string; timezone: string; signal: AbortSignal };
 
 export async function suggestMedications(t: TranscriptRevision, opts: Opts): Promise<Checked> {
-  return checkResponse(t, await requestExtract(t, opts));
+  const checked = checkResponse(t, await requestExtract(t, opts));
+  if (checked.suggestions.length < 2) return checked;
+
+  // Rank only passages that already produced evidence-validated suggestions.
+  // The model does not supply field values or resolve which medicine to review.
+  const passages = checked.suggestions.map(({ evidence }) => {
+    const source = evidence.name ?? evidence.strength;
+    return t.segments.find(({ id }) => id === source?.segmentId)?.text ?? "";
+  });
+  if (new Set(passages).size < 2) return checked;
+  const query = QuestionMatchesRequest.safeParse({
+    questions: [{
+      text: "Which passage gives an instruction to take a medicine with its dose and schedule?",
+      candidates: passages.map((_, index) => index),
+    }],
+    passages,
+  });
+  if (!query.success) return checked;
+  try {
+    const response = await fetch("/api/question-matches", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(query.data),
+      signal: AbortSignal.any([opts.signal, AbortSignal.timeout(3000)]),
+    });
+    if (!response.ok) return checked;
+    const rank = QuestionMatchesResponse.safeParse(await response.json());
+    if (!rank.success || rank.data.matches.length !== 1) return checked;
+    const [index] = rank.data.matches;
+    if (index === null || index <= 0 || index >= checked.suggestions.length) return checked;
+    return {
+      ...checked,
+      suggestions: [checked.suggestions[index], ...checked.suggestions.filter((_, i) => i !== index)],
+    };
+  } catch {
+    return checked;
+  }
 }
 
 export async function suggestFollowUps(t: TranscriptRevision, opts: Opts): Promise<FuChecked> {
