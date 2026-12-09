@@ -28,6 +28,15 @@ WD = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
 CUE_EN = re.compile(
     r"\b(?:follow[\s-]?up|come\s+back|come\s+again|return|review|revisit|see\s+(?:me|you|us)|check[\s-]?up|next\s+(?:visit|appointment))", re.I)
+CLAUSE_EN = re.compile(
+    r"[,;]\s*(?=(?:(?:and|also|please)\s+)*(?:take\b|start\b|continue\b|"
+    r"(?:do\s+not|don['’]?t)\s+(?:bring|take|forget)\b|(?:the\s+)?next\s+(?:visit|appointment)\b))",
+    re.I,
+)
+NO_FOLLOW_UP_EN = re.compile(
+    r"\b(?:if|unless)\b|^\s*(?:please\s+)?(?:no\s+|(?:do\s+not|don['’]?t|never)\s+|cancel\b)", re.I,
+)
+EN_WEEKDAY_PREFIX = r"(?:next|this\s+coming|the\s+coming|on\s+(?:the\s+)?coming|on)"
 # Stems: a word starting with one of these asks the patient to come back.
 CUE = (["വീണ്ടും", "വരണ", "വരേണ്ട", "വരിക", "വരൂ", "കാണിക്ക", "ഫോളോ", "ചെക്കപ്പ്",
         "फिर से", "दोबारा", "दिखाइ", "दिखाए", "दिखाना", "आइए", "आइएगा", "आएं", "आना", "फॉलो", "चेकअप"],
@@ -86,6 +95,7 @@ def patterns(locale: str) -> SimpleNamespace:
             re.compile(rf"{L}{qty}\s*(?:{p(AFTER)}){R}", flags),
         ],
         vague=[
+            re.compile(rf"\b{EN_WEEKDAY_PREFIX}\s+(?:{en_d})\s+(?:or|to)\s+(?:{EN_WEEKDAY_PREFIX}\s+)?(?:{en_d})\b", flags),
             re.compile(rf"\b(?:(?:in|after)\s+)?(?:a\s+week\s+or\s+two|a\s+(?:few|couple\s+of)\s+(?:days|weeks|months)"
                        rf"|(?:{en_c})\s*(?:or|to|-)\s*(?:{en_c})\s+(?:days|weeks|months)|within\s+(?:{en_c})\s+(?:day|week|month)s?)\b"
                        rf"|\bnext\s+(?:week|month)\b", flags),
@@ -93,7 +103,7 @@ def patterns(locale: str) -> SimpleNamespace:
                        rf"(?:\s*(?:{p(AFTER)}){R})?", flags),
         ],
         weekday=[
-            re.compile(rf"\b(?:next|on|this\s+coming)\s+(?P<d>{en_d})\b(?!s)", flags),
+            re.compile(rf"\b{EN_WEEKDAY_PREFIX}\s+(?P<d>{en_d})\b", flags),
             re.compile(rf"{L}(?:(?:{p(NEXT)})\s+(?P<d>{alt(days)})(?:\s+(?:{p(ON)}))?|(?P<e>{alt(days)})\s+(?:{p(ON)})){R}", flags),
         ],
         absolute=[
