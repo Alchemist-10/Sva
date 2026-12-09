@@ -9,6 +9,7 @@ import { FollowUpReceipt } from "../receipt/FollowUpReceipt";
 import { MeasurementReceipt } from "../receipt/MeasurementReceipt";
 import { MedicationReceipt } from "../receipt/MedicationReceipt";
 import { KeptNotes, NoteReceipt } from "../receipt/NoteReceipt";
+import { selectionIn } from "../receipt/selection";
 import { formatTime, LANG, LOCALE_NAMES, retentionLabel, sourceLabel, speakerLabel } from "./labels";
 import { ReviewQuestions } from "./VisitQuestions";
 import { VisitSummary } from "./VisitSummary";
@@ -29,7 +30,7 @@ const OTHER_ITEMS = [["follow_up", "Follow-up"], ["measurement_task", "Measureme
 const SPEAKERS: TranscriptSegment["speaker"][] = ["unknown", "doctor", "patient"];
 
 export function TranscriptEditor({ store, draft, profileName, onChanged, onDiscarded, onQuestionSaved }: Props) {
-  const { plans } = useProfiles();
+  const { plans, changeVisitTask } = useProfiles();
   const session = useSession();
   const [revs, setRevs] = useState<StoredRevision[]>([]);
   const [view, setView] = useState<number | null>(null);
@@ -39,6 +40,8 @@ export function TranscriptEditor({ store, draft, profileName, onChanged, onDisca
   const [panel, setPanel] = useState<VisitPanel | null>(null);
   const [sourceOpen, setSourceOpen] = useState(false);
   const [notesVersion, setNotesVersion] = useState(0);
+  const [taskMessage, setTaskMessage] = useState("");
+  const [savingTask, setSavingTask] = useState(false);
   const [medicinePendingRevision, setMedicinePendingRevision] = useState<number | null>(null);
   const [followUpPendingRevision, setFollowUpPendingRevision] = useState<number | null>(null);
   const [saved, setSaved] = useState<{ revision: number; consultationId: string; medicine: boolean; followUp: boolean } | null>(null);
@@ -134,6 +137,25 @@ export function TranscriptEditor({ store, draft, profileName, onChanged, onDisca
   const showSource = () => {
     setSourceOpen(true);
     requestAnimationFrame(() => document.getElementById("visit-source-toggle")?.focus());
+  };
+  const addSelectedTask = async () => {
+    const picked = selectionIn(current);
+    const speaker = current.segments.find((segment) => segment.id === picked?.segmentId)?.speaker;
+    if (!picked || speaker !== "doctor" || picked.quote.length > 300) {
+      setTaskMessage("Select up to 300 characters from one paragraph labeled Doctor.");
+      return;
+    }
+    setSavingTask(true);
+    try {
+      await changeVisitTask(session, { kind: "add", task: {
+        id: crypto.randomUUID(), text: picked.quote, dueDate: null, completed: false,
+      } });
+      if (!session.signal.aborted) setTaskMessage("Added to Before your next visit.");
+    } catch {
+      if (!session.signal.aborted) setTaskMessage("Couldn’t add the task. Check the list in Visits.");
+    } finally {
+      if (!session.signal.aborted) setSavingTask(false);
+    }
   };
 
   return (
@@ -307,12 +329,15 @@ export function TranscriptEditor({ store, draft, profileName, onChanged, onDisca
                     Edit transcript
                   </button>
                 )}
+                {reviewingLatest && draft.retained && <button type="button" className="button" disabled={savingTask}
+                  onClick={() => void addSelectedTask()}>Add selected words to visit checklist</button>}
                 <button type="button" className="button" onClick={() => setConfirmDiscard(true)}>
                   Discard transcript
                 </button>
               </>
             )}
           </div>
+          {taskMessage && reviewingLatest && !changingSource && <p className="hint" role="status">{taskMessage}</p>}
           {revs.length > 1 && !edit && (
             <details className="visit-disclosure visit-history">
               <summary className="visit-disclosure-summary">Revision history <ChevronDown size={16} aria-hidden="true" /></summary>

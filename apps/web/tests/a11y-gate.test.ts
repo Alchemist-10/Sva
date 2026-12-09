@@ -84,6 +84,7 @@ describe("captions for spoken output (static)", () => {
   it("finds the audio paths", () => {
     expect(players.map((s) => s.file).sort()).toEqual([
       "components/AyuWelcome.tsx",
+      "components/EmergencyCard.tsx",
       "components/ayu/AskAyu.tsx",
       "components/consultation/VisitQuestions.tsx",
       "components/receipt/ReadAloud.tsx",

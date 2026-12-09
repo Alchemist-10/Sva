@@ -2157,6 +2157,39 @@ h3.section-heading {
   display: none;
 }
 
+#emergency-card {
+  margin-bottom: 20px;
+  scroll-margin-top: 80px;
+}
+
+.emergency-shortcut {
+  margin-bottom: 16px;
+}
+
+.emergency-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.emergency-details > div {
+  border-radius: 12px;
+  border: 1px solid var(--sva-rule);
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+
+.emergency-details dd {
+  margin: 2px 0 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.emergency-details .emergency-play {
+  font-size: 1rem;
+}
+
 .next-visit-tile {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
