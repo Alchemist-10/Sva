@@ -1,22 +1,27 @@
 "use client";
 
 import type { TranscriptRevision } from "@sva/contracts";
-import { CalendarDays, ClipboardList, FileText, Pill } from "lucide-react";
+import { CalendarDays, ClipboardList, FileText, FlaskConical, Pill } from "lucide-react";
 import { useEffect, useState } from "react";
-import { summarizeVisit, type VisitSummaryGroup } from "@/lib/consultation/visitSummary";
+import { isVisitTaskGroup, summarizeVisit, type VisitSummaryGroup } from "@/lib/consultation/visitSummary";
 import { useCapability } from "@/lib/status/useCapability";
 import { useProfiles, useSession } from "../ProfileProvider";
 import { LANG, speakerLabel } from "./labels";
 
 type Props = { transcript: TranscriptRevision; consultationAt: string; onShowTranscript: () => void };
-const groupIcons = { Medicines: Pill, "Follow-up": CalendarDays, "Next steps": ClipboardList } satisfies Record<VisitSummaryGroup["label"], typeof Pill>;
+const groupIcons = {
+  Medicines: Pill, "Follow-up": CalendarDays, "Next steps": ClipboardList,
+  "Test to arrange": FlaskConical, "Medicine course": Pill,
+} satisfies Record<VisitSummaryGroup["label"], typeof Pill>;
 
 export function VisitSummary({ transcript, consultationAt, onShowTranscript }: Props) {
-  const { active } = useProfiles();
+  const { active, changeVisitTask } = useProfiles();
   const session = useSession();
   const canExtract = useCapability().extraction;
   const timezone = active?.timezone ?? "Asia/Kolkata";
   const [result, setResult] = useState<{ transcript: TranscriptRevision; session: typeof session; groups: VisitSummaryGroup[] | null } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
   const current = result?.transcript === transcript && result.session === session ? result : null;
 
   useEffect(() => {
@@ -35,6 +40,27 @@ export function VisitSummary({ transcript, consultationAt, onShowTranscript }: P
     };
   }, [canExtract, consultationAt, timezone, session, transcript]);
 
+  const groups = current?.groups?.filter(({ label }) => !isVisitTaskGroup(label)) ?? [];
+  const taskGroups = current?.groups?.filter(({ label }) => isVisitTaskGroup(label)) ?? [];
+  const saved = (text: string) => active?.visitTasks?.some((task) =>
+    task.source?.consultationId === transcript.consultationId && task.text === text);
+  const confirmTask = async (text: string, segmentId: string) => {
+    if (session.signal.aborted || active?.id !== transcript.profileId || saving) return;
+    setSaving(true);
+    setNotice("");
+    try {
+      await changeVisitTask(session, { kind: "add", task: {
+        id: crypto.randomUUID(), text, dueDate: null, completed: false,
+        source: { consultationId: transcript.consultationId, revision: transcript.revision, segmentId },
+      } });
+      if (!session.signal.aborted) setNotice("Task added to Before your next visit.");
+    } catch {
+      if (!session.signal.aborted) setNotice("Couldn’t add the task. Check your checklist in Visits.");
+    } finally {
+      if (!session.signal.aborted) setSaving(false);
+    }
+  };
+
   return (
     <section className="visit-summary" aria-labelledby="visit-summary-title">
       <div className="visit-summary-heading">
@@ -43,10 +69,9 @@ export function VisitSummary({ transcript, consultationAt, onShowTranscript }: P
           <FileText size={16} aria-hidden="true" /> Open transcript
         </button>
       </div>
-      {current?.groups?.length ? (
-        <>
+      {groups.length > 0 ? (
           <dl className="visit-summary-quotes">
-            {current.groups.map(({ label, quotes }) => {
+            {groups.map(({ label, quotes }) => {
               const Icon = groupIcons[label];
               return (
               <div key={label}>
@@ -62,13 +87,34 @@ export function VisitSummary({ transcript, consultationAt, onShowTranscript }: P
               );
             })}
           </dl>
-        </>
-      ) : (
+      ) : taskGroups.length === 0 && (
         <p className="hint" role="status">
           {current?.groups ? "No clear highlights found." : !canExtract || current
             ? "The summary is unavailable. You can still open the transcript."
             : "Finding key quotes…"}
         </p>
+      )}
+      {taskGroups.length > 0 && (
+        <section className="visit-task-suggestions" aria-labelledby="suggested-visit-tasks">
+          <h3 id="suggested-visit-tasks" className="section-heading">Suggested tasks for your next visit</h3>
+          <p className="hint">Confirm that the clinician gave the instruction to add these exact words to your checklist.</p>
+          <ul className="rows">
+            {taskGroups.flatMap(({ label, quotes }) => quotes.map(({ text, speaker, attributionSource, segmentId }) => (
+              <li className={saved(text) ? "row visit-verified" : "row"} key={label + segmentId + text}>
+                <span className="row-title">{label}</span>
+                <q lang={LANG[transcript.locale]}>{text}</q>
+                <span className="row-meta">{speakerLabel({ speaker, attributionSource })}</span>
+                <div className="actions">
+                  {saved(text) ? <span className="state state-ready">Added to checklist</span> : (
+                    <button type="button" className="button" disabled={saving} aria-label={`Confirm clinician instruction and add: ${text}`}
+                      onClick={() => void confirmTask(text, segmentId)}>Confirm and add</button>
+                  )}
+                </div>
+              </li>
+            )))}
+          </ul>
+          <p className="row-meta" role="status">{notice}</p>
+        </section>
       )}
     </section>
   );

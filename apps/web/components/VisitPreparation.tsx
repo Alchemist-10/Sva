@@ -34,9 +34,9 @@ export function BeforeNextVisit({ nextDate }: { nextDate?: string }) {
       <h2 id="before-visit-heading" className="section-heading">Before your next visit</h2>
       <p className="hint">{nextDate ? `Next follow-up reminder · ${fmtDateLong(nextDate)}` : "Add the tests, reports, or other tasks you want ready for your next visit."}</p>
       {tasks.length > 0 && <p className="row-meta">{tasks.filter((task) => task.completed).length} of {tasks.length} complete</p>}
-      <ol className="visits-history">
+      <ol className="visits-history before-visit-tasks">
         {tasks.map((task) => (
-          <li key={task.id} className="visits-history-entry">
+          <li key={task.id} className={task.completed ? "visits-history-entry visit-task-complete" : "visits-history-entry"}>
             <span className="visits-history-marker" aria-hidden="true">{task.completed ? "✓" : "·"}</span>
             <div>
               <label className="choice">
@@ -44,7 +44,7 @@ export function BeforeNextVisit({ nextDate }: { nextDate?: string }) {
                   onChange={(event) => void save({ kind: "check", id: task.id, completed: event.target.checked })} />
                 {task.text}
               </label>
-              <span className="row-meta">{task.dueDate ? fmtDateLong(task.dueDate) : "No due date set"}</span>
+              <span className="row-meta">{task.completed ? "Completed · " : ""}{task.dueDate ? fmtDateLong(task.dueDate) : "No due date set"}</span>
               <button type="button" className="link-button" disabled={busy} aria-label={`Remove ${task.text}`}
                 onClick={() => void save({ kind: "remove", id: task.id })}>Remove</button>
             </div>

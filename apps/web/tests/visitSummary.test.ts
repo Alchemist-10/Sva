@@ -26,7 +26,7 @@ describe("visit summary", () => {
 
   it("keeps exact evidence and negation, and excludes a patient-labeled remark", () => {
     expect(summaryCandidates(transcript, extraction, "2026-12-09").map((items) => items.map(({ text }) => text)))
-      .toEqual([["Take the medicine paracetamol."], ["Come back on Tuesday."], ["Do not bring the report."]]);
+      .toEqual([["Take the medicine paracetamol."], ["Come back on Tuesday."], ["Do not bring the report."], [], []]);
   });
 
   it("rejects an E5 index from a different topic and preserves grounded quotes when it abstains", async () => {
@@ -47,6 +47,25 @@ describe("visit summary", () => {
 
   it("drops stale extraction evidence while keeping current transcript quotes", () => {
     expect(summaryCandidates({ ...transcript, revision: 2 }, extraction, "2026-12-09")
-      .map((group) => group.map(({ text }) => text))).toEqual([[], [], ["Do not bring the report."]]);
+      .map((group) => group.map(({ text }) => text))).toEqual([[], [], ["Do not bring the report."], [], []]);
+  });
+
+  it("ranks exact test and course suggestions and filters questions, refusals, and unrelated actions", async () => {
+    const visit = { ...transcript, segments: [
+      newSegment("Please get a blood test before the next visit. Get a urine test. Finish the antibiotic course. Do not get a scan. Get a scan only if they ask. Should I get a CBC? Take a walk for two weeks."),
+      { ...patient, text: "Get an ultrasound." },
+    ] };
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ ...extraction, candidates: [] }))
+      .mockResolvedValueOnce(Response.json({ matches: [1, 2] }));
+    vi.stubGlobal("fetch", fetchMock);
+    const groups = await summarizeVisit(visit, {
+      sessionId: ID, consultationAt: "2026-12-09T00:00:00Z", timezone: "Asia/Kolkata", signal: new AbortController().signal,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(groups.map(({ label, quotes }) => [label, quotes.map(({ text }) => text)])).toEqual([
+      ["Test to arrange", ["Get a urine test.", "Please get a blood test before the next visit."]],
+      ["Medicine course", ["Finish the antibiotic course."]],
+    ]);
   });
 });

@@ -183,7 +183,13 @@ export class ProfileRepository {
   changeVisitTask(id: string, change: VisitTaskChange): Promise<Profile> {
     return this.updateActive(id, (profile) => {
       const tasks = profile.visitTasks ?? [];
-      if (change.kind === "add") return { visitTasks: tasks.some((task) => task.id === change.task.id) ? tasks : [...tasks, change.task] };
+      if (change.kind === "add") {
+        const { task } = change;
+        const alreadySaved = tasks.some((previous) => previous.id === task.id || (
+          task.source && previous.source?.consultationId === task.source.consultationId && previous.text === task.text
+        ));
+        return { visitTasks: alreadySaved ? tasks : [...tasks, task] };
+      }
       if (change.kind === "remove") return { visitTasks: tasks.filter((task) => task.id !== change.id) };
       return { visitTasks: tasks.map((task) => task.id === change.id ? { ...task, completed: change.completed } : task) };
     });
