@@ -1260,6 +1260,52 @@ h3.section-heading {
   color: var(--sva-muted);
 }
 
+/* Caregiver status pill (#150). Grid keeps each row a block-level line; the dot takes its colour
+   from its wrapper through currentColor so the SOS modifier only has to change one colour. */
+.circle-pill {
+  display: grid;
+  color: var(--sva-ink);
+  text-decoration: none;
+}
+
+.circle-pill-title {
+  font-weight: 600;
+}
+
+.circle-pill-meta {
+  color: var(--sva-muted);
+}
+
+.circle-pill-stale {
+  color: var(--sva-warning);
+}
+
+.circle-pill-dot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sva-warning);
+}
+
+.circle-pill-dot-sos {
+  color: var(--sva-danger);
+}
+
+.circle-pill-dot-mark {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.circle-pill-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 /* ---------- Profiles ---------- */
 .profile-list {
   list-style: none;

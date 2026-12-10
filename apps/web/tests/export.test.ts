@@ -149,6 +149,7 @@ describe("profile export", () => {
       snoozes: 0,
       observations: 0,
       symptoms: 0,
+      sharing: 0,
     });
     for (const { store } of EXPORT_STORES) expect(e.counts[store]).toBe(e.records[store].length);
   });

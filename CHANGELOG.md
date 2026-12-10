@@ -30,6 +30,9 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 - Readings view with a plain line chart of your own entries (#139).
 - 14-day per-medicine strip of reported doses (#140).
 - Experience kit: steps, state views, coach marks, help sheet and motion tokens (#143).
+- Care circle: invite family by link, QR code or code, join from an invite, and manage what each person sees or revoke their access (#147).
+- Device builds and publishes the shared summary, and a "What your family sees" page shows what is shared, with readings as an opt-in (#148).
+- Caregiver status pill on Today and on the person summary view (#150).
 
 ### Removed
 
