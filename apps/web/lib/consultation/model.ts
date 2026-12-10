@@ -1,5 +1,6 @@
 import { TranscriptRevision, type TranscriptSegment } from "@sva/contracts";
 import { z } from "zod";
+import { StampFields } from "@/lib/db/idb";
 import type { LocaleCode } from "@/lib/db/profiles";
 import { type PreparedQuestion, type QuestionAnswer, VisitQuestions } from "./questions";
 
@@ -10,6 +11,7 @@ export const RETENTION_POLICY_VERSION = "draft-retention-1";
 export type DraftSource = "manual" | "fixture" | "local" | "cloud";
 
 export const ConsultationDraft = z.strictObject({
+  ...StampFields,
   id: z.uuid(),
   profileId: z.uuid(),
   source: z.enum(["manual", "fixture", "local", "cloud"]),
@@ -26,10 +28,11 @@ export const ConsultationDraft = z.strictObject({
 export type ConsultationDraft = z.infer<typeof ConsultationDraft>;
 
 // Stored revision = contract TranscriptRevision plus when it was saved. Never updated after insert.
-export const StoredRevision = TranscriptRevision.and(z.strictObject({ savedAt: z.iso.datetime() }));
+export const StoredRevision = TranscriptRevision.and(z.strictObject({ ...StampFields, savedAt: z.iso.datetime() }));
 export type StoredRevision = z.infer<typeof StoredRevision>;
 
 export const RetentionConsent = z.strictObject({
+  ...StampFields,
   id: z.uuid(),
   profileId: z.uuid(),
   consultationId: z.uuid(),

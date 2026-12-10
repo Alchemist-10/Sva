@@ -6,6 +6,7 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 
 ### Added
 
+- IndexedDB v8 (sync-ready records): 8 pre-created 1.0 stores, `STORE_REGISTRY` with sync modes, UUIDv7 `newId()`, per-device `deviceId` in `meta`, and `stamp()` (`createdAt`, `updatedAt`, `rev`, `deviceId`) on every repository write; v7 rows read unchanged (`apps/web/lib/db`).
 - Sva 1.0 planning package: rewritten `SPEC.md` (milestones M0 to M6, feature catalog, architecture, data, gates), `AGENTS.md` for stateless agents, `ROADMAP.md`, `GLOSSARY.md`, ADRs 0001 to 0015 in `docs/adr/`, research in `docs/research/`, Azure runbook and cost plan in `docs/deploy/azure.md`, `docs/learnings.md`.
 - GitHub milestones, tracking issues and implementation tickets for Sva 1.0.
 - `packages/db` (`@sva/db`): full server schema in Drizzle with the init migration, UUIDv7 `newId`, advisory-locked `migrate`, erasure registry and feature flag seeds (#106).

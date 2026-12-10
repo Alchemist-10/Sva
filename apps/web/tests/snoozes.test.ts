@@ -137,8 +137,9 @@ describe("DoseRepository.snooze", () => {
       until: at("2026-11-30", "10:00").toISOString(),
       createdAt: later(NINE, 1).toISOString(),
     };
-    expect(r).toEqual({ snooze: row, created: true });
-    expect(await raw(db, "snoozes")).toEqual([row]);
+    const stamped = { ...row, updatedAt: row.createdAt, rev: 1, deviceId: r.snooze.deviceId };
+    expect(r).toEqual({ snooze: stamped, created: true });
+    expect(await raw(db, "snoozes")).toEqual([stamped]);
     expect(await raw(db, "doseReports")).toEqual([]);
     db.close();
 
