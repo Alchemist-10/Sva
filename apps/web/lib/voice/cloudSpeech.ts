@@ -1,6 +1,7 @@
 // Per-tab opt-ins for Sarvam recording and playback. Both are memory-only and
 // require the server to allow external providers.
 import { Capabilities } from "@sva/contracts";
+import { apiUrl } from "@/lib/platform/api";
 
 let cloudSpeech = false;
 let cloudPlayback = false;
@@ -62,7 +63,7 @@ export function cloudSpeechHeaders(): Record<string, string> {
 export async function cloudAvailable(fetcher: typeof fetch, signal?: AbortSignal): Promise<boolean> {
   let ok = false;
   try {
-    const r = await fetcher("/api/capabilities", { cache: "no-store", signal });
+    const r = await fetcher(apiUrl("/api/capabilities"), { cache: "no-store", signal });
     const c = Capabilities.safeParse(await r.json());
     ok = c.success && c.data.externalProvidersAllowed;
   } catch {

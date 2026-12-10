@@ -8,6 +8,7 @@
 // local, so losing the internet does not stop it. It only words the host case.
 import { ErrorEnvelope, Health } from "@sva/contracts";
 import type { z } from "zod";
+import { apiUrl } from "@/lib/platform/api";
 
 export type HealthT = z.infer<typeof Health>;
 
@@ -36,7 +37,7 @@ const localReady = (p: HealthT["stt"]) => p.state === "ready" && p.mode === "loc
 export async function probe(fetcher: typeof fetch, signal?: AbortSignal): Promise<Probe> {
   let r: Response;
   try {
-    r = await fetcher("/api/health", { cache: "no-store", signal });
+    r = await fetcher(apiUrl("/api/health"), { cache: "no-store", signal });
   } catch {
     return { kind: "no_host" };
   }

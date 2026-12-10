@@ -5,6 +5,7 @@
 // same bounded rules answers instead and the result says so.
 import { cpLen, ErrorEnvelope, IntentRequest, type IntentResult, IntentResponse } from "@sva/contracts";
 import type { LocaleCode } from "@/lib/db/profiles";
+import { apiUrl } from "@/lib/platform/api";
 import { isUrgent } from "@/lib/plan/urgent";
 import { classify } from "./rules";
 
@@ -50,7 +51,7 @@ export async function askAyu(raw: string, locale: LocaleCode, sessionId: string,
   let status: number;
   let body: unknown;
   try {
-    const r = await deps.fetch("/api/intent", {
+    const r = await deps.fetch(apiUrl("/api/intent"), {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(req.data),
