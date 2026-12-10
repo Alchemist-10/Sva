@@ -6,6 +6,8 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 
 ### Added
 
+- Ayu `concerned` state, pure `mapVoiceToAyuState` mapping, and a real-level `--level` meter (`lib/voice/level.ts`) driving mouth and gills; the fixed talk, pulse and flutter loops are gone (#128).
+
 - Sva 1.0 planning package: rewritten `SPEC.md` (milestones M0 to M6, feature catalog, architecture, data, gates), `AGENTS.md` for stateless agents, `ROADMAP.md`, `GLOSSARY.md`, ADRs 0001 to 0015 in `docs/adr/`, research in `docs/research/`, Azure runbook and cost plan in `docs/deploy/azure.md`, `docs/learnings.md`.
 - GitHub milestones, tracking issues and implementation tickets for Sva 1.0.
 - `packages/db` (`@sva/db`): full server schema in Drizzle with the init migration, UUIDv7 `newId`, advisory-locked `migrate`, erasure registry and feature flag seeds (#106).

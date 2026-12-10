@@ -42,3 +42,5 @@ Things the team found out the hard way. Each entry: what happened, what to do in
 - **2026-12-10: jsonb reorders object keys.** Comparing a stored jsonb value with the request body by `JSON.stringify` reports false changes; compare with keys sorted.
 - **2026-12-10: The outbox worker polls every 5 s by default** (`startWorker` `intervalMs`), so an SOS alert lands about 5 to 10 s after the cancel window closes, not immediately. Not changed here (notify is #151's file).
 - **2026-12-10: `sos_events.status` stays `pending` after delivery.** Nothing flips it to `sent` on worker delivery, and `sosActive` in the summary treats any `pending` event as active forever. Needs a follow-up in the worker or summary.
+
+- **2026-12-10: Closing the `AudioContext` behind `createMediaElementSource` silences that element for good.** The element stays routed into the closed context, so never replay an `<audio>` after its `useAyuLevel` cleanup; create one element per chunk.
