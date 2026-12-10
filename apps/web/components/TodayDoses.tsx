@@ -11,6 +11,7 @@ import { fmtDateLong } from "@/lib/plan/dates";
 import { fmtMeal, fmtQty } from "@/lib/plan/format";
 import { DUE_WINDOW_MIN, type DoseSnooze, type DoseState, earlierVersionReport, localTimeIn, type Occurrence, todaysOccurrences } from "@/lib/plan/occurrences";
 import { snoozeChoices, snoozeEnd } from "@/lib/plan/snooze";
+import { nextDose, todayState } from "@/lib/plan/today";
 import { type Session, StaleSessionError } from "@/lib/session/session";
 import { useT } from "@/lib/i18n/context";
 import type { MessageKey } from "@/lib/i18n/messages";
@@ -194,12 +195,41 @@ export function TodayDoses() {
     o.medicalTime
       ? t("today.dose.atMedical", { time: o.medicalTime })
       : fmtMeal(o.mealTiming, t);
+  const next = nextDose(occ);
+  const nextPlan = next ? byId.get(next.planId) : undefined;
+  const dayState = todayState({ activePlans: data.plans.length, occurrences: occ });
+  const askAyu = (
+    <Link href="/consultation" className="button button-glass button-small">
+      {t("today.empty.askAyu")}
+    </Link>
+  );
 
   return (
     <>
       <h3 className="section-heading">{t("today.dose.heading")}</h3>
+      {next && nextPlan && (
+        <div className="next-dose">
+          <span className="row-meta">{t("today.next.heading")}</span>
+          <span className="row-title">
+            {nextPlan.nameRaw}
+            {nextPlan.strength ? ` ${fmtQty(nextPlan.strength)}` : ""}
+          </span>
+          <span className="row-meta">
+            {[fmtQty(nextPlan.dose), next.mealTiming && !next.medicalTime ? t("today.next.mealReminder", { meal: fmtMeal(next.mealTiming, t) ?? "", time: next.reminderTime }) : t("today.next.reminder", { time: next.reminderTime })].filter(Boolean).join(" · ")}
+          </span>
+        </div>
+      )}
+      {dayState === "all_reported" && (
+        <>
+          <p className="empty">{t("today.empty.allReported")}</p>
+          {askAyu}
+        </>
+      )}
       {occ.length === 0 ? (
-        <p className="empty">{t("today.dose.none")}</p>
+        <>
+          <p className="empty">{t("today.empty.noDoses")}</p>
+          {askAyu}
+        </>
       ) : (
         <ul className="rows">
           {occ.map((o) => {
