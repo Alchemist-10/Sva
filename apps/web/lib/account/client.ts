@@ -22,7 +22,7 @@ export type AccountFailure = {
 export type AccountResult<T> =
   { ok: true; data: T; res: Response } | AccountFailure;
 
-type Method = "GET" | "POST" | "DELETE";
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 type Init = {
   method?: Method;
   body?: unknown;
@@ -84,12 +84,18 @@ export async function accountFetch<T>(
     return failure("NETWORK", 0, true);
   }
 
+  // A 204 has no body by definition, so it is not parsed; the schema decides whether it is valid
+  // (z.undefined() accepts it, any object schema rejects it as BAD_RESPONSE).
   let json: unknown;
-  try {
-    json = await res.json();
-  } catch {
-    if (res.ok) return failure("BAD_RESPONSE", res.status, false);
+  if (res.status === 204) {
     json = undefined;
+  } else {
+    try {
+      json = await res.json();
+    } catch {
+      if (res.ok) return failure("BAD_RESPONSE", res.status, false);
+      json = undefined;
+    }
   }
 
   if (!res.ok) {
