@@ -147,6 +147,19 @@ export class PlanRepository {
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }
 
+  // Every stored version, including superseded ones, so the adherence strip can show earlier plans.
+  async listVersions(profileId: string): Promise<MedicationPlan[]> {
+    const rows = await transact(this.db, ["medicationPlans"], "readonly", (t) =>
+      request(t.objectStore("medicationPlans").index("profileId").getAll(profileId) as IDBRequest<unknown[]>),
+    );
+    return rows
+      .flatMap((r) => {
+        const p = MedicationPlan.safeParse(r);
+        return p.success ? [p.data] : [];
+      })
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+
   async listFollowUps(profileId: string): Promise<FollowUp[]> {
     const rows = await transact(this.db, ["followUps"], "readonly", (t) =>
       request(t.objectStore("followUps").index("profileId").getAll(profileId) as IDBRequest<unknown[]>),

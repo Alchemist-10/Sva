@@ -2,6 +2,7 @@
 
 import { Plus } from "lucide-react";
 import Link from "next/link";
+import { AdherenceStrip } from "@/components/AdherenceStrip";
 import { Onboarding } from "@/components/Onboarding";
 import { PageHeader } from "@/components/shell/AppShell";
 import { TodayMedications } from "@/components/TodayMedications";
@@ -20,6 +21,9 @@ export function MedicinesView() {
       <Onboarding>
         <section className="card glass" aria-label={t("today.medicines.section")}>
           <TodayMedications />
+        </section>
+        <section className="card glass" aria-label={t("adherence.heading")}>
+          <AdherenceStrip />
         </section>
         <p className="hint">{t("today.medicines.hint")}</p>
       </Onboarding>
