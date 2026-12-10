@@ -99,3 +99,8 @@ Index of the decisions made when moving from hackathon demo to showcase product.
 - **Cancel outcome is decided by row status, not the clock:** pending and failed rows are cancelled under a status guard; any `sending` or `sent` row makes it `too_late` and gets a follow-up. A cancel after the window but before the worker ran still sends nothing.
 - **Errors:** SOS bodies and stale or future `triggeredAt` (over 20 min old, over 2 min ahead) are 422 `INVALID_INPUT` as the issue asks; card bodies are 400 like other routes, and over 4 KB is 413. Caregivers in the circle without the permission get 403; strangers and admins get 404. Rate limits (5 per subject per hour, 20 per account per day) count only authorized, non-replayed triggers so strangers cannot use up the owner's budget.
 - **Channels:** a recipient gets a push row if they have an unrevoked push subscription and a Telegram row if their Telegram link is not unlinked; neither means no row.
+## 2026-12-10: Blood component compatibility table (#173)
+
+- **Choice:** compatibility data is used for donor notification matching only; Sva does not display it as advice. Blood banks cross-match and the blood centre decides.
+- **Sources:** NSBC 2022 clause 8.12 and Australian Red Cross Lifeblood "Component compatibility" (the UK Transfusion Handbook could not be read). Where they differ, the narrower donor set is encoded: platelets exact ABO and RhD only, whole blood same ABO, no low-titre plasma exceptions.
+- **Correction:** the ticket's plasma example was reversed; the sources say an O patient accepts any ABO plasma and an AB patient only AB plasma, which is what is encoded and tested.
