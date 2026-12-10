@@ -6,26 +6,31 @@ import type { Observation } from "@/lib/db/observations";
 import type { StoredSymptom } from "@/lib/db/symptoms";
 import { useT } from "@/lib/i18n/context";
 import { sinceYesterday } from "@/lib/plan/today";
+import { StaleSessionError } from "@/lib/session/session";
 import { useProfiles } from "./ProfileProvider";
 
 type Loaded = { profileId: string; now: Date; observations: Observation[]; symptoms: StoredSymptom[] };
 
 export function SinceYesterday() {
-  const { active, observations, symptoms } = useProfiles();
+  const { active, observations, symptoms, session: manager } = useProfiles();
   const t = useT();
   const [data, setData] = useState<Loaded | null>(null);
 
   useEffect(() => {
     if (!observations || !symptoms || !active) return;
     let live = true;
-    Promise.all([observations.list(active.id), symptoms.list(active.id)]).then(
+    const sess = manager.current();
+    manager.guard(sess, Promise.all([observations.list(active.id), symptoms.list(active.id)])).then(
       ([o, s]) => live && setData({ profileId: active.id, now: new Date(), observations: o, symptoms: s }),
-      () => live && setData(null),
+      (e) => {
+        if (!live || e instanceof StaleSessionError) return;
+        setData(null);
+      },
     );
     return () => {
       live = false;
     };
-  }, [observations, symptoms, active]);
+  }, [observations, symptoms, active, manager]);
 
   if (!active || !data || data.profileId !== active.id) return null;
   const counts = sinceYesterday({ now: data.now, timeZone: active.timezone, observations: data.observations, symptoms: data.symptoms });

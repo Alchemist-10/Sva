@@ -252,6 +252,13 @@ describe("delete a profile", () => {
     await expect(repo.remove(p, A)).rejects.toMatchObject({ reason: "changed" });
     expect(await dump(db)).toEqual(before);
   });
+
+  it("ignores a coach dismissal made between preview and confirm", async () => {
+    const { db, repo } = await seed();
+    const p = await repo.preview({ kind: "profile", profileId: A });
+    await put(db, "meta", { key: "coachDismissed:x", value: true });
+    await expect(repo.remove(p, A)).resolves.toBeDefined();
+  });
 });
 
 describe("reset demo", () => {
@@ -266,6 +273,14 @@ describe("reset demo", () => {
     await fp.setActive(DEMO_PROFILES[0].id);
     // Each database mints its own random device id; everything else is identical.
     expect(withoutDevice(await dump(db))).toBe(withoutDevice(await dump(fresh)));
+  });
+
+  it("still deletes coach dismissals on reset", async () => {
+    const { db, repo } = await seed();
+    const p = await repo.preview({ kind: "reset" });
+    await put(db, "meta", { key: "coachDismissed:x", value: true });
+    await repo.remove(p, A);
+    expect(JSON.stringify(await dump(db))).not.toContain("coachDismissed");
   });
 
   it("works from an empty database with no active profile", async () => {

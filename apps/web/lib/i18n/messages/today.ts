@@ -141,6 +141,7 @@ const en = {
   "today.symptom.q.tooLong":
     "Please shorten the description to {max} characters or fewer.",
   "today.urgent.heading": "Get help now",
+  // Urgent copy stays English until a native speaker reviews it (SPEC rule: fixed 112 message).
   "today.urgent.message":
     "This may be an emergency. Seek emergency medical help now. In India, call 112.",
   "today.urgent.call112": "Call 112",
@@ -205,7 +206,6 @@ const en = {
   "today.dose.snoozeSaveError": "Couldn't save the snooze. Nothing was saved.",
   "today.dose.atMedical": "At {time} (from the prescription)",
   "today.dose.heading": "Today's doses",
-  "today.dose.none": "No doses scheduled today.",
   "today.dose.priorVersion": "Reported for the previous version",
   "today.dose.snoozedUntil": "Snoozed until {time}",
   "today.dose.priorNote":
@@ -572,15 +572,9 @@ export const today: FeatureCatalog<K> = {
       reviewed: false,
     },
     "today.urgent.heading": { text: "ഇപ്പോൾ സഹായം തേടുക", reviewed: false },
-    "today.urgent.message": {
-      text: "ഇത് ഒരു അടിയന്തര സാഹചര്യമാകാം. ഇപ്പോൾ അടിയന്തര വൈദ്യസഹായം തേടുക. ഇന്ത്യയിൽ 112 എന്ന നമ്പറിൽ വിളിക്കുക.",
-      reviewed: false,
-    },
-    "today.urgent.call112": { text: "112ൽ വിളിക്കുക", reviewed: false },
-    "today.urgent.disclaimer": {
-      text: "ഇത് രോഗനിർണയമല്ല, Sva നിങ്ങളെ നിരീക്ഷിക്കുന്നുമില്ല.",
-      reviewed: false,
-    },
+    "today.urgent.message": { text: "", reviewed: false },
+    "today.urgent.call112": { text: "", reviewed: false },
+    "today.urgent.disclaimer": { text: "", reviewed: false },
     "today.urgent.nothingSaved": {
       text: "ഒന്നും സേവ് ചെയ്തിട്ടില്ല.",
       reviewed: false,
@@ -730,10 +724,6 @@ export const today: FeatureCatalog<K> = {
       reviewed: false,
     },
     "today.dose.heading": { text: "ഇന്നത്തെ മരുന്നുകൾ", reviewed: false },
-    "today.dose.none": {
-      text: "ഇന്ന് മരുന്നുകളൊന്നും ഷെഡ്യൂൾ ചെയ്തിട്ടില്ല.",
-      reviewed: false,
-    },
     "today.dose.priorVersion": {
       text: "മുൻപത്തെ പതിപ്പിനായി റിപ്പോർട്ട് ചെയ്തത്",
       reviewed: false,
@@ -1161,15 +1151,9 @@ export const today: FeatureCatalog<K> = {
       reviewed: false,
     },
     "today.urgent.heading": { text: "अभी मदद लें", reviewed: false },
-    "today.urgent.message": {
-      text: "यह आपातकाल हो सकता है। अभी आपातकालीन चिकित्सा सहायता लें। भारत में 112 पर कॉल करें।",
-      reviewed: false,
-    },
-    "today.urgent.call112": { text: "112 पर कॉल करें", reviewed: false },
-    "today.urgent.disclaimer": {
-      text: "यह निदान नहीं है और Sva आपकी निगरानी नहीं करता।",
-      reviewed: false,
-    },
+    "today.urgent.message": { text: "", reviewed: false },
+    "today.urgent.call112": { text: "", reviewed: false },
+    "today.urgent.disclaimer": { text: "", reviewed: false },
     "today.urgent.nothingSaved": {
       text: "कुछ भी सहेजा नहीं गया।",
       reviewed: false,
@@ -1310,7 +1294,6 @@ export const today: FeatureCatalog<K> = {
       reviewed: false,
     },
     "today.dose.heading": { text: "आज की खुराकें", reviewed: false },
-    "today.dose.none": { text: "आज के लिए कोई खुराक तय नहीं है।", reviewed: false },
     "today.dose.priorVersion": {
       text: "पिछले संस्करण के लिए रिपोर्ट की गई",
       reviewed: false,

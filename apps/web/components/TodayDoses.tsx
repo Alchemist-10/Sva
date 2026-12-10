@@ -215,7 +215,7 @@ export function TodayDoses() {
             {nextPlan.strength ? ` ${fmtQty(nextPlan.strength)}` : ""}
           </span>
           <span className="row-meta">
-            {[fmtQty(nextPlan.dose), next.mealTiming && !next.medicalTime ? t("today.next.mealReminder", { meal: fmtMeal(next.mealTiming, t) ?? "", time: next.reminderTime }) : t("today.next.reminder", { time: next.reminderTime })].filter(Boolean).join(" · ")}
+            {[fmtQty(nextPlan.dose), next.mealTiming && !next.medicalTime ? t("today.next.mealReminder", { meal: fmtMeal(next.mealTiming, t) ?? "", time: next.reminderTime }) : next.medicalTime ? t("today.dose.atMedical", { time: next.medicalTime }) : t("today.next.reminder", { time: next.reminderTime })].filter(Boolean).join(" · ")}
           </span>
         </div>
       )}

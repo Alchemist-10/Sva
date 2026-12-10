@@ -49,13 +49,21 @@ export function buildAdherence(input: { plans: MedicationPlan[]; reports: DoseRe
     const latest = sorted[sorted.length - 1];
     const cells = dates.map((date): DayCell => {
       const v = versionInForce(sorted, date, timeZone);
-      if (!v) return { date, slots: [] };
-      // shortcut: valid for zones within UTC-11..+11, upgrade if wider zones are supported
-      const occurrences = todaysOccurrences([{ ...v, status: "active" }], [], {}, new Date(`${date}T12:00:00Z`), timeZone);
-      return {
-        date,
-        slots: occurrences.map((o) => ({ slot: o.slot, state: byId.get(o.id) ?? byKey.get(`${candidateId}:${date}:${o.slot}`) ?? "not_reported" })),
-      };
+      // A correction made on `date` supersedes a version that was still in force that morning, so its slots still count for `date`.
+      const supersededToday = sorted.filter((s) => s.supersededAt && localDateIn(s.supersededAt, timeZone) === date);
+      if (!v && supersededToday.length === 0) return { date, slots: [] };
+      const slots = new Map<string, "taken" | "skipped" | "not_reported">();
+      for (const plan of [...supersededToday, ...(v ? [v] : [])]) {
+        // shortcut: valid for zones within UTC-11..+11, upgrade if wider zones are supported
+        const occurrences = todaysOccurrences([{ ...plan, status: "active" }], [], {}, new Date(`${date}T12:00:00Z`), timeZone);
+        for (const o of occurrences) {
+          const state = byId.get(o.id) ?? byKey.get(`${candidateId}:${date}:${o.slot}`) ?? "not_reported";
+          // A reported state from either version wins over not_reported for the same slot.
+          const prev = slots.get(o.slot);
+          if (prev === undefined || prev === "not_reported") slots.set(o.slot, state);
+        }
+      }
+      return { date, slots: [...slots].map(([slot, state]) => ({ slot, state })) };
     });
     const boundaries: Boundary[] = [];
     for (let i = 1; i < sorted.length; i++) {
