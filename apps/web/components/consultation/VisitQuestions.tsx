@@ -9,7 +9,6 @@ import {
   semanticQuestionBatch, type AnswerPassage, type QuestionAnswer, type SemanticQuestionBatch, type VisitQuestion,
 } from "@/lib/consultation/questions";
 import type { Session } from "@/lib/session/session";
-import { processingPlace, useHostedDemo } from "@/lib/hosting";
 import { useCapability } from "@/lib/status/useCapability";
 import { SpeechPlayer, VOICE_LABEL, type Voice } from "@/lib/voice/player";
 import { cloudSpeechHeaders } from "@/lib/voice/cloudSpeech";
@@ -38,7 +37,6 @@ export function PrepareQuestions({ questions, onChangeQuestions, locale, session
   });
   const snap = useSyncExternalStore(recorder?.subscribe ?? noopSubscribe, () => recorder?.snapshot() ?? null, () => null);
   const speech = useCapability();
-  const hosted = useHostedDemo();
 
   useEffect(() => recorder ? attachLifecycle(recorder, window, document) : undefined, [recorder]);
   useEffect(() => recorder?.subscribe((event) => {
@@ -81,7 +79,7 @@ export function PrepareQuestions({ questions, onChangeQuestions, locale, session
       </button>
       <h2 className="section-heading" id="prepare-questions-heading">Questions for the doctor</h2>
       <p className="hint">Added questions stay on this device for this profile until you remove them. After the visit, review them with the transcript.</p>
-      <p className="hint">If you speak, Sva sends the recording to {processingPlace(hosted)} to transcribe it.</p>
+      <p className="hint">If you speak, Sva sends the recording to the Sva speech service to transcribe it.</p>
       {questions.length > 0 && (
         <ul className="rows">
           {questions.map((question, index) => (
