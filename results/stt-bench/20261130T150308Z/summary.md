@@ -1,5 +1,7 @@
 # STT model benchmark `20261130T150308Z`
 
+> Historical result from the hackathon build (2026-11-30). Hosting and hardware differ from Sva 1.0 on Azure; re-measure before quoting.
+
 Synthetic voices (eSpeak NG, Meta MMS-TTS) are weak evidence. Human recordings, if any, are in their own table.
 
 Hardware: 13th Gen Intel(R) Core(TM) i7-1355U, 12 logical cores, 15.3 GiB RAM, Ubuntu 24.04.5 LTS (kernel 6.8.0-151-generic). faster-whisper 1.2.1, ctranslate2 4.9.1. Seed 32 (no sampling is seeded by the library; see notes).

@@ -3,9 +3,7 @@
 import { Mic, Pause, Play, Square, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { toast } from "sonner";
 import { useReturnFocus } from "@/lib/a11y/focusReturn";
-import { processingPlace, useHostedDemo } from "@/lib/hosting";
 import type { NewDraft } from "@/lib/consultation/model";
 import type { LocaleCode } from "@/lib/db/profiles";
 import type { Session } from "@/lib/session/session";
@@ -131,7 +129,6 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
     });
   }, [rec, profileId, recordingLocale, retain, onCreate]);
 
-  const hosted = useHostedDemo();
   const sttReady = cap.stt;
   const phase = snap?.phase ?? "idle";
   const captureActive = phase !== "idle" && phase !== "cancelled" && phase !== "error";
@@ -139,14 +136,6 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
   const startRef = useRef<HTMLButtonElement>(null);
   useReturnFocus(phase === "attesting", startRef);
   const working = phase === "stopping" || phase === "transcribing";
-  useEffect(() => {
-    if (!working || !hosted) return;
-    const id = toast("Free demo server", {
-      description: "This demo runs on a shared free CPU, so transcription can take up to a minute. A local install is faster.",
-      duration: Infinity,
-    });
-    return () => void toast.dismiss(id);
-  }, [working, hosted]);
   const elapsed = rec && snap ? rec.elapsed() : 0;
 
   return (
@@ -255,7 +244,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
               </div>
               <div>
                 <dt>Where audio goes</dt>
-                <dd>{cloud ? "Sent once to Sarvam cloud (Sarvam AI, India). Not to any other service." : `Sent once to ${processingPlace(hosted)}. Not to any other service.`}</dd>
+                <dd>{cloud ? "Sent once to Sarvam cloud (Sarvam AI, India). Not to any other service." : "Sent once to the Sva speech service. Not to any other service."}</dd>
               </div>
               <div>
                 <dt>Audio</dt>
@@ -337,7 +326,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
                 </div>
                 <p className="hint">
                   {snap?.autoStopped ? "Recording stopped at the 2:00 limit. " : ""}
-                  {hosted ? "Running on a free shared server, so this can take up to a minute." : "This can take up to 2 minutes."}
+                  This can take up to 2 minutes.
                 </p>
               </>
             )}

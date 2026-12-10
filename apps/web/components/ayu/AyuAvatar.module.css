@@ -85,6 +85,7 @@
 }
 .root[data-state="speaking"] .mouthOpen {
   opacity: 1;
+  transform: scaleY(0.6);
 }
 
 .root[data-state="happy"] .eyesOpen,
@@ -127,6 +128,21 @@
   opacity: 1;
 }
 
+/* concerned: urgent 112 guidance. Calm and steady: no sweat, bounce or shake. */
+.root[data-state="concerned"] .gillsL {
+  transform: rotate(-10deg);
+}
+.root[data-state="concerned"] .gillsR {
+  transform: rotate(10deg);
+}
+.root[data-state="concerned"] .smile {
+  opacity: 0;
+}
+.root[data-state="concerned"] .brows,
+.root[data-state="concerned"] .worry {
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   /* idle */
   .root[data-state="idle"] .float {
@@ -147,15 +163,12 @@
     animation: swayR 4s ease-in-out infinite;
   }
 
-  /* listening: raised gills flutter frond by frond */
-  .root[data-state="listening"] .frond {
-    animation: flutter 0.9s ease-in-out infinite alternate;
+  /* listening: gills follow the real mic level only; otherwise the raised pose holds */
+  .root[data-state="listening"][data-live-level="true"] .gillsL {
+    transform: rotate(calc(6deg + var(--level, 0) * 16deg));
   }
-  .root[data-state="listening"] g:nth-child(2) > .frond {
-    animation-delay: -0.3s;
-  }
-  .root[data-state="listening"] g:nth-child(3) > .frond {
-    animation-delay: -0.6s;
+  .root[data-state="listening"][data-live-level="true"] .gillsR {
+    transform: rotate(calc(-6deg - var(--level, 0) * 16deg));
   }
 
   /* thinking */
@@ -179,13 +192,9 @@
     animation-delay: 0.4s;
   }
 
-  /* speaking */
-  .root[data-state="speaking"] .mouthOpen {
-    animation: talk 0.42s ease-in-out infinite alternate;
-  }
-  .root[data-state="speaking"] .gillsL,
-  .root[data-state="speaking"] .gillsR {
-    animation: pulse 0.84s ease-in-out infinite;
+  /* speaking: mouth follows the real output level only; no invented talk loop */
+  .root[data-state="speaking"][data-live-level="true"] .mouthOpen {
+    transform: scaleY(calc(0.25 + var(--level, 0) * 0.75));
   }
 
   /* happy: one bounce, then rest */
@@ -231,21 +240,9 @@
   0%, 100% { transform: rotate(3deg); }
   50% { transform: rotate(-3deg); }
 }
-@keyframes flutter {
-  from { transform: rotate(-5deg); }
-  to { transform: rotate(5deg); }
-}
 @keyframes dot {
   0%, 60%, 100% { opacity: 0.25; transform: scale(0.85); }
   30% { opacity: 1; transform: scale(1); }
-}
-@keyframes talk {
-  from { transform: scaleY(0.35); }
-  to { transform: scaleY(1); }
-}
-@keyframes pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.06); }
 }
 @keyframes bounce {
   0%, 100% { transform: translateY(0); }
