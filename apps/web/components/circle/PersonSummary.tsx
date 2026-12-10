@@ -55,10 +55,15 @@ export function PersonSummary() {
   useEffect(() => {
     if (!valid) return;
     const controller = new AbortController();
-    void fetchPersonSummary(id, controller.signal).then((result) => {
-      if (controller.signal.aborted) return;
-      setLoaded(result.ok ? { id, person: result.data, now: new Date() } : { id, error: result.code });
-    });
+    void fetchPersonSummary(id, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setLoaded(result.ok ? { id, person: result.data, now: new Date() } : { id, error: result.code });
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setLoaded({ id, error: "NETWORK" });
+      });
     return () => controller.abort();
   }, [id, valid]);
 
@@ -141,8 +146,8 @@ export function PersonSummary() {
                 {t("circleView.readings")}
               </h2>
               <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
-                {summary.readings.map((reading) => (
-                  <li key={`${reading.metric}-${reading.recordedAt}`}>
+                {summary.readings.map((reading, index) => (
+                  <li key={`${reading.metric}-${reading.recordedAt}-${index}`}>
                     {reading.metric}: {reading.value}
                     {reading.unit !== null ? ` ${reading.unit}` : ""},{" "}
                     {formatDateTime(reading.recordedAt, locale, summary.timezone)}
