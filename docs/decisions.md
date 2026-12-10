@@ -96,3 +96,9 @@ Index of the decisions made when moving from hackathon demo to showcase product.
 - **Provider mount:** `AppShell` needs `t` for its own markup and must keep its skip link in its own return (a11y gate), so it calls `useLocaleState()` and mounts `<LocaleProvider value={...}>` around its markup instead of a separate wrapper component.
 - **Catalog shape:** keys carry the feature prefix inside each catalog (`shell.nav.today`) so `messages/index.ts` merges catalogs by spread without nesting.
 - **check-i18n prose rule:** a literal fails when it holds any word of two or more letters other than the brand names `sva`, `Sva`, `Ayu`.
+
+## 2026-12-10: Blood component compatibility table (#173)
+
+- **Choice:** compatibility data is used for donor notification matching only; Sva does not display it as advice. Blood banks cross-match and the blood centre decides.
+- **Sources:** NSBC 2022 clause 8.12 and Australian Red Cross Lifeblood "Component compatibility" (the UK Transfusion Handbook could not be read). Where they differ, the narrower donor set is encoded: platelets exact ABO and RhD only, whole blood same ABO, no low-titre plasma exceptions.
+- **Correction:** the ticket's plasma example was reversed; the sources say an O patient accepts any ABO plasma and an AB patient only AB plasma, which is what is encoded and tested.
