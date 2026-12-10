@@ -1,4 +1,4 @@
-import { ChevronRight, FileText, MessagesSquare } from "lucide-react";
+import { ChartLine, ChevronRight, FileText, MessagesSquare } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Onboarding } from "@/components/Onboarding";
@@ -11,6 +11,7 @@ export const metadata: Metadata = { title: "History · Sva" };
 const LINKS = [
   { href: "/consultation", icon: MessagesSquare, title: "Consultations", meta: "Transcripts, reviews and care receipts" },
   { href: "/summary", icon: FileText, title: "Pre-visit summary", meta: "A printable copy of saved records for your next visit" },
+  { href: "/readings", icon: ChartLine, title: "Readings", meta: "Your own entries, by metric" },
 ];
 
 export default function HistoryPage() {
