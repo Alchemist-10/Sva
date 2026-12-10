@@ -19,7 +19,7 @@ export default function InstallPage() {
           iPhone (Safari)
         </h2>
         <ol className="hint">
-          <li>Open this site in Safari. Install works from Safari only, not from other iPhone browsers.</li>
+          <li>Open this site in Safari. Use Safari for the most reliable install.</li>
           <li>Tap the Share button, then choose Add to Home Screen.</li>
           <li>Tap Add. Open Sva from its new Home Screen icon.</li>
           <li>Open Sva from the Home Screen icon before you create any records. Records made in a Safari tab and records made in the Home Screen app are kept in separate storage.</li>
@@ -57,9 +57,9 @@ export default function InstallPage() {
         </p>
       </section>
 
-      <section className="card glass section">
+      <div className="card glass">
         <StoragePersistenceCheck />
-      </section>
+      </div>
 
       <p className="hint">
         <Link href="/">Back to Sva</Link>

@@ -117,3 +117,63 @@ describe("app/manifest", () => {
     expect(data.icons?.some((icon) => icon.purpose === "maskable")).toBe(true);
   });
 });
+
+describe("lib/platform/install", () => {
+  // The module keeps its listeners and offer at module scope, so each test loads a fresh copy.
+  async function loadInstall() {
+    vi.resetModules();
+    return import("@/lib/platform/install");
+  }
+
+  function installEvent() {
+    return Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+      prompt: async () => undefined,
+      userChoice: Promise.resolve({ outcome: "dismissed" as const, platform: "web" }),
+    });
+  }
+
+  it("stores the beforeinstallprompt offer and cancels the browser's own prompt", async () => {
+    const target = new EventTarget();
+    vi.stubGlobal("window", target);
+    const install = await loadInstall();
+    install.startInstallCapture();
+    const event = installEvent();
+    target.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(install.getInstallOffer()).toBe(event);
+  });
+
+  it("notifies subscribers and stops after unsubscribe", async () => {
+    const target = new EventTarget();
+    vi.stubGlobal("window", target);
+    const install = await loadInstall();
+    install.startInstallCapture();
+    const listener = vi.fn();
+    const unsubscribe = install.subscribeInstallOffer(listener);
+    target.dispatchEvent(installEvent());
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsubscribe();
+    target.dispatchEvent(installEvent());
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the offer when the app is installed", async () => {
+    const target = new EventTarget();
+    vi.stubGlobal("window", target);
+    const install = await loadInstall();
+    install.startInstallCapture();
+    target.dispatchEvent(installEvent());
+    target.dispatchEvent(new Event("appinstalled"));
+    expect(install.getInstallOffer()).toBeNull();
+  });
+
+  it("adds its window listeners once however often capture is started", async () => {
+    const target = new EventTarget();
+    const add = vi.spyOn(target, "addEventListener");
+    vi.stubGlobal("window", target);
+    const install = await loadInstall();
+    install.startInstallCapture();
+    install.startInstallCapture();
+    expect(add).toHaveBeenCalledTimes(2);
+  });
+});
