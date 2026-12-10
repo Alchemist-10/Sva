@@ -90,3 +90,9 @@ Index of the decisions made when moving from hackathon demo to showcase product.
 - **`sosActive`** is shown only to readers with `receive_sos` (pending, or sent within 1 h).
 - **RLS:** the migration creates `sva_app` as `NOLOGIN`; giving it a password and pointing `DATABASE_URL` at it is a deploy step for the deploy owner. Until then the server still connects as the owner role, so RLS is defined and tested but not yet enforcing in production. Services in this ticket set `app.user_id`; the care circle services and `can()` do not yet, so switching roles first needs them to.
 - `packages/db/tests/schema.test.ts` counted applied migrations as a literal `1`; it now compares against the journal length so new migrations do not break it (same idempotency check).
+
+## i18n catalogs (#116)
+
+- **Provider mount:** `AppShell` needs `t` for its own markup and must keep its skip link in its own return (a11y gate), so it calls `useLocaleState()` and mounts `<LocaleProvider value={...}>` around its markup instead of a separate wrapper component.
+- **Catalog shape:** keys carry the feature prefix inside each catalog (`shell.nav.today`) so `messages/index.ts` merges catalogs by spread without nesting.
+- **check-i18n prose rule:** a literal fails when it holds any word of two or more letters other than the brand names `sva`, `Sva`, `Ayu`.
