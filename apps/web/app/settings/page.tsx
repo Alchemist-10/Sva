@@ -8,6 +8,7 @@ import { EmergencyCard } from "@/components/EmergencyCard";
 import { ProfileSection } from "@/components/ProfileControls";
 import { ServiceStatus } from "@/components/ServiceStatus";
 import { PageHeader } from "@/components/shell/AppShell";
+import { AccountSection } from "@/components/account/AccountSection";
 import { LanguageSection } from "@/components/settings/LanguageSection";
 import { CloudSpeechSection } from "./CloudSpeechSection";
 
@@ -26,6 +27,9 @@ export default function SettingsPage() {
         </div>
         <div className="card glass">
           <LanguageSection />
+        </div>
+        <div className="card glass">
+          <AccountSection />
         </div>
         <div className="card glass">
           <InstallPrompt />
