@@ -15,6 +15,7 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 - `apps/server`: care circle API: register and erase subjects, single-use 72 h invites (6-digit code or link, HMAC at rest), accept, list, scope edits and revoke for care links, and `activeLinksWithScope` (#146).
 - `apps/server`: shared summaries (`PUT`/`GET /api/v1/subjects/:id/summary`) and `GET /api/v1/circle` with per-scope field filtering, 24 h stale flag, active SOS, audit rows; `packages/db`: RLS backstop migration with the `sva_app` role on `shared_summaries`, `emergency_cards` and `care_links` (#149).
 - `apps/server/src/notify`: notification outbox with idempotent enqueue, `SKIP LOCKED` worker with backoff and dead-lettering, channel registry, en/ml/hi templates, advisory-locked `scheduleEvery` and `outboxStats` (#151).
+- `scripts/llm-eval`: reproducible Tier 0 vs Gemma 4 E2B eval harness (schema, evidence, field F1, null fidelity, intent safety, latency) with Tier 0 baseline in `docs/research/llm-eval.md`; Tier 1 outcome deferred until a device run (#188).
 
 ### Changed
 
