@@ -35,7 +35,7 @@ Do not explore the repository broadly. If the issue does not give you enough to 
    gh issue edit <n> --repo moneytosms/Sva --add-assignee @me
    gh issue comment <n> --repo moneytosms/Sva --body "Claimed. Agent: <tool/model>. Branch: issue/<n>-<slug>."
    ```
-   Then re-read the issue: if someone else is also assigned or claimed first, unassign yourself and pick another.
+   Then re-read the issue: if someone else is also assigned or claimed first, unassign yourself and pick another. Claim before writing any code, even for local-only or exploratory work, so no one else starts the same ticket.
 3. **Branch from fresh main, and pull frequently.**
    ```sh
    git fetch origin && git switch -c issue/<n>-<slug> origin/main
