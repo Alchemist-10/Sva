@@ -35,9 +35,12 @@ type ProfileState = {
   // What the last delete or reset removed, shown only in the session it finished in.
   deleted: { sid: string; text: string } | null;
   confirmDelete: (s: Session, preview: DeletionPreview, done: string) => Promise<void>;
-  openDemo: () => Promise<void>;
+  // Ayu's voice language; equals the screen language until the profile sets its own.
+  voiceLocale: LocaleCode;
+  openDemo: (locales?: { locale: LocaleCode; voiceLocale?: LocaleCode }) => Promise<void>;
   switchProfile: (id: string) => Promise<void>;
   setLocale: (locale: LocaleCode) => Promise<void>;
+  setVoiceLocale: (locale: LocaleCode) => Promise<void>;
   changePreparedQuestions: (s: Session, change: PreparedQuestionChange) => Promise<void>;
   changeVisitTask: (s: Session, change: VisitTaskChange) => Promise<void>;
   saveEmergencyCard: (s: Session, details: EmergencyCardDetails) => Promise<void>;
@@ -46,6 +49,9 @@ type ProfileState = {
 const Ctx = createContext<ProfileState | null>(null);
 
 const SAVE_FAILED = "Couldn't save this change. Nothing else was changed.";
+
+// Records saved before voice language existed have no voiceLocale and use the screen language.
+export const voiceLocaleFor = (p: Pick<Profile, "locale" | "voiceLocale"> | null): LocaleCode => p?.voiceLocale ?? p?.locale ?? "en-IN";
 
 async function load() {
   const db = await openDb();
@@ -144,15 +150,20 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         throw e;
       }
     },
-    openDemo: () =>
+    openDemo: (locales) =>
       run(async (r) => {
-        const list = await r.seedDemo();
-        setProfiles(list);
+        let list = await r.seedDemo();
         if (!active && list[0]) {
+          // The languages chosen during onboarding are saved on the profile this activates.
+          if (locales) {
+            const chosen = await r.setLocales(list[0].id, locales);
+            list = list.map((p) => (p.id === chosen.id ? chosen : p));
+          }
           const p = await r.setActive(list[0].id);
           session.switchTo(p?.id ?? null);
           setActive(p);
         }
+        setProfiles(list);
       }),
     switchProfile: (id) =>
       run(async (r) => {
@@ -164,6 +175,14 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       run(async (r) => {
         if (!active) return;
         const p = await r.setLocale(active.id, locale);
+        setActive(p);
+        setProfiles((ps) => ps.map((x) => (x.id === p.id ? p : x)));
+      }),
+    voiceLocale: voiceLocaleFor(active),
+    setVoiceLocale: (locale) =>
+      run(async (r) => {
+        if (!active) return;
+        const p = await r.setVoiceLocale(active.id, locale);
         setActive(p);
         setProfiles((ps) => ps.map((x) => (x.id === p.id ? p : x)));
       }),
