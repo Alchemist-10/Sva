@@ -1,5 +1,15 @@
 # Validation
 
+## Piper local voices (#123, 2026-12-10)
+
+Local numbers on a developer laptop, not the Azure VM: Linux x86_64, Intel Core i7-1355U, 16 GB RAM, Docker, image `docker build -f backend/Dockerfile` with piper-tts 1.9.0 and the three voices pinned in the Dockerfile.
+
+- Image: voices add 63.6 + 63.3 + 63.3 MB in three layers; the `piper_tts` package adds 49 MB to site-packages. Image 2.25 GB total.
+- RAM (`docker stats --no-stream`, same image, all providers ready): 648 MiB with `PIPER_MODEL_DIR=/nonexistent` (eSpeak only) vs 930 MiB with the three Piper voices loaded (+282 MiB idle); after one synthesis per locale 1.197 GiB vs 649 MiB (+576 MiB). Below the 700 MB limit, so voices stay eagerly loaded.
+- `POST /v1/speak`, a reply of about 20 words per locale, time to first byte (the whole WAV is returned at once): en-IN 9.86 s on the first request after start (ONNX warm-up), then 1.50 s; ml-IN 1.23 s, then 0.86 s; hi-IN 1.41 s, then 0.74 s. eSpeak on the same text: 0.03 to 0.05 s.
+- Every Piper reply had `X-Sva-Voice: piper`, RIFF WAVE 16 bit mono 22050 Hz, 7.7 to 10.3 s of audio. With the model directory missing every reply had `X-Sva-Voice: espeak` and `/health` reported TTS `espeak-ng` `ready`. A second request during synthesis got 429 `BUSY`; the first still returned 200. Container logs held none of the request text.
+- Not checked: nobody has listened to the clips yet, so this entry makes no claim that they sound like speech in the right language, or about quality.
+
 ## Current local Malayalam and Hindi (2026-11-30)
 
 - Malayalam and Hindi local transcripts use AI4Bharat IndicConformer ONNX int8 through `onnx-asr`. English and auto-detect stay on faster-whisper `base`. Both models are revision and SHA-256 pinned at Docker build.

@@ -20,6 +20,7 @@ class Settings:
     # Base directory holding indicconformer-ml/ and indicconformer-hi/.
     indic_model_dir: str = "/models"
     answer_model_dir: str = "/models/visit-answers"
+    piper_model_dir: str = "/models/piper"
 
 
 def load() -> Settings:
@@ -32,4 +33,5 @@ def load() -> Settings:
         sarvam_api_key=os.environ.get("SARVAM_API_KEY", "").strip(),
         indic_model_dir=os.environ.get("INDIC_MODEL_DIR", "/models"),
         answer_model_dir=os.environ.get("ANSWER_MODEL_DIR", "/models/visit-answers"),
+        piper_model_dir=os.environ.get("PIPER_MODEL_DIR", "/models/piper"),
     )

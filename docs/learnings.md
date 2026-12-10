@@ -39,3 +39,5 @@ Things the team found out the hard way. Each entry: what happened, what to do in
 
 - **2026-11-30: Hugging Face Spaces sleep and need keepalive workflows.** The free Space needed a keepalive cron and a Gradio wrapper, and every hosting difference leaked into UI code (`isHostedDemo`). Sva 1.0 moves to one Azure VM with the same Compose file as local (ADR 0006).
 - **2026-11-30: API image size is dominated by models.** 1.61 GB API image with Whisper base + IndicConformer ml/hi. Budget RAM and disk for every model added; the 4 GB VM is the hard ceiling.
+
+- **2026-12-10: Piper cold start is slow.** `piper-tts` 1.9.0: import `PiperVoice` from `piper_tts`, not `piper` (deprecated alias that warns). The first synthesis after start takes about 10 s on a laptop CPU (ONNX warm-up), close to the 15 s speak timeout; later ones take about 1 s. `synthesize_wav` writes into a `wave.Wave_write`, so wrap a `BytesIO`.
