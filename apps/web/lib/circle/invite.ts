@@ -2,7 +2,8 @@ import type { MessageKey } from "@/lib/i18n/messages";
 import type { AccountErrorCode } from "@/lib/account/client";
 
 // The code lives in the URL fragment: browsers never send a fragment to the server, so it stays
-// out of Caddy access logs and the API. Do not move it into a query string.
+// out of the shared link's server request and Referer. Accepting the invite sends it once in the
+// API path, so it can appear in edge access logs. Do not move it into a query string.
 const JOIN_HASH_RE = /^#code=([0-9]{6})$/;
 const SHORT_CODE_RE = /^[0-9]{6}$/;
 

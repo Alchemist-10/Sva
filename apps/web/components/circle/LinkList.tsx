@@ -1,7 +1,8 @@
 "use client";
 
 import type { CareScope } from "@sva/contracts";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { returnFocus } from "@/lib/a11y/focusReturn";
 import type { CareLink } from "@/lib/account/circle";
 import { useLocale, useT } from "@/lib/i18n/context";
 import { formatDate } from "@/lib/i18n/t";
@@ -21,6 +22,18 @@ export function LinkList({ links, timezone, busy, onSave, onRemove }: Props) {
   const locale = useLocale();
   const [editing, setEditing] = useState<{ linkId: string; scopes: CareScope[] } | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
+  // Openers are keyed by "change:<id>" or "remove:<id>". A closing panel names its opener in returnTo.
+  const openers = useRef(new Map<string, HTMLButtonElement>());
+  const returnTo = useRef<string | null>(null);
+  useEffect(() => {
+    const key = returnTo.current;
+    returnTo.current = null;
+    if (key) returnFocus(document, openers.current.get(key));
+  }, [editing, confirming]);
+  const setOpener = (key: string, el: HTMLButtonElement | null) => {
+    if (el) openers.current.set(key, el);
+    else openers.current.delete(key);
+  };
   const active = links.filter((l) => l.status === "active");
   const removed = links.filter((l) => l.status === "revoked");
 
@@ -49,12 +62,20 @@ export function LinkList({ links, timezone, busy, onSave, onRemove }: Props) {
                         disabled={busy || editing.scopes.length === 0}
                         onClick={() => {
                           onSave(l.id, editing.scopes);
+                          returnTo.current = `change:${l.id}`;
                           setEditing(null);
                         }}
                       >
                         {t("circle.links.saveScopes")}
                       </button>
-                      <button type="button" className="button button-ghost" onClick={() => setEditing(null)}>
+                      <button
+                        type="button"
+                        className="button button-ghost"
+                        onClick={() => {
+                          returnTo.current = `change:${l.id}`;
+                          setEditing(null);
+                        }}
+                      >
                         {t("circle.cancel")}
                       </button>
                     </div>
@@ -72,22 +93,36 @@ export function LinkList({ links, timezone, busy, onSave, onRemove }: Props) {
                           className="button button-danger"
                           disabled={busy}
                           onClick={() => {
+                            returnTo.current = `remove:${l.id}`;
                             setConfirming(null);
                             onRemove(l.id);
                           }}
                         >
                           {t("circle.links.confirmRemoveAction")}
                         </button>
-                        <button type="button" className="button button-ghost" onClick={() => setConfirming(null)}>
+                        <button
+                          type="button"
+                          className="button button-ghost"
+                          onClick={() => {
+                            returnTo.current = `remove:${l.id}`;
+                            setConfirming(null);
+                          }}
+                        >
                           {t("circle.cancel")}
                         </button>
                       </div>
                     ) : (
                       <div className="actions">
-                        <button type="button" className="button button-ghost" disabled={busy} onClick={() => setEditing({ linkId: l.id, scopes: l.scopes })}>
+                        <button
+                          ref={(el) => setOpener(`change:${l.id}`, el)}
+                          type="button"
+                          className="button button-ghost"
+                          disabled={busy}
+                          onClick={() => setEditing({ linkId: l.id, scopes: l.scopes })}
+                        >
                           {t("circle.links.changeScopes", { name })}
                         </button>
-                        <button type="button" className="button button-danger" disabled={busy} onClick={() => setConfirming(l.id)}>
+                        <button ref={(el) => setOpener(`remove:${l.id}`, el)} type="button" className="button button-danger" disabled={busy} onClick={() => setConfirming(l.id)}>
                           {t("circle.links.remove")}
                         </button>
                       </div>

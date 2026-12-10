@@ -26,8 +26,14 @@ export function InviteSheet({ subjectId, timezone, onClose }: { subjectId: strin
   const [notice, setNotice] = useState<MessageKey | null>(null);
   const [copy, setCopy] = useState<"copied" | "failed" | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const copyRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  // The Create button unmounts once the code appears, so focus moves to the next useful control.
+  useEffect(() => {
+    if (invite) copyRef.current?.focus();
+  }, [invite]);
 
   const create = () => {
     if (busy || scopes.length === 0) return;
@@ -99,7 +105,7 @@ export function InviteSheet({ subjectId, timezone, onClose }: { subjectId: strin
             <input className="input" readOnly value={invite.link} onFocus={(e) => e.currentTarget.select()} style={{ overflowWrap: "anywhere" }} />
           </label>
           <div className="actions">
-            <button type="button" className="button button-primary" onClick={copyLink}>
+            <button ref={copyRef} type="button" className="button button-primary" onClick={copyLink}>
               {t("circle.invite.copyLink")}
             </button>
             {typeof navigator !== "undefined" && typeof navigator.share === "function" && (

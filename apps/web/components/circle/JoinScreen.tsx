@@ -56,6 +56,7 @@ export function JoinScreen() {
         if (r.ok) {
           setJoined(r.value);
           setCode("");
+          window.history.replaceState(null, "", window.location.pathname);
         } else {
           setError(circleErrorKey(r.code));
         }
