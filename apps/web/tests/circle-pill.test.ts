@@ -91,7 +91,7 @@ describe("pillModel", () => {
   it("shows the count, age and a not-reported dot with text", () => {
     const model = pillModel(person(), NOW, "en-IN");
     expect(model.title).toBe("Sample Person");
-    expect(model.countText).toBe("2 of 3 taken today");
+    expect(model.countText).toBe("2 of 3 reported taken today");
     expect(model.ageText).toBe("Updated 40 minutes ago");
     expect(model.stale).toBe(false);
     expect(model.dot).toBe("not_reported");
@@ -128,7 +128,7 @@ describe("pillModel", () => {
   it("builds one aria label for the whole pill", () => {
     const model = pillModel(person(), NOW, "en-IN");
     expect(model.ariaLabel).toBe(
-      "Sample Person. 2 of 3 taken today. Updated 40 minutes ago. Not reported",
+      "Sample Person. 2 of 3 reported taken today. Updated 40 minutes ago. Not reported",
     );
   });
 });
@@ -140,7 +140,7 @@ describe("StatusPillView", () => {
   it("links to the person page as one element", () => {
     const html = render({ subjectId: SUBJECT_ID, model: pillModel(person(), NOW, "en-IN") });
     expect(html).toContain(`href="/person?id=${SUBJECT_ID}"`);
-    expect(html).toContain("2 of 3 taken today");
+    expect(html).toContain("2 of 3 reported taken today");
     expect(html).toContain("Not reported");
     expect(html).not.toContain("May be out of date");
   });

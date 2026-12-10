@@ -2,7 +2,7 @@ import type { FeatureCatalog } from "../types";
 
 const en = {
   "circleView.title": "People you care for",
-  "circleView.count": "{taken} of {total} taken today",
+  "circleView.count": "{taken} of {total} reported taken today",
   "circleView.updated": "Updated {ago}",
   "circleView.noUpdate": "No update yet",
   "circleView.stale": "May be out of date",
@@ -29,7 +29,7 @@ export const circleView: FeatureCatalog<K> = {
   en,
   ml: {
     "circleView.title": { text: "നിങ്ങൾ പരിപാലിക്കുന്നവർ", reviewed: false },
-    "circleView.count": { text: "ഇന്ന് {total}-ൽ {taken} എടുത്തു", reviewed: false },
+    "circleView.count": { text: "ഇന്ന് {total}-ൽ {taken} എടുത്തതായി റിപ്പോർട്ട് ചെയ്തു", reviewed: false },
     "circleView.updated": { text: "{ago} അപ്‌ഡേറ്റ് ചെയ്തു", reviewed: false },
     "circleView.noUpdate": { text: "ഇതുവരെ അപ്‌ഡേറ്റ് ഇല്ല", reviewed: false },
     "circleView.stale": { text: "പഴയതായിരിക്കാം", reviewed: false },
@@ -51,7 +51,7 @@ export const circleView: FeatureCatalog<K> = {
   },
   hi: {
     "circleView.title": { text: "वे लोग जिनकी आप देखभाल करते हैं", reviewed: false },
-    "circleView.count": { text: "आज {total} में से {taken} ली गई", reviewed: false },
+    "circleView.count": { text: "आज {total} में से {taken} लेने की रिपोर्ट मिली", reviewed: false },
     "circleView.updated": { text: "{ago} अपडेट किया गया", reviewed: false },
     "circleView.noUpdate": { text: "अभी तक कोई अपडेट नहीं", reviewed: false },
     "circleView.stale": { text: "पुरानी जानकारी हो सकती है", reviewed: false },
