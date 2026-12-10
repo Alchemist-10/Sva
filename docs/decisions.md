@@ -62,3 +62,13 @@ Index of the decisions made when moving from hackathon demo to showcase product.
 - Following the registry, an emergency card or shared summary last written by the erased user is deleted even on someone else's subject; the owner's device republishes it.
 - OTP codes are stored hashed, expire after 10 minutes and allow 3 attempts. Sends are limited to 5 and verifies to 10 per 15 minutes per hashed client IP. Better Auth log messages are dropped (they can include emails); only their level is logged.
 - The OTP email goes out in `en-IN` because the account's language is unknown before sign-in. The Malayalam and Hindi templates in `smtpMailer.ts` need native review.
+
+## 2026-12-10: Care circle invites and links (#146)
+
+- **Code format:** every invite has a 6-digit short code (SPEC) and a 32-byte base64url link token (the frozen `CreateInviteResponse` requires both). `POST /invites/:code/accept` takes either. Both are stored only as `HMAC-SHA256(secret, code)` with the existing `BETTER_AUTH_SECRET`; no new env var.
+- **Guessing:** accept is limited to 10 attempts per signed-in user per 15 minutes. A 6-digit code is still guessable by a determined signed-in attacker; the 72 hour single-use window makes that acceptable for early access. `invites.failed_attempts` is not used yet.
+- **Consent link:** `invites` has no `consent_event_id`, so accept uses the owner's latest `care_link` `granted` consent for that subject recorded at or before the invite (created in the same transaction). A schema column would be cleaner; propose it if a later ticket touches `packages/db`.
+- **Denied accepts** are audited as `invite.accept_denied` in their own transaction with `meta.reason` only, so the row survives the rolled-back attempt.
+- **Read vs write denial:** `GET /subjects/:id/links` answers `NOT_FOUND` for strangers, admins and unknown ids (no id oracle); a caregiver gets only their own row. Mutations answer `FORBIDDEN` through `assertCan`. Malformed ids are `NOT_FOUND`.
+- **Erasing a subject** deletes rows in every `delete` entry of `ERASURE_SUBJECT_TABLES`; `audit_log` and `consent_events` are retained proof and the subject stays as a tombstone (`Erased`). The test asserts zero rows in every other `subject_id` table found in `information_schema`. An erased id cannot be registered again. `DELETE /subjects/:id` returns 204 (no contract body).
+- **Idempotent accept:** the same user repeating an accepted invite gets their active link back; if they have since left, it is `INVITE_USED`. Admins cannot accept invites or register subjects.

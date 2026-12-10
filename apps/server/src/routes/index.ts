@@ -4,7 +4,10 @@ import type { AppDeps } from "../deps";
 import { randomBytes } from "node:crypto";
 import { authRoutes } from "./auth";
 import { healthRoutes } from "./health";
+import { inviteRoutes } from "./invites";
+import { linkRoutes } from "./links";
 import { meRoutes } from "./me";
+import { subjectRoutes } from "./subjects";
 
 // Each feature ticket appends its mount here.
 export function mountRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
@@ -12,4 +15,7 @@ export function mountRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
   app.route("/api/v1", healthRoutes(deps));
   if (deps.auth) app.route("/api/auth", authRoutes(deps.auth, secret));
   app.route("/api/v1", meRoutes(deps, secret));
+  app.route("/api/v1", subjectRoutes(deps, secret));
+  app.route("/api/v1", inviteRoutes(deps, secret));
+  app.route("/api/v1", linkRoutes(deps, secret));
 }
