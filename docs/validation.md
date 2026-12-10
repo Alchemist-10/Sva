@@ -82,3 +82,18 @@ Observed on 30 Nov 2026. Working target `bf700065aee34a0007c694d24d9685c01a9981d
 | T14 Privacy | Automated privacy tests passed apart from the skipped post-build client audit. The hosted Today resource sample used only the Space origin. Full candidate storage, network and server log review remains pending. |
 
 The README startup was reproduced in Linux CI. The walkthrough was exercised on the retired public demo at revision `c2806747530745eabc2c468b10291da90979ef66`. Its bridge and the tested FastAPI entry point, extraction and intent sources match `bf70006`. This browser run used Gradio’s static build and does not verify the Compose browser runtime. The 19.0 s synthetic English consultation returned in 1.98 s and the 1.95 s schedule clip in 1.32 s. Both were single hosted samples. The consent, speech and intent API checks used only committed fictional data, and the isolated browser was closed after reset. The repository has no project license file. The README records all rights reserved pending the lead’s decision and credits the dependencies. [Fixture licenses](../fixtures/audio/LICENSES.md) and [Ayu audio credits](../apps/web/public/audio/ayu/LICENSES.md) record the bundled assets separately.
+
+## Installable PWA checklist (#118)
+
+Manual checks for the install flow. Web install cannot guarantee closed-app alarms; Android APK adds them later.
+
+| Check | Device or tool | Expected | Result |
+| --- | --- | --- | --- |
+| Manifest and icons served | Static build `out/` | `manifest.webmanifest` and the four PNG icons load with 200 | Not run |
+| Lighthouse installable | Chrome DevTools on the hosted build | Installability checks pass | Not run |
+| Android Chrome install | Android phone, Chrome | Install from the menu opens Sva standalone | Not run |
+| iPhone Safari Add to Home Screen | iPhone, Safari | Share, Add to Home Screen, then open from the icon before creating records | Not run |
+| Storage persistence control | iPhone Safari and Android Chrome | `/install` reports persisted, not-persisted or unsupported honestly | Not run |
+| Desktop install | Chrome or Edge on desktop | Install icon in the address bar opens Sva in its own window | Not run |
+| 360 px layout | Browser at 360 px wide | `/install` and `/settings` show no horizontal scroll | Not run |
+| Keyboard access | Desktop browser, keyboard only | Install, storage check and links reach focus and activate | Not run |
