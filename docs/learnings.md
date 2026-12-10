@@ -37,5 +37,7 @@ Things the team found out the hard way. Each entry: what happened, what to do in
 
 ## Hosting
 
+- **2026-12-10: A static export plus no proxy moves security to the edge.** Next cannot set headers, body caps or error envelopes for `/api` once the UI is `output: "export"` (ADR 0002). Caddy (#105) owns them, so a request that skips the edge skips them too.
+- **2026-12-10: Callers validate replies themselves.** With no Next route in between, nothing on the server checks the speech API's reply. Every browser caller parses the reply with the contract schema (`@sva/contracts`) before using it.
 - **2026-11-30: Hugging Face Spaces sleep and need keepalive workflows.** The free Space needed a keepalive cron and a Gradio wrapper, and every hosting difference leaked into UI code (`isHostedDemo`). Sva 1.0 moves to one Azure VM with the same Compose file as local (ADR 0006).
 - **2026-11-30: API image size is dominated by models.** 1.61 GB API image with Whisper base + IndicConformer ml/hi. Budget RAM and disk for every model added; the 4 GB VM is the hard ceiling.
