@@ -7,6 +7,8 @@ import { useReturnFocus } from "@/lib/a11y/focusReturn";
 import type { NewDraft } from "@/lib/consultation/model";
 import type { LocaleCode } from "@/lib/db/profiles";
 import type { Session } from "@/lib/session/session";
+import { useT } from "@/lib/i18n/context";
+import type { MessageKey } from "@/lib/i18n/messages";
 import { summary } from "@/lib/status/capability";
 import { useCapability } from "@/lib/status/useCapability";
 import { cloudAvailable, readCloudSpeech } from "@/lib/voice/cloudSpeech";
@@ -36,32 +38,31 @@ type Props = {
   onCaptureChange: (active: boolean) => void;
 };
 
-const TYPE_INSTEAD = "Choose Type or use a demo to add the transcript manually.";
-
-const FAILURE_TEXT: Record<Failure, string> = {
-  denied: `Microphone access was blocked. To record, allow the microphone for this site in your browser's site settings, then choose Record again. ${TYPE_INSTEAD}`,
-  no_mic: `No working microphone was found. Check that one is connected and not in use by another app. ${TYPE_INSTEAD}`,
-  unsupported: `This browser can't record audio here. Recording needs a recent browser over a secure connection. ${TYPE_INSTEAD}`,
-  recorder: `Recording failed and nothing was kept. ${TYPE_INSTEAD}`,
-  too_large: `The recording got too large and was discarded. ${TYPE_INSTEAD}`,
-  unavailable: "Voice processing is unavailable. Your saved records are still on this device.",
-  no_speech: `No speech was heard in the recording. The audio was discarded. ${TYPE_INSTEAD}`,
-  too_long: `The recording was longer than 2 minutes and was discarded. Record a shorter clip. ${TYPE_INSTEAD}`,
-  rejected: `Sva could not use this recording. The audio was discarded. ${TYPE_INSTEAD}`,
-  invalid_reply: "Sva sent an unexpected reply. Nothing was opened.",
+// Each message is a full sentence so translators can reorder it; nothing is joined from fragments.
+const FAILURE_KEYS: Record<Failure, MessageKey> = {
+  denied: "consultation.record.failure.denied",
+  no_mic: "consultation.record.failure.noMic",
+  unsupported: "consultation.record.failure.unsupported",
+  recorder: "consultation.record.failure.recorder",
+  too_large: "consultation.record.failure.tooLarge",
+  unavailable: "consultation.record.failure.unavailable",
+  no_speech: "consultation.record.failure.noSpeech",
+  too_long: "consultation.record.failure.tooLong",
+  rejected: "consultation.record.failure.rejected",
+  invalid_reply: "consultation.record.failure.invalidReply",
 };
 
-const ANNOUNCE: Record<Phase, string> = {
-  idle: "",
-  attesting: "Confirm that everyone agreed before recording.",
-  requesting: "Waiting for microphone permission.",
-  listening: "Recording.",
-  paused: "Recording paused.",
-  stopping: "Recording stopped. Preparing your transcript.",
-  transcribing: "Preparing your transcript.",
-  done: "Transcript ready.",
-  cancelled: "Recording cancelled. The audio was discarded.",
-  error: "Recording stopped. See the message.",
+const ANNOUNCE_KEYS: Record<Phase, MessageKey | null> = {
+  idle: null,
+  attesting: "consultation.record.announce.attesting",
+  requesting: "consultation.record.announce.requesting",
+  listening: "consultation.record.announce.listening",
+  paused: "consultation.record.announce.paused",
+  stopping: "consultation.record.announce.stopping",
+  transcribing: "consultation.record.announce.transcribing",
+  done: "consultation.record.announce.done",
+  cancelled: "consultation.record.announce.cancelled",
+  error: "consultation.record.announce.error",
 };
 
 const clock = (ms: number) => {
@@ -90,7 +91,8 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
   const cap = useCapability();
   const checkAgain = cap.recheck;
   const [retain, setRetain] = useState(false);
-  const [openError, setOpenError] = useState<string | null>(null);
+  const [openError, setOpenError] = useState<"invalid" | "failed" | null>(null);
+  const t = useT();
   const [, setTick] = useState(0);
   const snap = useSyncExternalStore(
     rec?.subscribe ?? noopSubscribe,
@@ -113,7 +115,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
       const input = draftFromTranscript(t, profileId, recordingLocale);
       if (!input) {
         rec.reset();
-        setOpenError(`The transcript could not be opened. ${TYPE_INSTEAD}`);
+        setOpenError("invalid");
         return;
       }
       try {
@@ -121,7 +123,7 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
         rec.reset();
       } catch {
         rec.reset();
-        setOpenError("Couldn't open the transcript. Nothing was saved.");
+        setOpenError("failed");
       }
     };
     return rec.subscribe((s) => {
@@ -156,46 +158,48 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
           size={phase === "listening" || phase === "paused" || working ? 112 : 72}
         />
         <h2 id="record-heading" className="section-heading">
-          Record consultation
+          {t("consultation.record.title")}
         </h2>
       </div>
       <p className="visually-hidden" role="status">
-        {ANNOUNCE[phase]}
+        {ANNOUNCE_KEYS[phase] && t(ANNOUNCE_KEYS[phase])}
       </p>
       {(phase === "idle" || phase === "cancelled" || phase === "error") && (
         <button type="button" className="link-button consultation-prepare" onClick={onPrepareQuestions}>
-          {questionCount ? `Questions for the doctor (${questionCount})` : "Prepare questions for the doctor"}
+          {questionCount ? t("consultation.record.questionsCount", { n: questionCount }) : t("consultation.record.prepareQuestions")}
         </button>
       )}
       {!rec ? (
-        <p className="hint">{FAILURE_TEXT.unsupported}</p>
+        <p className="hint">{t(FAILURE_KEYS.unsupported)}</p>
       ) : phase === "idle" || phase === "cancelled" || phase === "error" ? (
         <>
-          <p className="hint">Up to 2:00 from this device&apos;s microphone. You review the transcript before anything reaches the care plan.</p>
+          <p className="hint">{t("consultation.record.hint")}</p>
           <div>
-            {phase === "cancelled" && <p className="hint">Recording cancelled. The audio was discarded.</p>}
+            {phase === "cancelled" && <p className="hint">{t("consultation.record.announce.cancelled")}</p>}
             {phase === "error" && snap?.failure && (
               <p className="notice" role="alert">
-                {FAILURE_TEXT[snap.failure]}
+                {t(FAILURE_KEYS[snap.failure])}
               </p>
             )}
             {openError && phase === "idle" && (
               <p className="notice" role="alert">
-                {openError}
+                {t(openError === "invalid" ? "consultation.record.openInvalid" : "consultation.record.openFailed")}
               </p>
             )}
           </div>
           {!sttReady && (
             <p className="hint" id="record-unavailable">
               {cap.state === "checking"
-                ? "Checking speech recognition."
-                : `Speech recognition is not available right now, so recording is off. ${cap.state === "ready" ? "" : `${summary(cap)} `}${TYPE_INSTEAD}`}
+                ? t("consultation.record.checking")
+                : cap.state === "ready"
+                  ? t("consultation.record.sttOff")
+                  : t("consultation.record.sttOffWith", { status: summary(cap) })}
             </p>
           )}
           <div className="actions">
             {phase === "error" && snap?.canRetry && (
               <button type="button" className="button button-primary" onClick={() => rec.retry()} disabled={!sttReady}>
-                Try again
+                {t("consultation.record.tryAgain")}
               </button>
             )}
             <button
@@ -210,11 +214,11 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
               aria-describedby={sttReady ? undefined : "record-unavailable"}
             >
               <Mic size={20} strokeWidth={1.75} aria-hidden="true" />
-              {phase === "error" && snap?.canRetry ? "Discard and record again" : phase === "idle" ? "Start recording" : "Record again"}
+              {phase === "error" && snap?.canRetry ? t("consultation.record.discardAgain") : phase === "idle" ? t("consultation.record.start") : t("consultation.record.again")}
             </button>
             {cap.state !== "checking" && !sttReady && (
               <button type="button" className="button button-glass" onClick={checkAgain}>
-                Check again
+                {t("consultation.record.checkAgain")}
               </button>
             )}
           </div>
@@ -224,56 +228,56 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
         createPortal(
         <div className="sheet-backdrop">
           <div className="sheet glass-strong" role="dialog" aria-modal="true" aria-labelledby="consent-heading">
-            <button type="button" className="icon-button sheet-close" aria-label="Cancel" onClick={() => rec.reset()}>
+            <button type="button" className="icon-button sheet-close" aria-label={t("consultation.record.consent.close")} onClick={() => rec.reset()}>
               <X size={18} strokeWidth={1.75} aria-hidden="true" />
             </button>
-            <p className="eyebrow">Before recording</p>
+            <p className="eyebrow">{t("consultation.record.consent.eyebrow")}</p>
             <h3 id="consent-heading" className="sheet-heading">
-              Does everyone present agree to be recorded?
+              {t("consultation.record.consent.heading")}
             </h3>
             <dl className="consent-facts">
               <div>
-                <dt>Profile</dt>
+                <dt>{t("consultation.record.consent.profile")}</dt>
                 <dd>
                   {profileName}
                 </dd>
               </div>
               <div>
-                <dt>Purpose</dt>
-                <dd>An editable transcript for you to review</dd>
+                <dt>{t("consultation.record.consent.purpose")}</dt>
+                <dd>{t("consultation.record.consent.purposeValue")}</dd>
               </div>
               <div>
-                <dt>Where audio goes</dt>
-                <dd>{cloud ? "Sent once to Sarvam cloud (Sarvam AI, India). Not to any other service." : "Sent once to the Sva speech service. Not to any other service."}</dd>
+                <dt>{t("consultation.record.consent.destination")}</dt>
+                <dd>{cloud ? t("consultation.record.consent.destinationCloud") : t("consultation.record.consent.destinationLocal")}</dd>
               </div>
               <div>
-                <dt>Audio</dt>
-                <dd>Held in this page&apos;s memory, discarded after transcription. Never saved.</dd>
+                <dt>{t("consultation.record.consent.audio")}</dt>
+                <dd>{t("consultation.record.consent.audioValue")}</dd>
               </div>
               <div>
-                <dt>Limit</dt>
-                <dd>2:00, then it stops and transcribes</dd>
+                <dt>{t("consultation.record.consent.limit")}</dt>
+                <dd>{t("consultation.record.consent.limitValue")}</dd>
               </div>
             </dl>
             <div className="field">
-              <label className="field-label" htmlFor="recording-language">Language spoken in this visit</label>
+              <label className="field-label" htmlFor="recording-language">{t("consultation.record.consent.language")}</label>
               <select id="recording-language" className="select" value={recordingLocale}
                 onChange={(event) => setRecordingLocale(event.target.value as LocaleCode)}>
                 {Object.entries(LOCALE_NAMES).map(([code, label]) => (
                   <option key={code} lang={LANG[code as LocaleCode]} value={code}>{label}</option>
                 ))}
               </select>
-              <p className="hint">For mixed speech, choose the main language.</p>
+              <p className="hint">{t("consultation.record.consent.languageHint")}</p>
             </div>
             <label className="switch-row">
               <span>
-                <span className="row-title">Keep the transcript on this device</span>
-                <span className="row-meta">After reload or leaving the page. Not encrypted.</span>
+                <span className="row-title">{t("consultation.record.consent.keepLabel")}</span>
+                <span className="row-meta">{t("consultation.record.consent.keepHint")}</span>
               </span>
               <input type="checkbox" role="switch" className="switch" checked={retain} onChange={(e) => setRetain(e.target.checked)} />
             </label>
             <p className="hint" id="record-consent-hint">
-              The microphone is requested only after you confirm. This is a demo consent record, not legal proof.
+              {t("consultation.record.consent.demoNote")}
             </p>
             <div className="sheet-actions">
               <button
@@ -288,10 +292,10 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
                 }}
               >
                 <Mic size={20} strokeWidth={1.75} aria-hidden="true" />
-                Everyone agreed, start recording
+                {t("consultation.record.consent.start")}
               </button>
               <button type="button" className="button button-ghost" onClick={() => rec.reset()}>
-                Not now
+                {t("consultation.record.consent.notNow")}
               </button>
             </div>
           </div>
@@ -301,33 +305,30 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
       ) : (
         <>
           <div className="record-status">
-            {phase === "requesting" && <p className="record-state">Waiting for microphone permission</p>}
+            {phase === "requesting" && <p className="record-state">{t("consultation.record.status.waiting")}</p>}
             {(phase === "listening" || phase === "paused") && (
               <>
                 <p className="record-state">
                   {phase === "listening" && <span className="record-dot" aria-hidden="true" />}
-                  {phase === "listening" ? "Recording" : "Recording paused"}
+                  {phase === "listening" ? t("consultation.record.status.recording") : t("consultation.record.status.paused")}
                 </p>
                 <div className="record-meter" style={{ "--progress": Math.min(1, elapsed / LIMIT_MS) } as React.CSSProperties}>
                   <p className="record-time">{clock(elapsed)}</p>
-                  <span className="record-limit">of {clock(LIMIT_MS)}</span>
+                  <span className="record-limit">{t("consultation.record.status.limitOf", { limit: clock(LIMIT_MS) })}</span>
                 </div>
-                <p className="hint">{clock(LIMIT_MS - elapsed)} left. Your transcript appears when recording ends.</p>
+                <p className="hint">{t("consultation.record.status.left", { left: clock(LIMIT_MS - elapsed) })}</p>
               </>
             )}
             {(phase === "stopping" || phase === "transcribing" || phase === "done") && (
               <>
-                <p className="record-state">Preparing your transcript</p>
+                <p className="record-state">{t("consultation.record.status.preparing")}</p>
                 <div className="transcript-skeleton" aria-hidden="true">
                   <div className="skeleton skeleton-line" style={{ width: "92%" }} />
                   <div className="skeleton skeleton-line" style={{ width: "78%" }} />
                   <div className="skeleton skeleton-line" style={{ width: "85%" }} />
                   <div className="skeleton skeleton-line" style={{ width: "40%" }} />
                 </div>
-                <p className="hint">
-                  {snap?.autoStopped ? "Recording stopped at the 2:00 limit. " : ""}
-                  This can take up to 2 minutes.
-                </p>
+                <p className="hint">{snap?.autoStopped ? t("consultation.record.status.autoStopped") : t("consultation.record.status.takeUp")}</p>
               </>
             )}
           </div>
@@ -335,23 +336,23 @@ export function RecordConsultation({ profileId, profileName, locale, session, is
             {phase === "listening" && (
               <button type="button" className="button button-glass" onClick={() => rec.pause()}>
                 <Pause size={18} strokeWidth={1.75} aria-hidden="true" />
-                Pause
+                {t("consultation.record.pause")}
               </button>
             )}
             {phase === "paused" && (
               <button type="button" className="button button-glass" onClick={() => rec.resume()}>
                 <Play size={18} strokeWidth={1.75} aria-hidden="true" />
-                Resume
+                {t("consultation.record.resume")}
               </button>
             )}
             {(phase === "listening" || phase === "paused") && (
               <button type="button" className="button button-primary button-large" onClick={() => rec.stop()}>
                 <Square size={16} strokeWidth={2} aria-hidden="true" />
-                Stop and transcribe
+                {t("consultation.record.stop")}
               </button>
             )}
-            <button type="button" className="button button-ghost" onClick={() => rec.cancel()} aria-label="Cancel and discard the audio">
-              Cancel
+            <button type="button" className="button button-ghost" onClick={() => rec.cancel()} aria-label={t("consultation.record.cancelAria")}>
+              {t("consultation.record.cancel")}
             </button>
           </div>
         </>
