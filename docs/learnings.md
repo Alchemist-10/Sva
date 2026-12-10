@@ -21,6 +21,7 @@ Things the team found out the hard way. Each entry: what happened, what to do in
 - **2026-12-10: Integration tests should not assume port 5432 is free.** Other local stacks often hold it; run the test container on another host port and point `DATABASE_URL` at it (#106).
 
 - **2026-12-10: Generic erasure must not match foreign ids.** `telegram_links.telegram_user_id` is a bigint Telegram id; a `WHERE col = <sva user id>` sweep failed with a bigint cast error and returned 500 on `DELETE /api/v1/me`. Skip such columns explicitly (#108).
+- **2026-12-10: OTP sends are capped at 5 per client in tests too.** `signInTestUser` has no forwarded IP, so a test file signing in more than 5 users gets 429. Build a second `createApp` with its own `createAuth` over the same database for the extra users (#146).
 
 ## Web app
 
