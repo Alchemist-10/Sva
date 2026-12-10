@@ -10,6 +10,7 @@ import { LocaleProvider, useLocaleState, useT } from "@/lib/i18n/context";
 import { useCapability } from "@/lib/status/useCapability";
 import { AskAyu } from "../ayu/AskAyu";
 import { useProfiles, useSession } from "../ProfileProvider";
+import { SharingSync } from "@/components/circle/SharingSync";
 
 const NAV = [
   { href: "/", label: "shell.nav.today", icon: House },
@@ -135,6 +136,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main className="content" id="main" tabIndex={-1}>
         {children}
       </main>
+      <SharingSync />
 
       <nav className="tab-bar glass" aria-label={t("shell.nav.ariaMain")}>
         {NAV.slice(0, 2).map(({ href, label, icon: Icon }) => (

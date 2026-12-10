@@ -32,6 +32,11 @@ export default function SettingsPage() {
           <AccountSection />
         </div>
         <div className="card glass">
+          <h2 className="section-heading">Family circle</h2>
+          <p className="hint">Invite family to see your doses and follow-ups.</p>
+          <Link href="/circle">Open family circle</Link>
+        </div>
+        <div className="card glass">
           <InstallPrompt />
         </div>
         <div className="card glass">

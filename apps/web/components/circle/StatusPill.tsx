@@ -16,23 +16,19 @@ type Person = z.infer<typeof CirclePerson>;
 // browser. The whole pill is one link; the visible text carries every signal, the dot only adds
 // colour to it.
 export function StatusPillView({ subjectId, model }: { subjectId: string; model: PillModel }) {
-  const dotColour = model.dot === "sos" ? "var(--sva-danger)" : "var(--sva-warning)";
   return (
     <Link
       href={`/person?id=${encodeURIComponent(subjectId)}`}
       className="card glass circle-pill"
       aria-label={model.ariaLabel}
-      style={{ display: "block", textDecoration: "none", color: "var(--sva-ink)" }}
     >
-      <span style={{ display: "block", fontWeight: 600 }}>{model.title}</span>
-      {model.countText !== null && <span style={{ display: "block" }}>{model.countText}</span>}
-      <span style={{ display: "block", color: "var(--sva-muted)" }}>{model.ageText}</span>
-      {model.staleText !== null && (
-        <span style={{ display: "block", color: "var(--sva-warning)" }}>{model.staleText}</span>
-      )}
+      <span className="circle-pill-title">{model.title}</span>
+      {model.countText !== null && <span>{model.countText}</span>}
+      <span className="circle-pill-meta">{model.ageText}</span>
+      {model.staleText !== null && <span className="circle-pill-stale">{model.staleText}</span>}
       {model.dot !== null && model.dotText !== null && (
-        <span style={{ display: "flex", alignItems: "center", gap: 6, color: dotColour }}>
-          <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: dotColour }} />
+        <span className={model.dot === "sos" ? "circle-pill-dot circle-pill-dot-sos" : "circle-pill-dot"}>
+          <span aria-hidden="true" className="circle-pill-dot-mark" />
           {model.dotText}
         </span>
       )}
@@ -87,7 +83,7 @@ export function StatusPillList() {
       <h2 id="circle-pills-heading" className="section-heading">
         {t("circleView.title")}
       </h2>
-      <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>
+      <ul className="circle-pill-list">
         {loaded.people.map((person) => (
           <li key={person.subjectId}>
             <StatusPillView

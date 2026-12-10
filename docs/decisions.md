@@ -142,3 +142,11 @@ Index of the decisions made when moving from hackathon demo to showcase product.
 - **Metadata titles:** server-component pages that export `metadata` translate their PageHeader through a small exported client wrapper that calls `useT()` (VisitsHeader, MedicinesView, ReadingsHeader, ConsultationPageHeader). Metadata titles stay English, because Next metadata cannot call hooks.
 - **Directory coverage:** `check-i18n` only walks directories, so `MIGRATED_DIRS` lists whole directories only. Directories added: `components/consultation`, `app/consultation`, `components/receipt`, `components/readings`, `app/readings`, `components/ui`, `components/today`, `app/medicines`, `app/appointments`.
 - **Uncovered files:** these M1 files are not in a fully migrated directory, so the check does not cover them yet: `app/page.tsx` (the `app/` directory holds other pages), `components/TodayDoses.tsx`, `components/TodayMeasurements.tsx`, `components/TodayMedications.tsx`, `components/TodayNotes.tsx`, `components/TodayDate.tsx`, `components/RecordMeasurement.tsx`, `components/RecordSymptom.tsx`, `components/FollowUps.tsx`, `components/VisitPreparation.tsx`, `components/EmergencyCard.tsx`, `components/AdherenceStrip.tsx`, `components/SinceYesterday.tsx`, `components/ayu/UrgentHelp.tsx` (the `ayu/` directory holds AskAyu and AyuAvatar, which are not in this list). Add them to the check when their directory is fully migrated or the script supports file paths.
+
+## 2026-12-10: Care circle wave (#147, #148, #150)
+
+- **Contract names win:** where a ticket names a response or summary field differently from `contracts/ts/src/server/*.ts`, the shared contract names are used, and every payload is validated with the contract schemas from `@sva/contracts`.
+- **Dose status:** `snoozed` maps to `due` in `SharedDoseStatus`, so family never sees a separate snoozed state.
+- **Synthetic flag:** `PutSubjectRequest.synthetic` is always `true` during early access, because only made-up data is shared.
+- **Entry point:** the circle is reached from a Settings card, not a fifth bottom-bar item, because the bar is laid out for four items.
+- **Sharing store:** `sharing` moved from wipe-only to `EXPORT_STORES`, and `WIPE_STORES` is deduplicated so the store is listed once.
