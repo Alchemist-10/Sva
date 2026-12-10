@@ -2,9 +2,12 @@ import type { FeatureCatalog } from "../types";
 import { account } from "./account";
 import { consultation } from "./consultation";
 import { language } from "./language";
+import { adherence } from "./adherence";
+import { readings } from "./readings";
 import { receipt } from "./receipt";
 import { shell } from "./shell";
 import { today } from "./today";
+import { ux } from "./ux";
 import { visit } from "./visit";
 
 // Register each feature catalog here; feature keys are prefixed with the feature name so spreads never collide.
@@ -16,6 +19,9 @@ const CATALOGS = [
   receipt,
   today,
   visit,
+  readings,
+  adherence,
+  ux,
 ] as const;
 
 type Keys<C> = C extends FeatureCatalog<infer K> ? K : never;
