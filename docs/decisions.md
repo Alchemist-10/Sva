@@ -90,3 +90,9 @@ Index of the decisions made when moving from hackathon demo to showcase product.
 - **`sosActive`** is shown only to readers with `receive_sos` (pending, or sent within 1 h).
 - **RLS:** the migration creates `sva_app` as `NOLOGIN`; giving it a password and pointing `DATABASE_URL` at it is a deploy step for the deploy owner. Until then the server still connects as the owner role, so RLS is defined and tested but not yet enforcing in production. Services in this ticket set `app.user_id`; the care circle services and `can()` do not yet, so switching roles first needs them to.
 - `packages/db/tests/schema.test.ts` counted applied migrations as a literal `1`; it now compares against the journal length so new migrations do not break it (same idempotency check).
+
+## 2026-12-10: Consultation demo strings and the VisitQuestions fetch (#103, #104)
+
+- **Context:** #103 replaces the demo copy in onboarding, settings and about. Its AC1 grep does not match the consultation strings, and #104 moved every browser API call behind `apiUrl()`.
+- **Choice:** #103 leaves "Type or use a demo", "Demo consultation" and "fictional demo consultation" unchanged; the consultation i18n tickets own them. #104 also edits the fetch line in `components/consultation/VisitQuestions.tsx` to meet its AC3.
+- **Consequence:** the consultation copy still says demo until those tickets land, and `VisitQuestions.tsx` is in both #104's and the consultation tickets' scope.

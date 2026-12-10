@@ -15,6 +15,7 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 - `apps/server`: care circle API: register and erase subjects, single-use 72 h invites (6-digit code or link, HMAC at rest), accept, list, scope edits and revoke for care links, and `activeLinksWithScope` (#146).
 - `apps/server`: shared summaries (`PUT`/`GET /api/v1/subjects/:id/summary`) and `GET /api/v1/circle` with per-scope field filtering, 24 h stale flag, active SOS, audit rows; `packages/db`: RLS backstop migration with the `sva_app` role on `shared_summaries`, `emergency_cards` and `care_links` (#149).
 - `apps/server/src/notify`: notification outbox with idempotent enqueue, `SKIP LOCKED` worker with backoff and dead-lettering, channel registry, en/ml/hi templates, advisory-locked `scheduleEvery` and `outboxStats` (#151).
+- Sva can be installed as an app, with an install guide and storage check (#118).
 
 ### Removed
 
@@ -26,6 +27,8 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 - Product posture moves from hackathon demo to showcase product with invited testers; medical-safety rules unchanged (ADR 0001, 0014).
 - Hackathon-era `AGENTS.md` issue protocol replaced by the cold-start ticket workflow (ADR 0015).
 - Python CI, Dockerfile, and gates (`contracts/python`, `backend`) switched from `pip` to `uv` with `ruff` and `pyright`.
+- Onboarding, Settings and About now describe Sva as early access instead of a demo (#103).
+- The UI builds as a static export and calls the speech API through `apiUrl()`; Next.js proxy routes removed (#104).
 
 ## [1.0.0-hackathon] - 2026-12-01
 
