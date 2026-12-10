@@ -36,6 +36,8 @@ Things the team found out the hard way. Each entry: what happened, what to do in
 - **2026-12-10: `db.execute<T>()` needs a `type`, not an `interface`.** Drizzle constrains `T` to `Record<string, unknown>`; an interface has no index signature and fails typecheck, a type alias passes. Alias raw-SQL columns to camelCase in `RETURNING` because `execute` skips Drizzle's mapping.
 - **2026-12-10: RLS tests must drop superuser.** The test connection `sva` is a superuser and bypasses RLS even with `FORCE`. Use `SET LOCAL ROLE sva_app` inside a transaction (and roll it back), and set `app.user_id` with `set_config(..., true)`. Roles are cluster-wide, so the role-creating migration must tolerate a concurrent create from another test database.
 - **2026-12-10: Better Auth lowercases emails.** Test sign-in helpers that look up the captured OTP by a mixed-case email find nothing; use lowercase test emails.
+- **2026-12-10: Machine-drafted ml/hi strings ship `reviewed: false`.** They stay drafts until the human review in #137 sets the flag; `check:i18n` only requires the flag to be a boolean, so it will not catch an unreviewed string.
+- **2026-12-10: Pure modules take `t: TFunction = createT("en-IN")`.** English output and existing tests stay unchanged with no caller change. Logic keys (enum values, ids, status codes) never pass through `t()`; only display text does.
 
 ## Hosting
 
