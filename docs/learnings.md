@@ -39,3 +39,6 @@ Things the team found out the hard way. Each entry: what happened, what to do in
 
 - **2026-11-30: Hugging Face Spaces sleep and need keepalive workflows.** The free Space needed a keepalive cron and a Gradio wrapper, and every hosting difference leaked into UI code (`isHostedDemo`). Sva 1.0 moves to one Azure VM with the same Compose file as local (ADR 0006).
 - **2026-11-30: API image size is dominated by models.** 1.61 GB API image with Whisper base + IndicConformer ml/hi. Budget RAM and disk for every model added; the 4 GB VM is the hard ceiling.
+- **2026-12-10: jsonb reorders object keys.** Comparing a stored jsonb value with the request body by `JSON.stringify` reports false changes; compare with keys sorted.
+- **2026-12-10: The outbox worker polls every 5 s by default** (`startWorker` `intervalMs`), so an SOS alert lands about 5 to 10 s after the cancel window closes, not immediately. Not changed here (notify is #151's file).
+- **2026-12-10: `sos_events.status` stays `pending` after delivery.** Nothing flips it to `sent` on worker delivery, and `sosActive` in the summary treats any `pending` event as active forever. Needs a follow-up in the worker or summary.
