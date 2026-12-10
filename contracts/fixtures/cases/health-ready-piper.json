@@ -1,0 +1,24 @@
+{
+  "schema": "Health",
+  "valid": true,
+  "why": "Piper local voice ready",
+  "data": {
+    "schemaVersion": "1.0",
+    "status": "ready",
+    "stt": {
+      "provider": "faster-whisper",
+      "mode": "local",
+      "state": "ready"
+    },
+    "tts": {
+      "provider": "piper",
+      "mode": "local",
+      "state": "ready"
+    },
+    "extraction": {
+      "provider": "rules",
+      "mode": "local",
+      "state": "ready"
+    }
+  }
+}

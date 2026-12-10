@@ -15,6 +15,7 @@
         "provider": {
           "enum": [
             "faster-whisper",
+            "piper",
             "espeak-ng",
             "rules",
             "sarvam",

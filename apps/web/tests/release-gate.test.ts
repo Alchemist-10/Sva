@@ -18,7 +18,7 @@ import { editSegment, newSegment } from "../lib/consultation/segments";
 import { ConsultationRepository } from "../lib/db/consultations";
 import { DoseRepository, ReportRejected } from "../lib/db/doses";
 import { buildExport } from "../lib/db/export";
-import { openDb } from "../lib/db/idb";
+import { openDb, PRECREATED_STORES } from "../lib/db/idb";
 import { NoteRejected, NoteRepository } from "../lib/db/notes";
 import { ObservationRejected, ObservationRepository } from "../lib/db/observations";
 import { ApplyRejected, PlanRepository } from "../lib/db/plans";
@@ -204,7 +204,9 @@ describe("release gate: seeded two-profile world", () => {
   it("holds one row of every persisted record type, split across both profiles", async () => {
     const w = await world();
     const s = await snapshot(w.db);
-    for (const store of Array.from(w.db.objectStoreNames)) expect(s[store].length, store).toBeGreaterThan(0);
+    // Stores pre-created in v8 stay empty until their milestone writes them.
+    const empty = new Set<string>(PRECREATED_STORES);
+    for (const store of Array.from(w.db.objectStoreNames).filter((n) => !empty.has(n))) expect(s[store].length, store).toBeGreaterThan(0);
     const owners = new Set(Object.values(s).flat().flatMap((r) => ((r as { profileId?: string }).profileId ? [(r as { profileId: string }).profileId] : [])));
     expect(owners).toEqual(new Set([A, B]));
     const exported = JSON.stringify(await buildExport(w.db, A, NOW));

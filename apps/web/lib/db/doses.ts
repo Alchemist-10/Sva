@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { localDateIn } from "@/lib/plan/dates";
 import { type DoseReport, type DoseSnooze, todaysOccurrences } from "@/lib/plan/occurrences";
-import { request, transact } from "./idb";
+import { getDeviceId, request, StampFields, stamp, transact } from "./idb";
 import { MedicationPlan } from "./plans";
 import { isActive, Profile } from "./profiles";
 import { SNOOZE_MINUTES, SNOOZE_PREVIEW_MAX_MS, type SnoozeInput, SnoozeRejected, StoredSnooze } from "./snoozes";
@@ -10,6 +10,7 @@ import { SNOOZE_MINUTES, SNOOZE_PREVIEW_MAX_MS, type SnoozeInput, SnoozeRejected
 const Report = z.object({ id: z.string(), profileId: z.uuid(), status: z.enum(["taken", "skipped"]) });
 // A self-reported event (#22), not observed ingestion.
 export const StoredReport = z.strictObject({
+  ...StampFields,
   id: z.string().min(1),
   profileId: z.uuid(),
   planId: z.string().min(1),
@@ -38,7 +39,7 @@ const parseOccurrence = (id: string) => {
   const m = /^(.+?):(\d{4}-\d{2}-\d{2}):(.+)$/.exec(id);
   return m ? { planId: m[1], date: m[2], slot: m[3] } : null;
 };
-const Pref = z.strictObject({ key: z.string(), profileId: z.uuid(), planId: z.string(), slot: z.string(), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/) });
+const Pref = z.strictObject({ ...StampFields, key: z.string(), profileId: z.uuid(), planId: z.string(), slot: z.string(), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/) });
 
 export class DoseRepository {
   constructor(private readonly db: IDBDatabase) {}
@@ -71,7 +72,9 @@ export class DoseRepository {
       const plan = (await request(t.objectStore("medicationPlans").get(planId))) as { profileId?: string } | undefined;
       if (!plan || plan.profileId !== profileId) throw new Error("plan belongs to another profile");
       if (!(await isActive(t, profileId))) throw new Error("profile is not the active profile");
-      await request(t.objectStore("reminderPrefs").put(pref));
+      const prev = Pref.safeParse(await request(t.objectStore("reminderPrefs").get(pref.key)));
+      const s = stamp(prev.success ? prev.data : null, { now: new Date(), deviceId: await getDeviceId(t) });
+      await request(t.objectStore("reminderPrefs").put(Pref.parse({ ...s, ...pref })));
     });
   }
 
@@ -95,7 +98,7 @@ export class DoseRepository {
       const store = t.objectStore("doseReports");
       const prev = Report.safeParse(await request(store.get(occurrenceId)));
       if (prev.success) return { report: { id: prev.data.id, profileId: prev.data.profileId, status: prev.data.status }, created: false };
-      const row = StoredReport.parse({ id: occurrenceId, profileId: activeProfileId, planId: o.planId, date: o.date, slot: o.slot, status, loggedAt: now.toISOString(), selfReported: true, source: "manual" });
+      const row = StoredReport.parse({ ...stamp(null, { now, deviceId: await getDeviceId(t) }), id: occurrenceId, profileId: activeProfileId, planId: o.planId, date: o.date, slot: o.slot, status, loggedAt: now.toISOString(), selfReported: true, source: "manual" });
       await request(store.add(row));
       return { report: { id: row.id, profileId: row.profileId, status: row.status }, created: true };
     });
@@ -139,7 +142,9 @@ export class DoseRepository {
       const store = t.objectStore("snoozes");
       const prev = StoredSnooze.safeParse(await request(store.get(occurrenceId)));
       if (prev.success && prev.data.profileId === activeProfileId && Date.parse(prev.data.until) === end) return { snooze: prev.data, created: false };
+      const mine = prev.success && prev.data.profileId === activeProfileId ? prev.data : null;
       const row = StoredSnooze.parse({
+        ...stamp(mine, { now, deviceId: await getDeviceId(t) }),
         id: occurrenceId,
         profileId: activeProfileId,
         planId: o.planId,

@@ -4,10 +4,12 @@ import type { AppDeps } from "../deps";
 import { randomBytes } from "node:crypto";
 import { authRoutes } from "./auth";
 import { circleRoutes } from "./circle";
+import { emergencyCardRoutes } from "./emergencyCard";
 import { healthRoutes } from "./health";
 import { inviteRoutes } from "./invites";
 import { linkRoutes } from "./links";
 import { meRoutes } from "./me";
+import { sosRoutes } from "./sos";
 import { subjectRoutes } from "./subjects";
 import { summaryRoutes } from "./summary";
 
@@ -22,4 +24,6 @@ export function mountRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
   app.route("/api/v1", linkRoutes(deps, secret));
   app.route("/api/v1", summaryRoutes(deps, secret));
   app.route("/api/v1", circleRoutes(deps, secret));
+  app.route("/api/v1", sosRoutes(deps, secret));
+  app.route("/api/v1", emergencyCardRoutes(deps, secret));
 }

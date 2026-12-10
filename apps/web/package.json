@@ -11,7 +11,8 @@
     "build": "next build",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:i18n": "node ../../scripts/check-i18n.mjs"
   },
   "dependencies": {
     "@sva/contracts": "file:../../contracts/ts",

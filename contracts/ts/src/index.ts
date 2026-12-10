@@ -92,7 +92,7 @@ export const ErrorEnvelope = z.strictObject({
 // ---------------------------------------------------------------- health / capabilities
 
 const ProviderStatus = z.strictObject({
-  provider: z.enum(["faster-whisper", "espeak-ng", "rules", "sarvam", "llm", "none"]),
+  provider: z.enum(["faster-whisper", "piper", "espeak-ng", "rules", "sarvam", "llm", "none"]),
   mode: z.enum(["local", "cloud", "none"]),
   state: z.enum(["ready", "starting", "unavailable", "disabled"]),
 });
@@ -519,3 +519,4 @@ export const SCHEMAS = {
 } as const;
 
 export * from "./server/index";
+export * from "./blood/compatibility";
