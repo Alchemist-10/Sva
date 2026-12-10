@@ -52,3 +52,13 @@ Index of the decisions made when moving from hackathon demo to showcase product.
 - `AnyUuid` accepts version 4 and 7 only (not every RFC 9562 version): v4 for device profiles made before sync-ready ids, v7 for everything the server mints. Widen by an additive change if another version ever appears.
 - Shapes the ticket left open, chosen to keep the server minimal: `PutSummaryRequest` carries only the summary (consent is recorded when the care link is made); dose schedules use weekday names like the rest of the contracts (the server maps them to `smallint[]`); `SharedReading` holds metric, value and unit as entered with no range or flag; `AdminAuditItem` omits `meta`; `BloodRequestSummary.contact` is allowed only for the requester or a donor who accepted; blood request units are 1 to 6 in the contract (the table allows up to 10).
 - `apps/server/src/errors.ts` still defines its own code list from M0-06. Switching it to `ServerErrorCode` is a small follow-up in that package.
+
+## 2026-12-10: Auth, authorization and erasure (M0-07)
+
+- `nodemailer` is pinned at 10.6.6 (latest stable, MIT-0), not 6.x or 7.x as the ticket suggested; the transport API used here is unchanged.
+- A claimed patient (`subjects.claimed_by_user_id`) holds every care scope but no owner action (`manage_circle`, `subject.*`, `sos.*`). Admins are denied every subject action, even on a subject they own; an admin who also cares for family should use a separate account.
+- Admin promotion also runs when a listed email completes sign-in, so `SVA_ADMIN_EMAILS` takes effect without rerunning `npm run seed:admin`.
+- Account erasure keeps the `user` row as an anonymised tombstone (`erased+<id>@invalid`, name `Erased account`, `deleted_at` set) and owned subjects as tombstones (`erased_at`, display name `Erased`), because retained consent events reference both. A subject the user had only claimed is unlinked, not erased.
+- Following the registry, an emergency card or shared summary last written by the erased user is deleted even on someone else's subject; the owner's device republishes it.
+- OTP codes are stored hashed, expire after 10 minutes and allow 3 attempts. Sends are limited to 5 and verifies to 10 per 15 minutes per hashed client IP. Better Auth log messages are dropped (they can include emails); only their level is logged.
+- The OTP email goes out in `en-IN` because the account's language is unknown before sign-in. The Malayalam and Hindi templates in `smtpMailer.ts` need native review.

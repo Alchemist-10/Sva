@@ -1,9 +1,10 @@
 import { Hono } from "hono";
+import { attachAuth, type AuthUser } from "./auth/middleware";
 import type { AppDeps } from "./deps";
 import { AppError, errorResponse } from "./errors";
 import { mountRoutes } from "./routes/index";
 
-export type AppEnv = { Variables: { requestId: string } };
+export type AppEnv = { Variables: { requestId: string; user: AuthUser | null } };
 
 export function createApp(deps: AppDeps): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
@@ -24,6 +25,8 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
       durationMs: Math.round(performance.now() - start),
     });
   });
+
+  app.use("*", attachAuth(deps.auth, deps.db));
 
   mountRoutes(app, deps);
 
