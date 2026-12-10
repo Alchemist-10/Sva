@@ -4,12 +4,18 @@ import { useEffect, useState } from "react";
 import type { MedicationPlan } from "@/lib/db/plans";
 import { fmtDate, localDateIn } from "@/lib/plan/dates";
 import { fmtDay, fmtFreq, fmtMeal, fmtQty } from "@/lib/plan/format";
+import type { MessageKey } from "@/lib/i18n/messages";
+import { useT } from "@/lib/i18n/context";
 import { useProfiles } from "./ProfileProvider";
 
-const METHOD = { prescription_checked: "checked against prescription", clinician_confirmed: "confirmed with clinician" } as const;
+const METHOD: Record<string, MessageKey> = {
+  prescription_checked: "today.med.method.prescription",
+  clinician_confirmed: "today.med.method.clinician",
+};
 
 export function TodayMedications() {
   const { active, plans } = useProfiles();
+  const t = useT();
   const [list, setList] = useState<{ profileId: string; items: MedicationPlan[] } | null>(null);
 
   useEffect(() => {
@@ -23,7 +29,7 @@ export function TodayMedications() {
 
   const items = list && active && list.profileId === active.id ? list.items : [];
   if (items.length === 0)
-    return <p className="empty">No care plan yet. Start a consultation or try the fictional example.</p>;
+    return <p className="empty">{t("today.med.empty")}</p>;
   return (
     <ul className="rows">
       {items.map((p) => (
@@ -32,17 +38,32 @@ export function TodayMedications() {
             {p.nameRaw}
             {p.strength ? ` ${fmtQty(p.strength)}` : ""}
           </span>
-          <span className="state state-ready">Verified</span>
+          <span className="state state-ready">{t("today.state.verified")}</span>
           <span className="row-meta">
-            {[fmtQty(p.dose), fmtFreq(p.frequency), fmtDay(p.weekday), fmtMeal(p.mealTiming), p.explicitTimes?.join(", ")].filter(Boolean).join(" · ")}
+            {[
+              fmtQty(p.dose),
+              fmtFreq(p.frequency, t),
+              fmtDay(p.weekday, t),
+              fmtMeal(p.mealTiming, t),
+              p.explicitTimes?.join(", "),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
           <span className="row-meta">
-            Source: consultation transcript, {METHOD[p.verification.method]}
-            {p.provenance.transcriptRetained ? "" : " · transcript not kept"}
+            {t("today.med.source", {
+              method: t(METHOD[p.verification.method]),
+            })}
+            {p.provenance.transcriptRetained
+              ? ""
+              : t("today.med.transcriptNotKept")}
           </span>
           {p.candidateVersion > 1 && active && (
             <span className="row-meta">
-              Corrected on {fmtDate(localDateIn(p.createdAt, active.timezone))} (version {p.candidateVersion})
+              {t("today.med.corrected", {
+                date: fmtDate(localDateIn(p.createdAt, active.timezone)),
+                version: p.candidateVersion,
+              })}
             </span>
           )}
         </li>
