@@ -37,7 +37,7 @@ type ProfileState = {
   confirmDelete: (s: Session, preview: DeletionPreview, done: string) => Promise<void>;
   // Ayu's voice language; equals the screen language until the profile sets its own.
   voiceLocale: LocaleCode;
-  openDemo: (locales?: { locale: LocaleCode; voiceLocale?: LocaleCode }) => Promise<void>;
+  openDemo: (locales?: { locale: LocaleCode; voiceLocale?: LocaleCode }) => Promise<boolean>;
   switchProfile: (id: string) => Promise<void>;
   setLocale: (locale: LocaleCode) => Promise<void>;
   setVoiceLocale: (locale: LocaleCode) => Promise<void>;
@@ -103,10 +103,6 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     };
   }, [session]);
 
-  useEffect(() => {
-    document.documentElement.lang = active?.locale ?? "en-IN";
-  }, [active?.locale]);
-
   const run = async (fn: (r: ProfileRepository) => Promise<void>) => {
     if (!repo) return;
     setError(null);
@@ -150,8 +146,10 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         throw e;
       }
     },
-    openDemo: (locales) =>
-      run(async (r) => {
+    // Resolves true only when this call activated the profile; a failed save reports through `error`.
+    openDemo: async (locales) => {
+      let activated = false;
+      await run(async (r) => {
         let list = await r.seedDemo();
         if (!active && list[0]) {
           // The languages chosen during onboarding are saved on the profile this activates.
@@ -162,9 +160,12 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
           const p = await r.setActive(list[0].id);
           session.switchTo(p?.id ?? null);
           setActive(p);
+          activated = true;
         }
         setProfiles(list);
-      }),
+      });
+      return activated;
+    },
     switchProfile: (id) =>
       run(async (r) => {
         const p = await r.setActive(id);

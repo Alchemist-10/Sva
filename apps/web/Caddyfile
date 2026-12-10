@@ -48,6 +48,14 @@
 			reverse_proxy api:8000
 		}
 
+		# shortcut: no account server behind the interim edge; #105/#110 route these to apps/server
+		@account path /api/auth/* /api/v1/*
+		handle @account {
+			header Content-Type application/json
+			header Cache-Control no-store
+			respond `{"error":{"code":"INTERNAL_ERROR","message":"The Sva account server is not available.","retryable":true},"requestId":"{http.request.uuid}"}` 503
+		}
+
 		handle {
 			header Content-Type application/json
 			header Cache-Control no-store

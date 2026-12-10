@@ -91,7 +91,11 @@ export function Onboarding({ children }: { children: React.ReactNode }) {
             className="button button-primary button-large"
             onClick={() => {
               // The pre-profile override is dropped once the saved profile carries the same language.
-              void openDemo({ locale, voiceLocale }).then(() => setOverrideLocale(null));
+              // An untouched voice choice is not saved, so it keeps following the screen language.
+              // The override is cleared only once the profile is saved; a failed save keeps the choice.
+              void openDemo({ locale, voiceLocale: voice ?? undefined }).then((ok) => {
+                if (ok) setOverrideLocale(null);
+              });
             }}
           >
             Meet the sample profiles

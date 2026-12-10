@@ -60,7 +60,7 @@ const noopSubscribe = () => () => {};
 // switch unmounts it, which stops capture and audio; the session signal aborts
 // any request.
 export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
-  const { active, plans, doses, consultations, session: manager } = useProfiles();
+  const { active, plans, doses, consultations, session: manager, voiceLocale } = useProfiles();
   const session = useSession();
   const [step, setStep] = useState<Step>({ kind: "ready" });
   const [text, setText] = useState("");
@@ -77,7 +77,7 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
   // Same opt-in as consultations: cloud only when this tab opted in and the server has a provider.
   const [rec] = useState(() => {
     const deps = browserDeps();
-    return deps ? new ConsultationRecorder(session, (s) => manager.isCurrent(s), locale, deps, COMMAND, cloudSpeechActive) : null;
+    return deps ? new ConsultationRecorder(session, (s) => manager.isCurrent(s), voiceLocale, deps, COMMAND, cloudSpeechActive) : null;
   });
   useEffect(() => {
     const ac = new AbortController();
@@ -158,7 +158,7 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
     setStep({ kind: "answered", question, answer: a, offline });
     setVoice(null);
     // Started by the user's Ask, Stop or option press. Captions are English, so the voice is too.
-    if (ttsReady) void player.speak(a.spoken, locale, session.signal);
+    if (ttsReady) void player.speak(a.spoken, voiceLocale, session.signal);
   };
 
   // A tapped option, or a typed or spoken reply that names exactly one, is resolved here without any request.
@@ -357,7 +357,7 @@ export function AskAyu({ sttReady, ttsReady, onClose }: Props) {
               <div className="ayu-response-head">
                 <span className="row-title"><Volume2 size={18} aria-hidden="true" /> Ayu</span>
                 {ttsReady && !capturing && !speaking && playing.state !== "blocked" && (
-                  <button type="button" className="link-button" onClick={() => void player.speak(step.answer.spoken, locale, session.signal)}>
+                  <button type="button" className="link-button" onClick={() => void player.speak(step.answer.spoken, voiceLocale, session.signal)}>
                     Play again
                   </button>
                 )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import type { AccountFailure } from "@/lib/account/client";
 import { useAccount } from "@/lib/account/useAccount";
 import { useT } from "@/lib/i18n/context";
@@ -11,12 +11,16 @@ export type MessageKey = Parameters<ReturnType<typeof useT>>[0];
 // English and not written for this screen.
 export function failureKey(
   f: AccountFailure,
-  step: "email" | "code",
+  step: "email" | "code" | "delete",
 ): MessageKey {
-  if (f.code === "INVALID_INPUT")
-    return step === "email"
-      ? "account.error.invalidEmail"
-      : "account.error.invalidCode";
+  if (f.code === "INVALID_INPUT") {
+    if (step === "email") return "account.error.invalidEmail";
+    if (step === "code") return "account.error.invalidCode";
+    return "account.error.generic";
+  }
+  // Better Auth answers 403 once a code has been tried too often; a new code is the only way on.
+  if (f.code === "FORBIDDEN" && step === "code")
+    return "account.error.codeExpired";
   if (f.code === "RATE_LIMITED") return "account.error.rateLimited";
   if (f.code === "NETWORK" || f.code === "ABORTED")
     return "account.error.network";
@@ -34,6 +38,15 @@ export function SignIn() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<MessageKey | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
+  // Focus moves only after the visitor changes step, not when the form first appears.
+  const moved = useRef(false);
+
+  useEffect(() => {
+    if (!moved.current) return;
+    (step === "code" ? codeRef : emailRef).current?.focus();
+  }, [step]);
 
   const sendCode = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -43,6 +56,7 @@ export function SignIn() {
     requestCode(address).then((r) => {
       setBusy(false);
       if (r.ok) {
+        moved.current = true;
         setEmail(address);
         setCode("");
         setStep("code");
@@ -63,6 +77,7 @@ export function SignIn() {
   };
 
   const changeEmail = () => {
+    moved.current = true;
     setStep("email");
     setCode("");
     setNotice(null);
@@ -78,6 +93,7 @@ export function SignIn() {
               {t("account.signIn.emailLabel")}
             </label>
             <input
+              ref={emailRef}
               id={`${id}-email`}
               type="email"
               name="email"
@@ -101,6 +117,7 @@ export function SignIn() {
               {t("account.signIn.codeLabel")}
             </label>
             <input
+              ref={codeRef}
               id={`${id}-code`}
               type="text"
               name="otp"
