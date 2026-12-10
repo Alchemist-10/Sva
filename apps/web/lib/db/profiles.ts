@@ -23,6 +23,8 @@ export const Profile = z.strictObject({
   displayName: z.string().trim().min(1).max(60),
   relation: z.string().trim().min(1).max(40),
   locale: Locale,
+  // Optional so records saved before #117 stay valid; readers fall back to `locale`.
+  voiceLocale: Locale.optional(),
   preparedQuestions: PreparedQuestions.optional(),
   visitTasks: VisitTasks.optional(),
   emergencyCard: EmergencyCardRecord.optional(),
@@ -111,7 +113,7 @@ export class ProfileRepository {
     return this.list();
   }
 
-  private async patch(id: string, change: Partial<Pick<Profile, "locale" | "timezone">>): Promise<Profile> {
+  private async patch(id: string, change: Partial<Pick<Profile, "locale" | "voiceLocale" | "timezone">>): Promise<Profile> {
     return transact(this.db, ["profiles", "meta"], "readwrite", async (t) => {
       const store = t.objectStore("profiles");
       const cur = Profile.safeParse(await request(store.get(id)));
@@ -124,6 +126,17 @@ export class ProfileRepository {
 
   async setLocale(id: string, locale: LocaleCode): Promise<Profile> {
     return this.patch(id, { locale: Locale.parse(locale) });
+  }
+
+  async setVoiceLocale(id: string, voiceLocale: LocaleCode): Promise<Profile> {
+    return this.patch(id, { voiceLocale: Locale.parse(voiceLocale) });
+  }
+
+  // An omitted voiceLocale leaves the stored one unchanged.
+  async setLocales(id: string, locales: { locale: LocaleCode; voiceLocale?: LocaleCode }): Promise<Profile> {
+    const change: Partial<Pick<Profile, "locale" | "voiceLocale">> = { locale: Locale.parse(locales.locale) };
+    if (locales.voiceLocale !== undefined) change.voiceLocale = Locale.parse(locales.voiceLocale);
+    return this.patch(id, change);
   }
 
   async setTimezone(id: string, timezone: string): Promise<Profile> {

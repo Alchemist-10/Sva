@@ -1,15 +1,8 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { type LocaleCode } from "@/lib/db/profiles";
 import { DeleteAndReset } from "./DeleteData";
 import { useProfiles } from "./ProfileProvider";
-
-const LANGUAGES: { code: LocaleCode; label: string; lang: string }[] = [
-  { code: "en-IN", label: "English", lang: "en" },
-  { code: "ml-IN", label: "മലയാളം", lang: "ml" },
-  { code: "hi-IN", label: "हिन्दी", lang: "hi" },
-];
 
 const initials = (name: string) =>
   name
@@ -21,7 +14,7 @@ const initials = (name: string) =>
     .toUpperCase();
 
 export function ProfileSection() {
-  const { status, profiles, active, error, openDemo, switchProfile, setLocale } = useProfiles();
+  const { status, profiles, active, error, openDemo, switchProfile } = useProfiles();
   return (
     <section aria-labelledby="profile-heading">
       <h2 id="profile-heading" className="section-heading">
@@ -64,29 +57,9 @@ export function ProfileSection() {
         </ul>
       )}
       {active && (
-        <>
-          <h3 className="field-label language-label" id="language-label">
-            Ayu&apos;s language for {active.displayName}
-          </h3>
-          <div className="segmented-control" role="radiogroup" aria-labelledby="language-label">
-            {LANGUAGES.map((l) => (
-              <button
-                key={l.code}
-                type="button"
-                role="radio"
-                lang={l.lang}
-                aria-checked={active.locale === l.code}
-                className="segment-option"
-                onClick={() => void setLocale(l.code)}
-              >
-                {l.label}
-              </button>
-            ))}
-          </div>
-          <p className="hint">
-            Screen text is English for now. Time zone {active.timezone}. Saved on this device, not encrypted.
-          </p>
-        </>
+        <p className="hint">
+          Time zone {active.timezone}. Saved on this device, not encrypted.
+        </p>
       )}
       {error && (
         <p className="notice" role="alert">
