@@ -31,3 +31,10 @@ Index of the decisions made when moving from hackathon demo to showcase product.
 - Safety horizons: what 1.0 loosens: [ADR 0014](adr/0014-safety-rule-horizons.md).
 - Workflow: self-contained tickets for stateless agents: [ADR 0015](adr/0015-agent-first-ticket-workflow.md).
 - Deploy owner is Akshay (his Azure for Students subscription). Agents take deploy, DNS, spending, secret, release, merge and repository-setting actions only with explicit approval for that action.
+
+## 2026-12-10: Server schema (M0-05)
+
+- Tables follow `SPEC.md` 6.3 names. From the research draft, `emergency_contacts` is replaced by `emergency_cards.fields`, `device_tokens` by push endpoints in `push_subscriptions`, `telegram_identities` by `telegram_links`, and `care_invites` by `invites`. `inbox_relay` is added for Telegram text handed to the app inbox. No ciphertext columns yet.
+- `audit_log` gains `request_id` (SPEC 6.3 lists it) and has no foreign keys so rows outlive the accounts they mention.
+- The erasure registry records columns and an action per table (`delete`, `anonymise`, `mark_erased`, `retain`) rather than bare table names, so the executor knows which column to match and that `audit_log` and `consent_events` are kept. The `user` row is anonymised, not deleted, because retained consent events reference it.
+- The Better Auth CLI is the `auth` npm package (`npx -y auth@1.7.30 generate`); `@better-auth/cli` is deprecated. It is run with `npx`, not added as a dependency.

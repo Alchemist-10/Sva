@@ -15,6 +15,11 @@ Things the team found out the hard way. Each entry: what happened, what to do in
 - **2026-11-30: Synthetic eSpeak clips are bad test input.** Synthetic MMS-TTS clips transcribed well; eSpeak clips did not. Use human or high-quality TTS clips for STT tests and label their origin.
 - **2026-11-30: eSpeak NG is intelligible but robotic.** It is the keyless fallback, not the showcase voice. See `docs/research/voice-pipeline.md`.
 
+## Server and database
+
+- **2026-12-10: The Better Auth CLI moved to the `auth` package.** `@better-auth/cli` is deprecated and stuck at 1.4; use `npx -y auth@<better-auth version> generate --config ... --output ... -y` (#106).
+- **2026-12-10: Integration tests should not assume port 5432 is free.** Other local stacks often hold it; run the test container on another host port and point `DATABASE_URL` at it (#106).
+
 ## Web app
 
 - **2026-11-30: This is not the Next.js in model training data.** Next 16 changed APIs. Read `apps/web/node_modules/next/dist/docs/` for the relevant guide before writing Next code.
