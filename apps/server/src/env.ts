@@ -15,6 +15,7 @@ const Raw = z.object({
   SMTP_URL: z.string().regex(/^smtps?:\/\//).optional(),
   MAIL_FROM: z.string().min(3).max(200).optional(),
   SVA_ADMIN_EMAILS: z.string().default(""),
+  NOTIFY_WORKER: z.enum(["on", "off"]).optional(),
 });
 
 export type ServerEnv = Omit<z.infer<typeof Raw>, "SVA_KEYLESS_DEV" | "BETTER_AUTH_SECRET"> & {

@@ -72,3 +72,11 @@ Index of the decisions made when moving from hackathon demo to showcase product.
 - **Read vs write denial:** `GET /subjects/:id/links` answers `NOT_FOUND` for strangers, admins and unknown ids (no id oracle); a caregiver gets only their own row. Mutations answer `FORBIDDEN` through `assertCan`. Malformed ids are `NOT_FOUND`.
 - **Erasing a subject** deletes rows in every `delete` entry of `ERASURE_SUBJECT_TABLES`; `audit_log` and `consent_events` are retained proof and the subject stays as a tombstone (`Erased`). The test asserts zero rows in every other `subject_id` table found in `information_schema`. An erased id cannot be registered again. `DELETE /subjects/:id` returns 204 (no contract body).
 - **Idempotent accept:** the same user repeating an accepted invite gets their active link back; if they have since left, it is `INVITE_USED`. Admins cannot accept invites or register subjects.
+
+## 2026-12-10: Notification outbox and worker (M2-06)
+
+- Recipient resolution (push subscription, Telegram chat id) is each channel sender's job. A recipient with no address returns `{ ok: false, retryable: false, reason: "not_linked" }`, so the row goes `dead` at once instead of retrying.
+- A retryable failure puts the row back to `pending` (not `failed`) with `attempts + 1` and `next_attempt_at` 30 s, 1, 2, 4, 8 min (cap 30 min); the 6th failed attempt is `dead`. `last_error` keeps only a short `[a-z0-9_]` code; anything else is stored as `sender_error`.
+- `scheduleEvery` has no table of its own: it takes `pg_try_advisory_xact_lock` per job and records each interval bucket as a `notify.job_run` row in `audit_log`, which is what makes "once per interval across instances" durable. A job that throws leaves its bucket open for the next tick.
+- Locale order is the row's `locale` column, then `user.locale`, then English; `ml-IN` and `ml` both map to the `ml` table. Malayalam and Hindi templates are drafts (`reviewed: false`) and need native review.
+- `startNotifyRuntime` needs three lines in `src/index.ts` (import, start, stop on shutdown), not one.

@@ -13,6 +13,7 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 - `contracts/ts/src/server`: frozen v1 account-server contracts (me, subjects, care links and invites, shared summary, emergency card, SOS, push, Telegram, doses, inbox relay, donors, blood requests, admin) with `ServerErrorEnvelope`, `SERVER_SCHEMAS` and fixtures (#109).
 - `apps/server`: Better Auth email OTP sign-in with bearer tokens and EdDSA JWKS, `can()`, transactional `audit()`, account erasure, verified admin seeding, mailers, and `GET`/`PATCH`/`DELETE /api/v1/me` (#108).
 - `apps/server`: care circle API: register and erase subjects, single-use 72 h invites (6-digit code or link, HMAC at rest), accept, list, scope edits and revoke for care links, and `activeLinksWithScope` (#146).
+- `apps/server/src/notify`: notification outbox with idempotent enqueue, `SKIP LOCKED` worker with backoff and dead-lettering, channel registry, en/ml/hi templates, advisory-locked `scheduleEvery` and `outboxStats` (#151).
 
 ### Changed
 
