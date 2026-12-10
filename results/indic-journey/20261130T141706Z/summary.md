@@ -1,5 +1,7 @@
 # Indic fixture journey run 20261130T141706Z
 
+> Historical result from the hackathon build (2026-11-30). Hosting and hardware differ from Sva 1.0 on Azure; re-measure before quoting.
+
 Seed 32. Repeats per call 3. API http://127.0.0.1:8806. Synthetic voices only.
 
 ## Summary by bucket

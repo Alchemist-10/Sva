@@ -12,8 +12,6 @@ Built for **India Runs on Voice** (healthcare access, Kerala).
 <p align="center">
   <a href="https://youtu.be/QilSAeDPArM"><b>▶ Watch the demo (3 min)</b></a>
   &nbsp;·&nbsp;
-  <a href="https://moneytosms-sva.hf.space"><b>Try the live app</b></a>
-  &nbsp;·&nbsp;
   <a href="https://moneytosms.github.io/Sva/"><b>Project site and guide</b></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/moneytosms/Sva/blob/main/docs/pitch/sva-pitch-deck.pdf"><b>Pitch deck (PDF)</b></a>
@@ -22,8 +20,6 @@ Built for **India Runs on Voice** (healthcare access, Kerala).
 <p align="center">
   <a href="https://youtu.be/QilSAeDPArM"><img src="https://img.youtube.com/vi/QilSAeDPArM/maxresdefault.jpg" width="720" alt="Sva demo video: Meera's story, why it matters, and the live app from consent to Ask Ayu"></a>
 </p>
-
-The live app and the demo use fictional data only.
 
 ## Quick start
 
