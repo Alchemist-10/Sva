@@ -26,9 +26,9 @@ Do not use `docker run --network none` for this: the web container then cannot r
 ```sh
 docker network create --internal sva-noegress
 docker run -d --rm --name sva-api-noegress --network sva-noegress --network-alias api sva-api
-docker run -d --rm --name sva-web-noegress --network sva-noegress -e API_INTERNAL_URL=http://api:8000 sva-web
-docker exec sva-web-noegress node -e 'fetch("https://example.com").then(()=>console.log("egress OPEN"),e=>console.log("egress blocked",e.cause?.code))'
-docker exec sva-web-noegress node -e 'fetch("http://127.0.0.1:3000/api/health").then(async r=>console.log(r.status,await r.text()))'
+docker run -d --rm --name sva-web-noegress --network sva-noegress sva-web
+docker exec sva-web-noegress sh -c 'wget -qO- -T 5 https://example.com >/dev/null 2>&1 && echo "egress OPEN" || echo "egress blocked"'
+docker exec sva-web-noegress wget -qO- http://127.0.0.1/api/health
 # then POST /api/speak and a multipart /api/transcribe from the same container
 docker stop sva-web-noegress sva-api-noegress && docker network rm sva-noegress
 ```

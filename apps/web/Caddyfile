@@ -7,6 +7,17 @@
 :80 {
 	root * /srv
 
+	# Interim copy of the headers next.config.ts set before static export; #105 owns the final edge.
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
+		-Server
+	}
+	header /api/* Cache-Control no-store
+	encode zstd gzip
+
 	# Exact match first so the 21MB audio cap never stacks with the 256KB cap below.
 	handle /api/transcribe {
 		request_body {
@@ -56,6 +67,12 @@
 			header Content-Type application/json
 			header Cache-Control no-store
 			respond `{"error":{"code":"PROVIDER_UNAVAILABLE","message":"Voice processing is unavailable.","retryable":true},"requestId":"{http.request.uuid}"}` 503
+		}
+		@api_too_large expression {http.error.status_code} == 413 && {http.request.orig_uri.path}.startsWith("/api/")
+		handle @api_too_large {
+			header Content-Type application/json
+			header Cache-Control no-store
+			respond `{"error":{"code":"INVALID_INPUT","message":"Request body is too large.","retryable":false},"requestId":"{http.request.uuid}"}` 413
 		}
 		respond "{http.error.status_code} {http.error.status_text}" {http.error.status_code}
 	}
