@@ -7,6 +7,8 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 ### Added
 
 - IndexedDB v8 (sync-ready records): 8 pre-created 1.0 stores, `STORE_REGISTRY` with sync modes, UUIDv7 `newId()`, per-device `deviceId` in `meta`, and `stamp()` (`createdAt`, `updatedAt`, `rev`, `deviceId`) on every repository write; v7 rows read unchanged (`apps/web/lib/db`).
+- Ayu `concerned` state, pure `mapVoiceToAyuState` mapping, and a real-level `--level` meter (`lib/voice/level.ts`) driving mouth and gills; the fixed talk, pulse and flutter loops are gone (#128).
+
 - Sva 1.0 planning package: rewritten `SPEC.md` (milestones M0 to M6, feature catalog, architecture, data, gates), `AGENTS.md` for stateless agents, `ROADMAP.md`, `GLOSSARY.md`, ADRs 0001 to 0015 in `docs/adr/`, research in `docs/research/`, Azure runbook and cost plan in `docs/deploy/azure.md`, `docs/learnings.md`.
 - GitHub milestones, tracking issues and implementation tickets for Sva 1.0.
 - `packages/db` (`@sva/db`): full server schema in Drizzle with the init migration, UUIDv7 `newId`, advisory-locked `migrate`, erasure registry and feature flag seeds (#106).
@@ -16,9 +18,15 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 - `apps/server`: care circle API: register and erase subjects, single-use 72 h invites (6-digit code or link, HMAC at rest), accept, list, scope edits and revoke for care links, and `activeLinksWithScope` (#146).
 - `apps/server`: shared summaries (`PUT`/`GET /api/v1/subjects/:id/summary`) and `GET /api/v1/circle` with per-scope field filtering, 24 h stale flag, active SOS, audit rows; `packages/db`: RLS backstop migration with the `sva_app` role on `shared_summaries`, `emergency_cards` and `care_links` (#149).
 - `apps/server/src/notify`: notification outbox with idempotent enqueue, `SKIP LOCKED` worker with backoff and dead-lettering, channel registry, en/ml/hi templates, advisory-locked `scheduleEvery` and `outboxStats` (#151).
+- `contracts/ts/src/blood/compatibility.ts`: cited ABO/RhD donor compatibility table per component (`donorGroupsFor`) for donor matching, verified against NSBC 2022 and Lifeblood, with `docs/research/blood-compatibility.md` (#173).
+
+### Removed
+
+- Hugging Face Space deployment pipeline (`space/`, `scripts/build-hf-space.sh`, `deploy-hf.yml`, `keepalive-hf.yml`, `docs/deploy-hf.md`), `apps/web/lib/hosting.ts`, and hosted-demo UI copy (#102).
 
 ### Changed
 
+- `DESIGN.md`: updated to 1.0 early-access contract for animated Ayu states, readings, adherence strip, SOS/emergency card, caregiver status pill, inbox, documents and localization (#141).
 - Product posture moves from hackathon demo to showcase product with invited testers; medical-safety rules unchanged (ADR 0001, 0014).
 - Hackathon-era `AGENTS.md` issue protocol replaced by the cold-start ticket workflow (ADR 0015).
 - Python CI, Dockerfile, and gates (`contracts/python`, `backend`) switched from `pip` to `uv` with `ruff` and `pyright`.
