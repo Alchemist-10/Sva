@@ -10,6 +10,7 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 - GitHub milestones, tracking issues and implementation tickets for Sva 1.0.
 - `packages/db` (`@sva/db`): full server schema in Drizzle with the init migration, UUIDv7 `newId`, advisory-locked `migrate`, erasure registry and feature flag seeds (#106).
 - `apps/server` (`@sva/server`): Hono scaffold with validated env, Drizzle client, `ErrorEnvelope` errors with `no-store`, redacting JSON logger, in-memory rate limiter, `/api/v1/livez` and `/api/v1/health`, and a Dockerfile (#107).
+- `contracts/ts/src/server`: frozen v1 account-server contracts (me, subjects, care links and invites, shared summary, emergency card, SOS, push, Telegram, doses, inbox relay, donors, blood requests, admin) with `ServerErrorEnvelope`, `SERVER_SCHEMAS` and fixtures (#109).
 
 ### Changed
 

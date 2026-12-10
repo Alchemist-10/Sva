@@ -1,0 +1,114 @@
+{
+  "schema": "CareLink",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "subjectDisplayName": "Amma",
+        "granteeUserId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f02",
+        "granteeName": null,
+        "scopes": [
+          "view_summary",
+          "receive_missed_dose"
+        ],
+        "status": "active",
+        "createdAt": "2026-12-10T08:30:00Z",
+        "revokedAt": null
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "subjectDisplayName": "Amma",
+        "granteeUserId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f02",
+        "granteeName": null,
+        "scopes": [
+          "view_summary",
+          "receive_missed_dose"
+        ],
+        "status": "active",
+        "createdAt": "2026-12-10T08:30:00Z",
+        "revokedAt": null,
+        "extra": 1
+      }
+    },
+    {
+      "valid": true,
+      "why": "revoked link with timestamp",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "subjectDisplayName": "Amma",
+        "granteeUserId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f02",
+        "granteeName": null,
+        "scopes": [
+          "view_summary",
+          "receive_missed_dose"
+        ],
+        "status": "revoked",
+        "createdAt": "2026-12-10T08:30:00Z",
+        "revokedAt": "2026-12-11T08:30:00Z"
+      }
+    },
+    {
+      "valid": false,
+      "why": "revoked without timestamp",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "subjectDisplayName": "Amma",
+        "granteeUserId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f02",
+        "granteeName": null,
+        "scopes": [
+          "view_summary",
+          "receive_missed_dose"
+        ],
+        "status": "revoked",
+        "createdAt": "2026-12-10T08:30:00Z",
+        "revokedAt": null
+      }
+    },
+    {
+      "valid": false,
+      "why": "active with revokedAt",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "subjectDisplayName": "Amma",
+        "granteeUserId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f02",
+        "granteeName": null,
+        "scopes": [
+          "view_summary",
+          "receive_missed_dose"
+        ],
+        "status": "active",
+        "createdAt": "2026-12-10T08:30:00Z",
+        "revokedAt": "2026-12-11T08:30:00Z"
+      }
+    },
+    {
+      "valid": false,
+      "why": "paused is not a status",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "subjectDisplayName": "Amma",
+        "granteeUserId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f02",
+        "granteeName": null,
+        "scopes": [
+          "view_summary",
+          "receive_missed_dose"
+        ],
+        "status": "paused",
+        "createdAt": "2026-12-10T08:30:00Z",
+        "revokedAt": null
+      }
+    }
+  ]
+}

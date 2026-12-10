@@ -1,0 +1,58 @@
+{
+  "schema": "CreateInviteRequest",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "scopes": [
+          "view_summary",
+          "receive_sos"
+        ],
+        "inviteeHint": "S... on Telegram"
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "scopes": [
+          "view_summary",
+          "receive_sos"
+        ],
+        "inviteeHint": "S... on Telegram",
+        "extra": 1
+      }
+    },
+    {
+      "valid": false,
+      "why": "no scopes",
+      "data": {
+        "scopes": [],
+        "inviteeHint": "S... on Telegram"
+      }
+    },
+    {
+      "valid": false,
+      "why": "scope outside catalogue",
+      "data": {
+        "scopes": [
+          "view_summary",
+          "read_records"
+        ],
+        "inviteeHint": "S... on Telegram"
+      }
+    },
+    {
+      "valid": false,
+      "why": "duplicate scopes",
+      "data": {
+        "scopes": [
+          "view_summary",
+          "view_summary"
+        ],
+        "inviteeHint": "S... on Telegram"
+      }
+    }
+  ]
+}

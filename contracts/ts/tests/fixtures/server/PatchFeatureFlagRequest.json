@@ -1,0 +1,38 @@
+{
+  "schema": "PatchFeatureFlagRequest",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "key": "donor_circle",
+        "enabled": true
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "key": "donor_circle",
+        "enabled": true,
+        "extra": 1
+      }
+    },
+    {
+      "valid": false,
+      "why": "uppercase key",
+      "data": {
+        "key": "DonorCircle",
+        "enabled": true
+      }
+    },
+    {
+      "valid": false,
+      "why": "enabled as string",
+      "data": {
+        "key": "donor_circle",
+        "enabled": "true"
+      }
+    }
+  ]
+}

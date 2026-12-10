@@ -1,0 +1,119 @@
+{
+  "schema": "MeResponse",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "email": "tester1@example.test",
+        "emailVerified": true,
+        "name": "\u0d05\u0d2e\u0d4d\u0d2e",
+        "role": "user",
+        "locale": "ml-IN",
+        "timezone": "Asia/Kolkata",
+        "phone": "+919000000001",
+        "channels": {
+          "telegram": false,
+          "push": true
+        },
+        "createdAt": "2026-12-10T08:30:00Z"
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "email": "tester1@example.test",
+        "emailVerified": true,
+        "name": "\u0d05\u0d2e\u0d4d\u0d2e",
+        "role": "user",
+        "locale": "ml-IN",
+        "timezone": "Asia/Kolkata",
+        "phone": "+919000000001",
+        "channels": {
+          "telegram": false,
+          "push": true
+        },
+        "createdAt": "2026-12-10T08:30:00Z",
+        "extra": 1
+      }
+    },
+    {
+      "valid": false,
+      "why": "role outside user and admin",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "email": "tester1@example.test",
+        "emailVerified": true,
+        "name": "\u0d05\u0d2e\u0d4d\u0d2e",
+        "role": "caregiver",
+        "locale": "ml-IN",
+        "timezone": "Asia/Kolkata",
+        "phone": "+919000000001",
+        "channels": {
+          "telegram": false,
+          "push": true
+        },
+        "createdAt": "2026-12-10T08:30:00Z"
+      }
+    },
+    {
+      "valid": false,
+      "why": "phone not an Indian mobile",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "email": "tester1@example.test",
+        "emailVerified": true,
+        "name": "\u0d05\u0d2e\u0d4d\u0d2e",
+        "role": "user",
+        "locale": "ml-IN",
+        "timezone": "Asia/Kolkata",
+        "phone": "+15550000000",
+        "channels": {
+          "telegram": false,
+          "push": true
+        },
+        "createdAt": "2026-12-10T08:30:00Z"
+      }
+    },
+    {
+      "valid": false,
+      "why": "missing key",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "email": "tester1@example.test",
+        "emailVerified": true,
+        "name": "\u0d05\u0d2e\u0d4d\u0d2e",
+        "role": "user",
+        "locale": "ml-IN",
+        "timezone": "Asia/Kolkata",
+        "channels": {
+          "telegram": false,
+          "push": true
+        },
+        "createdAt": "2026-12-10T08:30:00Z"
+      }
+    },
+    {
+      "valid": false,
+      "why": "lone surrogate in name",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "email": "tester1@example.test",
+        "emailVerified": true,
+        "name": "Amma\ud800",
+        "role": "user",
+        "locale": "ml-IN",
+        "timezone": "Asia/Kolkata",
+        "phone": "+919000000001",
+        "channels": {
+          "telegram": false,
+          "push": true
+        },
+        "createdAt": "2026-12-10T08:30:00Z"
+      }
+    }
+  ]
+}

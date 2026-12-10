@@ -1,0 +1,177 @@
+{
+  "schema": "PutDoseScheduleRequest",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "timezone": "Asia/Kolkata",
+        "items": [
+          {
+            "planKey": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+            "medicineLabel": "Metformin",
+            "slotKey": "morning",
+            "remindAtLocal": "08:00",
+            "delayMinutes": 60,
+            "daysOfWeek": null,
+            "muted": false
+          },
+          {
+            "planKey": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+            "medicineLabel": "Metformin",
+            "slotKey": "evening",
+            "remindAtLocal": "20:00",
+            "delayMinutes": 60,
+            "daysOfWeek": [
+              "mon",
+              "thu"
+            ],
+            "muted": false
+          }
+        ]
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "timezone": "Asia/Kolkata",
+        "items": [
+          {
+            "planKey": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+            "medicineLabel": "Metformin",
+            "slotKey": "morning",
+            "remindAtLocal": "08:00",
+            "delayMinutes": 60,
+            "daysOfWeek": null,
+            "muted": false
+          },
+          {
+            "planKey": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+            "medicineLabel": "Metformin",
+            "slotKey": "evening",
+            "remindAtLocal": "20:00",
+            "delayMinutes": 60,
+            "daysOfWeek": [
+              "mon",
+              "thu"
+            ],
+            "muted": false
+          }
+        ],
+        "extra": 1
+      }
+    },
+    {
+      "valid": true,
+      "why": "empty schedule clears nudges",
+      "data": {
+        "timezone": "Asia/Kolkata",
+        "items": []
+      }
+    },
+    {
+      "valid": false,
+      "why": "delay under 30 minutes",
+      "data": {
+        "timezone": "Asia/Kolkata",
+        "items": [
+          {
+            "planKey": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+            "medicineLabel": "Metformin",
+            "slotKey": "morning",
+            "remindAtLocal": "08:00",
+            "delayMinutes": 10,
+            "daysOfWeek": null,
+            "muted": false
+          }
+        ]
+      }
+    },
+    {
+      "valid": false,
+      "why": "delay over 180 minutes",
+      "data": {
+        "timezone": "Asia/Kolkata",
+        "items": [
+          {
+            "planKey": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+            "medicineLabel": "Metformin",
+            "slotKey": "morning",
+            "remindAtLocal": "08:00",
+            "delayMinutes": 181,
+            "daysOfWeek": null,
+            "muted": false
+          }
+        ]
+      }
+    },
+    {
+      "valid": false,
+      "why": "duplicate plan and slot",
+      "data": {
+        "timezone": "Asia/Kolkata",
+        "items": [
+          {
+            "planKey": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+            "medicineLabel": "Metformin",
+            "slotKey": "morning",
+            "remindAtLocal": "08:00",
+            "delayMinutes": 60,
+            "daysOfWeek": null,
+            "muted": false
+          },
+          {
+            "planKey": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+            "medicineLabel": "Metformin",
+            "slotKey": "morning",
+            "remindAtLocal": "08:00",
+            "delayMinutes": 60,
+            "daysOfWeek": null,
+            "muted": false
+          }
+        ]
+      }
+    },
+    {
+      "valid": false,
+      "why": "dose amount not allowed",
+      "data": {
+        "timezone": "Asia/Kolkata",
+        "items": [
+          {
+            "planKey": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+            "medicineLabel": "Metformin",
+            "slotKey": "morning",
+            "remindAtLocal": "08:00",
+            "delayMinutes": 60,
+            "daysOfWeek": null,
+            "muted": false,
+            "dose": "1 tablet"
+          }
+        ]
+      }
+    },
+    {
+      "valid": false,
+      "why": "duplicate weekdays",
+      "data": {
+        "timezone": "Asia/Kolkata",
+        "items": [
+          {
+            "planKey": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+            "medicineLabel": "Metformin",
+            "slotKey": "morning",
+            "remindAtLocal": "08:00",
+            "delayMinutes": 60,
+            "daysOfWeek": [
+              "mon",
+              "mon"
+            ],
+            "muted": false
+          }
+        ]
+      }
+    }
+  ]
+}

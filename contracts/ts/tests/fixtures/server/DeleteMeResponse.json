@@ -1,0 +1,36 @@
+{
+  "schema": "DeleteMeResponse",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "deleted": true,
+        "erasedSubjectIds": [
+          "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+          "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01"
+        ]
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "deleted": true,
+        "erasedSubjectIds": [
+          "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+          "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01"
+        ],
+        "extra": 1
+      }
+    },
+    {
+      "valid": false,
+      "why": "deleted must be true",
+      "data": {
+        "deleted": false,
+        "erasedSubjectIds": []
+      }
+    }
+  ]
+}

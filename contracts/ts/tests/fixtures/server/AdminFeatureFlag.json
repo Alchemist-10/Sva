@@ -1,0 +1,35 @@
+{
+  "schema": "AdminFeatureFlag",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "key": "telegram_bot",
+        "enabled": false,
+        "description": "Telegram bot",
+        "updatedAt": "2026-12-10T08:30:00Z"
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "key": "telegram_bot",
+        "enabled": false,
+        "description": "Telegram bot",
+        "updatedAt": "2026-12-10T08:30:00Z",
+        "extra": 1
+      }
+    },
+    {
+      "valid": false,
+      "why": "missing description key",
+      "data": {
+        "key": "telegram_bot",
+        "enabled": false,
+        "updatedAt": "2026-12-10T08:30:00Z"
+      }
+    }
+  ]
+}

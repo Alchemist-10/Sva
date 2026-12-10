@@ -1,0 +1,69 @@
+{
+  "schema": "DonorProfileResponse",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "bloodGroup": "O-",
+        "district": "kottayam",
+        "sexAtBirth": "female",
+        "lastDonationDate": "2026-08-01",
+        "available": true,
+        "channels": [
+          "push",
+          "telegram"
+        ],
+        "quietStart": "22:00",
+        "quietEnd": "07:00",
+        "optedInAt": "2026-12-10T08:30:00Z",
+        "donationCount": 3
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "bloodGroup": "O-",
+        "district": "kottayam",
+        "sexAtBirth": "female",
+        "lastDonationDate": "2026-08-01",
+        "available": true,
+        "channels": [
+          "push",
+          "telegram"
+        ],
+        "quietStart": "22:00",
+        "quietEnd": "07:00",
+        "optedInAt": "2026-12-10T08:30:00Z",
+        "donationCount": 3,
+        "extra": 1
+      }
+    },
+    {
+      "valid": false,
+      "why": "consent is not echoed back",
+      "data": {
+        "bloodGroup": "O-",
+        "district": "kottayam",
+        "sexAtBirth": "female",
+        "lastDonationDate": "2026-08-01",
+        "available": true,
+        "channels": [
+          "push",
+          "telegram"
+        ],
+        "quietStart": "22:00",
+        "quietEnd": "07:00",
+        "optedInAt": "2026-12-10T08:30:00Z",
+        "donationCount": 3,
+        "consent": {
+          "granted": true,
+          "purpose": "donor_listing",
+          "noticeVersion": "donor-2026-12-1",
+          "noticeLocale": "en-IN"
+        }
+      }
+    }
+  ]
+}

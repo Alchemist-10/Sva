@@ -1,0 +1,96 @@
+{
+  "schema": "AdminOutboxStatsResponse",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "byStatus": {
+          "pending": 1,
+          "sending": 0,
+          "sent": 40,
+          "failed": 2,
+          "dead": 0,
+          "cancelled": 1
+        },
+        "byChannel": {
+          "telegram": 20,
+          "push": 24,
+          "email": 0,
+          "whatsapp": 0,
+          "sms": 0
+        },
+        "oldestPendingAt": "2026-12-10T08:30:00Z",
+        "generatedAt": "2026-12-11T08:30:00Z"
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "byStatus": {
+          "pending": 1,
+          "sending": 0,
+          "sent": 40,
+          "failed": 2,
+          "dead": 0,
+          "cancelled": 1
+        },
+        "byChannel": {
+          "telegram": 20,
+          "push": 24,
+          "email": 0,
+          "whatsapp": 0,
+          "sms": 0
+        },
+        "oldestPendingAt": "2026-12-10T08:30:00Z",
+        "generatedAt": "2026-12-11T08:30:00Z",
+        "extra": 1
+      }
+    },
+    {
+      "valid": false,
+      "why": "missing status count",
+      "data": {
+        "byStatus": {
+          "pending": 1
+        },
+        "byChannel": {
+          "telegram": 20,
+          "push": 24,
+          "email": 0,
+          "whatsapp": 0,
+          "sms": 0
+        },
+        "oldestPendingAt": "2026-12-10T08:30:00Z",
+        "generatedAt": "2026-12-11T08:30:00Z"
+      }
+    },
+    {
+      "valid": false,
+      "why": "message content not allowed",
+      "data": {
+        "byStatus": {
+          "pending": 1,
+          "sending": 0,
+          "sent": 40,
+          "failed": 2,
+          "dead": 0,
+          "cancelled": 1
+        },
+        "byChannel": {
+          "telegram": 20,
+          "push": 24,
+          "email": 0,
+          "whatsapp": 0,
+          "sms": 0
+        },
+        "oldestPendingAt": "2026-12-10T08:30:00Z",
+        "generatedAt": "2026-12-11T08:30:00Z",
+        "samples": [
+          "hello"
+        ]
+      }
+    }
+  ]
+}

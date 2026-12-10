@@ -1,0 +1,27 @@
+{
+  "schema": "RespondBloodRequest",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "response": "accepted"
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "response": "accepted",
+        "extra": 1
+      }
+    },
+    {
+      "valid": false,
+      "why": "maybe is not a response",
+      "data": {
+        "response": "maybe"
+      }
+    }
+  ]
+}

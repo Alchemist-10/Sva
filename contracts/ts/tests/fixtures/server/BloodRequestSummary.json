@@ -1,0 +1,118 @@
+{
+  "schema": "BloodRequestSummary",
+  "cases": [
+    {
+      "valid": true,
+      "why": "donor sees contact after accepting",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "bloodGroup": "AB+",
+        "component": "platelets",
+        "units": 2,
+        "hospital": "Medical College Hospital",
+        "district": "thiruvananthapuram",
+        "neededBy": "2026-12-11T08:30:00Z",
+        "status": "open",
+        "expiresAt": "2026-12-11T08:30:00Z",
+        "createdAt": "2026-12-10T08:30:00Z",
+        "notifiedCount": 10,
+        "myRole": "donor",
+        "myResponse": "accepted",
+        "contact": {
+          "name": "Test Requester",
+          "phone": "+919000000003"
+        }
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "bloodGroup": "AB+",
+        "component": "platelets",
+        "units": 2,
+        "hospital": "Medical College Hospital",
+        "district": "thiruvananthapuram",
+        "neededBy": "2026-12-11T08:30:00Z",
+        "status": "open",
+        "expiresAt": "2026-12-11T08:30:00Z",
+        "createdAt": "2026-12-10T08:30:00Z",
+        "notifiedCount": 10,
+        "myRole": "donor",
+        "myResponse": "accepted",
+        "contact": {
+          "name": "Test Requester",
+          "phone": "+919000000003"
+        },
+        "extra": 1
+      }
+    },
+    {
+      "valid": true,
+      "why": "requester with no donor yet",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "bloodGroup": "AB+",
+        "component": "platelets",
+        "units": 2,
+        "hospital": "Medical College Hospital",
+        "district": "thiruvananthapuram",
+        "neededBy": "2026-12-11T08:30:00Z",
+        "status": "open",
+        "expiresAt": "2026-12-11T08:30:00Z",
+        "createdAt": "2026-12-10T08:30:00Z",
+        "notifiedCount": 10,
+        "myRole": "requester",
+        "myResponse": null,
+        "contact": null
+      }
+    },
+    {
+      "valid": false,
+      "why": "contact before accept",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "bloodGroup": "AB+",
+        "component": "platelets",
+        "units": 2,
+        "hospital": "Medical College Hospital",
+        "district": "thiruvananthapuram",
+        "neededBy": "2026-12-11T08:30:00Z",
+        "status": "open",
+        "expiresAt": "2026-12-11T08:30:00Z",
+        "createdAt": "2026-12-10T08:30:00Z",
+        "notifiedCount": 10,
+        "myRole": "donor",
+        "myResponse": "notified",
+        "contact": {
+          "name": "Test Requester",
+          "phone": "+919000000003"
+        }
+      }
+    },
+    {
+      "valid": false,
+      "why": "requester with a response",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "bloodGroup": "AB+",
+        "component": "platelets",
+        "units": 2,
+        "hospital": "Medical College Hospital",
+        "district": "thiruvananthapuram",
+        "neededBy": "2026-12-11T08:30:00Z",
+        "status": "open",
+        "expiresAt": "2026-12-11T08:30:00Z",
+        "createdAt": "2026-12-10T08:30:00Z",
+        "notifiedCount": 10,
+        "myRole": "requester",
+        "myResponse": "accepted",
+        "contact": {
+          "name": "Test Requester",
+          "phone": "+919000000003"
+        }
+      }
+    }
+  ]
+}

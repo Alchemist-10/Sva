@@ -1,0 +1,32 @@
+{
+  "schema": "PushSubscriptionResponse",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "platform": "ios",
+        "createdAt": "2026-12-10T08:30:00Z"
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "platform": "ios",
+        "createdAt": "2026-12-10T08:30:00Z",
+        "extra": 1
+      }
+    },
+    {
+      "valid": false,
+      "why": "missing createdAt",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "platform": "ios"
+      }
+    }
+  ]
+}

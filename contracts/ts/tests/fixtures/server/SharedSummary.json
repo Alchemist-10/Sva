@@ -1,0 +1,267 @@
+{
+  "schema": "SharedSummary",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "schemaVersion": "1.0",
+        "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "localDate": "2026-12-10",
+        "timezone": "Asia/Kolkata",
+        "generatedAt": "2026-12-10T08:30:00Z",
+        "doses": [
+          {
+            "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:morning",
+            "medicineLabel": "Metformin",
+            "slotTime": "08:00",
+            "status": "taken"
+          },
+          {
+            "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:evening",
+            "medicineLabel": "Metformin",
+            "slotTime": "20:00",
+            "status": "not_reported"
+          }
+        ],
+        "nextFollowUp": {
+          "date": "2026-12-20",
+          "time": "10:30",
+          "facility": "PHC"
+        },
+        "readings": null,
+        "emergencyCard": null
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "schemaVersion": "1.0",
+        "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "localDate": "2026-12-10",
+        "timezone": "Asia/Kolkata",
+        "generatedAt": "2026-12-10T08:30:00Z",
+        "doses": [
+          {
+            "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:morning",
+            "medicineLabel": "Metformin",
+            "slotTime": "08:00",
+            "status": "taken"
+          },
+          {
+            "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:evening",
+            "medicineLabel": "Metformin",
+            "slotTime": "20:00",
+            "status": "not_reported"
+          }
+        ],
+        "nextFollowUp": {
+          "date": "2026-12-20",
+          "time": "10:30",
+          "facility": "PHC"
+        },
+        "readings": null,
+        "emergencyCard": null,
+        "extra": 1
+      }
+    },
+    {
+      "valid": true,
+      "why": "readings shared as entered",
+      "data": {
+        "schemaVersion": "1.0",
+        "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "localDate": "2026-12-10",
+        "timezone": "Asia/Kolkata",
+        "generatedAt": "2026-12-10T08:30:00Z",
+        "doses": [
+          {
+            "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:morning",
+            "medicineLabel": "Metformin",
+            "slotTime": "08:00",
+            "status": "taken"
+          },
+          {
+            "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:evening",
+            "medicineLabel": "Metformin",
+            "slotTime": "20:00",
+            "status": "not_reported"
+          }
+        ],
+        "nextFollowUp": {
+          "date": "2026-12-20",
+          "time": "10:30",
+          "facility": "PHC"
+        },
+        "readings": [
+          {
+            "metric": "blood pressure",
+            "value": "130/85",
+            "unit": "mmHg",
+            "recordedAt": "2026-12-10T08:30:00Z"
+          }
+        ],
+        "emergencyCard": null
+      }
+    },
+    {
+      "valid": false,
+      "why": "missed is not a status",
+      "data": {
+        "schemaVersion": "1.0",
+        "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "localDate": "2026-12-10",
+        "timezone": "Asia/Kolkata",
+        "generatedAt": "2026-12-10T08:30:00Z",
+        "doses": [
+          {
+            "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:morning",
+            "medicineLabel": "Metformin",
+            "slotTime": "08:00",
+            "status": "missed"
+          }
+        ],
+        "nextFollowUp": {
+          "date": "2026-12-20",
+          "time": "10:30",
+          "facility": "PHC"
+        },
+        "readings": null,
+        "emergencyCard": null
+      }
+    },
+    {
+      "valid": false,
+      "why": "reading interpretation field",
+      "data": {
+        "schemaVersion": "1.0",
+        "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "localDate": "2026-12-10",
+        "timezone": "Asia/Kolkata",
+        "generatedAt": "2026-12-10T08:30:00Z",
+        "doses": [
+          {
+            "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:morning",
+            "medicineLabel": "Metformin",
+            "slotTime": "08:00",
+            "status": "taken"
+          },
+          {
+            "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:evening",
+            "medicineLabel": "Metformin",
+            "slotTime": "20:00",
+            "status": "not_reported"
+          }
+        ],
+        "nextFollowUp": {
+          "date": "2026-12-20",
+          "time": "10:30",
+          "facility": "PHC"
+        },
+        "readings": [
+          {
+            "metric": "glucose",
+            "value": "180",
+            "unit": "mg/dL",
+            "recordedAt": "2026-12-10T08:30:00Z",
+            "flag": "high"
+          }
+        ],
+        "emergencyCard": null
+      }
+    },
+    {
+      "valid": false,
+      "why": "dose strength smuggled in",
+      "data": {
+        "schemaVersion": "1.0",
+        "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "localDate": "2026-12-10",
+        "timezone": "Asia/Kolkata",
+        "generatedAt": "2026-12-10T08:30:00Z",
+        "doses": [
+          {
+            "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:morning",
+            "medicineLabel": "Metformin",
+            "slotTime": "08:00",
+            "status": "taken",
+            "dose": "2 tablets"
+          }
+        ],
+        "nextFollowUp": {
+          "date": "2026-12-20",
+          "time": "10:30",
+          "facility": "PHC"
+        },
+        "readings": null,
+        "emergencyCard": null
+      }
+    },
+    {
+      "valid": false,
+      "why": "transcript not allowed",
+      "data": {
+        "schemaVersion": "1.0",
+        "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "localDate": "2026-12-10",
+        "timezone": "Asia/Kolkata",
+        "generatedAt": "2026-12-10T08:30:00Z",
+        "doses": [
+          {
+            "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:morning",
+            "medicineLabel": "Metformin",
+            "slotTime": "08:00",
+            "status": "taken"
+          },
+          {
+            "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:evening",
+            "medicineLabel": "Metformin",
+            "slotTime": "20:00",
+            "status": "not_reported"
+          }
+        ],
+        "nextFollowUp": {
+          "date": "2026-12-20",
+          "time": "10:30",
+          "facility": "PHC"
+        },
+        "readings": null,
+        "emergencyCard": null,
+        "transcript": "..."
+      }
+    },
+    {
+      "valid": false,
+      "why": "date-only coerced to instant",
+      "data": {
+        "schemaVersion": "1.0",
+        "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "localDate": "2026-12-10T00:00:00Z",
+        "timezone": "Asia/Kolkata",
+        "generatedAt": "2026-12-10T08:30:00Z",
+        "doses": [
+          {
+            "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:morning",
+            "medicineLabel": "Metformin",
+            "slotTime": "08:00",
+            "status": "taken"
+          },
+          {
+            "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:evening",
+            "medicineLabel": "Metformin",
+            "slotTime": "20:00",
+            "status": "not_reported"
+          }
+        ],
+        "nextFollowUp": {
+          "date": "2026-12-20",
+          "time": "10:30",
+          "facility": "PHC"
+        },
+        "readings": null,
+        "emergencyCard": null
+      }
+    }
+  ]
+}

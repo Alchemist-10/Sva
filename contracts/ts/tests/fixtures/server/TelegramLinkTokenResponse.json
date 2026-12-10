@@ -1,0 +1,30 @@
+{
+  "schema": "TelegramLinkTokenResponse",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "deepLink": "https://t.me/SvaCareBot?start=Zk3m9QpL2xV7tR8wA1sD",
+        "expiresAt": "2026-12-10T08:30:00Z"
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "deepLink": "https://t.me/SvaCareBot?start=Zk3m9QpL2xV7tR8wA1sD",
+        "expiresAt": "2026-12-10T08:30:00Z",
+        "extra": 1
+      }
+    },
+    {
+      "valid": false,
+      "why": "not a t.me link",
+      "data": {
+        "deepLink": "https://example.test/start?x=1",
+        "expiresAt": "2026-12-10T08:30:00Z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "schema": "PatchMeRequest",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "locale": "hi-IN"
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "locale": "hi-IN",
+        "extra": 1
+      }
+    },
+    {
+      "valid": true,
+      "why": "clear phone with null",
+      "data": {
+        "phone": null,
+        "name": "माँ"
+      }
+    },
+    {
+      "valid": false,
+      "why": "empty patch",
+      "data": {}
+    },
+    {
+      "valid": false,
+      "why": "role cannot be patched",
+      "data": {
+        "role": "admin"
+      }
+    },
+    {
+      "valid": false,
+      "why": "name over 80 code points",
+      "data": {
+        "name": "കകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകക"
+      }
+    },
+    {
+      "valid": true,
+      "why": "name of exactly 80 Malayalam code points",
+      "data": {
+        "name": "കകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകകക"
+      }
+    }
+  ]
+}

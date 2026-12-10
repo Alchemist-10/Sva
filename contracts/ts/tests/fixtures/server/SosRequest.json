@@ -1,0 +1,87 @@
+{
+  "schema": "SosRequest",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "clientEventId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "triggeredAt": "2026-12-10T08:30:00Z",
+        "location": {
+          "lat": 9.59,
+          "lng": 76.52
+        },
+        "locale": "ml-IN"
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "clientEventId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "triggeredAt": "2026-12-10T08:30:00Z",
+        "location": {
+          "lat": 9.59,
+          "lng": 76.52
+        },
+        "locale": "ml-IN",
+        "extra": 1
+      }
+    },
+    {
+      "valid": true,
+      "why": "no location allowed",
+      "data": {
+        "clientEventId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "triggeredAt": "2026-12-10T08:30:00Z",
+        "location": null,
+        "locale": "ml-IN"
+      }
+    },
+    {
+      "valid": false,
+      "why": "latitude out of range",
+      "data": {
+        "clientEventId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "triggeredAt": "2026-12-10T08:30:00Z",
+        "location": {
+          "lat": 91,
+          "lng": 76.5
+        },
+        "locale": "ml-IN"
+      }
+    },
+    {
+      "valid": false,
+      "why": "longitude out of range",
+      "data": {
+        "clientEventId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "triggeredAt": "2026-12-10T08:30:00Z",
+        "location": {
+          "lat": 9.5,
+          "lng": -181
+        },
+        "locale": "ml-IN"
+      }
+    },
+    {
+      "valid": false,
+      "why": "location as string",
+      "data": {
+        "clientEventId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "triggeredAt": "2026-12-10T08:30:00Z",
+        "location": "9.59,76.52",
+        "locale": "ml-IN"
+      }
+    },
+    {
+      "valid": false,
+      "why": "missing location key",
+      "data": {
+        "clientEventId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "triggeredAt": "2026-12-10T08:30:00Z",
+        "locale": "ml-IN"
+      }
+    }
+  ]
+}
