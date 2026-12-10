@@ -23,10 +23,16 @@ export function CircleHeader() {
   return <PageHeader title={t("circle.title")} />;
 }
 
+// Keyed by the active profile so consent, confirmation, notice and invite state never carry over to another profile.
 export function CircleScreen() {
+  const { active } = useProfiles();
+  return <CircleBody key={active?.id ?? ""} />;
+}
+
+function CircleBody() {
   const t = useT();
   const account = useAccount();
-  const { active, session: manager } = useProfiles();
+  const { active, session: manager, sharing } = useProfiles();
   const activeId = active?.id ?? null;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -86,6 +92,12 @@ export function CircleScreen() {
       });
   }
 
+  // A newly registered or erased link has no published summary yet, so the next sync must send one.
+  function resetSharing(profileId: string) {
+    if (!sharing) return;
+    manager.guard(manager.current(), sharing.resetPublish(profileId, profileId)).catch(() => undefined);
+  }
+
   const nameOf = (linkId: string) => (current?.ok ? current.value.find((l) => l.id === linkId)?.granteeName : null) ?? t("circle.links.unnamed");
 
   let body: ReactNode = <LoadingState />;
@@ -135,6 +147,7 @@ export function CircleScreen() {
                     () => {
                       setConfirmStop(false);
                       setNotice({ key: "circle.stop.done" });
+                      resetSharing(active.id);
                     },
                   )
                 }
@@ -171,7 +184,10 @@ export function CircleScreen() {
               type="button"
               className="button button-primary"
               disabled={busy || !consent}
-              onClick={() => perform((signal) => registerSubject({ id: active.id, displayName: active.displayName }, signal), () => setConsent(false))}
+              onClick={() => perform((signal) => registerSubject({ id: active.id, displayName: active.displayName }, signal), () => {
+                setConsent(false);
+                resetSharing(active.id);
+              })}
             >
               {busy ? t("circle.saving") : t("circle.start")}
             </button>

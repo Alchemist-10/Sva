@@ -18,17 +18,25 @@ export type SummaryInput = {
 
 const MAX_DOSES = 50;
 const MAX_READINGS = 20;
+const MAX_LABEL = 120;
+
+// Lengths are counted in code points, as the contract does, so a multi-unit character is not split.
+const cpLength = (s: string) => [...s].length;
+const within = (s: string, min: number, max: number) => cpLength(s) >= min && cpLength(s) <= max;
+const fitsReading = (r: z.infer<typeof SharedReading>) => within(r.metric, 1, 40) && within(r.value, 1, 40) && (r.unit === null || within(r.unit, 1, 20));
 
 // "snoozed" is shown to the caregiver as due again; the contract has no snoozed state.
 const doseStatus = (state: Occurrence["state"]): z.infer<typeof SharedDoseSummary>["status"] => (state === "snoozed" ? "due" : state);
 
 export function buildSharedSummary(input: SummaryInput): z.infer<typeof SharedSummary> {
-  const doses = input.occurrences.slice(0, MAX_DOSES).map((o) => ({
-    occurrenceId: o.id,
-    medicineLabel: input.medicineLabels[o.planId] ?? "",
-    slotTime: o.medicalTime ?? o.reminderTime,
-    status: doseStatus(o.state),
-  }));
+  // A dose with no medicine name is left out: a fallback word would be untranslated text.
+  const doses = input.occurrences
+    .flatMap((o) => {
+      const label = input.medicineLabels[o.planId];
+      if (!label) return [];
+      return [{ occurrenceId: o.id, medicineLabel: [...label].slice(0, MAX_LABEL).join(""), slotTime: o.medicalTime ?? o.reminderTime, status: doseStatus(o.state) }];
+    })
+    .slice(0, MAX_DOSES);
   return SharedSummary.parse({
     schemaVersion: "1.0",
     subjectId: input.subjectId,
@@ -37,7 +45,7 @@ export function buildSharedSummary(input: SummaryInput): z.infer<typeof SharedSu
     generatedAt: input.now.toISOString(),
     doses,
     nextFollowUp: input.nextFollowUp,
-    readings: input.shareReadings && input.readings ? input.readings.slice(0, MAX_READINGS) : null,
+    readings: input.shareReadings && input.readings ? input.readings.filter(fitsReading).slice(0, MAX_READINGS) : null,
     emergencyCard: null,
   });
 }
