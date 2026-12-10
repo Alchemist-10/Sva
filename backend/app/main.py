@@ -29,6 +29,7 @@ from .extract import add_extract_route
 from .intent import IntentFailure, read_intent_request, respond
 from .providers.espeak import LocalEspeak, SpeakFailure
 from .providers.indic import LocalIndic
+from .providers.piper import LocalSpeech
 from .providers.registry import Provider, resolve, status
 from .providers.sarvam import SarvamSTT, SarvamTTS, request_key
 from .providers.whisper import LocalWhisper, SpeechFailure, busy, timed_out
@@ -48,7 +49,7 @@ LIMITS = Limits(maxUploadBytes=MAX_UPLOAD_BYTES, maxConsultationSeconds=MAX_CONS
                 maxCommandSeconds=MAX_COMMAND_SECONDS, maxSpeakChars=500)
 NO_STORE = {"Cache-Control": "no-store"}
 CONSENT_HEADER = "x-sva-external-consent"
-VOICE_HEADER = "X-Sva-Voice"  # engine that spoke: "sarvam" or "espeak"
+VOICE_HEADER = "X-Sva-Voice"  # engine that spoke: "piper", "espeak" or "sarvam"
 HTTP_CODES = {400: "INVALID_INPUT", 404: "INVALID_INPUT", 405: "INVALID_INPUT", 413: "AUDIO_TOO_LONG", 415: "UNSUPPORTED_MEDIA", 422: "INVALID_INPUT", 429: "BUSY"}
 
 
@@ -92,11 +93,15 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
     async def lifespan(_: FastAPI):
         if isinstance(stt, LocalWhisper):
             stt.start()
+        if isinstance(tts, LocalSpeech):
+            tts.start()
         indic.start()
         try:
             yield
         finally:
             indic.close()
+            if isinstance(tts, LocalSpeech):
+                tts.close()
             if isinstance(stt, LocalWhisper):
                 stt.close()
 
@@ -174,19 +179,22 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
         try:
             req = await read_speak_request(request)
             key = request_key(request.headers, s.sarvam_api_key)
-            # Sarvam voice needs this request's consent header; any Sarvam failure falls back to local eSpeak.
+            # Sarvam voice needs this request's consent header; any Sarvam failure falls back to local speech.
             if request.headers.get(CONSENT_HEADER) == "true" and s.allow_external and key:
                 try:
                     wav = await SarvamTTS(key).synthesize(req.text, req.locale)
                     return Response(wav, media_type="audio/wav", headers={**NO_STORE, VOICE_HEADER: "sarvam"})
                 except SpeechFailure:
                     pass
-            if not isinstance(tts, LocalEspeak):
+            if isinstance(tts, LocalSpeech):
+                wav, engine = await tts.synthesize(req.text, req.locale)
+            elif isinstance(tts, LocalEspeak):
+                wav, engine = await tts.synthesize(req.text, req.locale), "espeak"
+            else:
                 raise SpeakFailure("PROVIDER_UNAVAILABLE", "Local speech is unavailable.", 503, True)
-            wav = await tts.synthesize(req.text, req.locale)
         except (SpeakFailure, SpeechFailure) as f:
             return error(f.code, str(f), f.status, f.retryable)
-        return Response(wav, media_type="audio/wav", headers={**NO_STORE, VOICE_HEADER: "espeak"})
+        return Response(wav, media_type="audio/wav", headers={**NO_STORE, VOICE_HEADER: engine})
 
     @app.post("/v1/intent")
     async def intent(request: Request) -> JSONResponse:

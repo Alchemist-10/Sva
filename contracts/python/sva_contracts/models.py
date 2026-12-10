@@ -121,7 +121,7 @@ class ErrorEnvelope(Strict):
 
 
 class ProviderStatus(Strict):
-    provider: Literal["faster-whisper", "espeak-ng", "rules", "sarvam", "llm", "none"]
+    provider: Literal["faster-whisper", "piper", "espeak-ng", "rules", "sarvam", "llm", "none"]
     mode: Literal["local", "cloud", "none"]
     state: Literal["ready", "starting", "unavailable", "disabled"]
 
