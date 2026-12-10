@@ -61,9 +61,10 @@ describe("coach marks persist in the meta store", () => {
 describe("toPlainError", () => {
   const fallback = "We could not finish this just now.";
 
-  it("passes a plain sentence through", () => {
-    expect(toPlainError(new Error("Your reading was not saved."), fallback)).toBe("Your reading was not saved.");
-    expect(toPlainError("Pick a time for the reminder.", fallback)).toBe("Pick a time for the reminder.");
+  it("never passes raw text through, even a plain sentence or a short network message", () => {
+    expect(toPlainError(new Error("Your reading was not saved."), fallback)).toBe(fallback);
+    expect(toPlainError("Pick a time for the reminder.", fallback)).toBe(fallback);
+    expect(toPlainError(new Error("Failed to fetch"), fallback)).toBe(fallback);
   });
 
   it("drops stack traces", () => {

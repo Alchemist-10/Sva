@@ -10,6 +10,7 @@ const TONES: Record<ToneKind, number> = { listen_start: 660, listen_stop: 440 };
 // Web has no haptic API everywhere; where it is missing this is a no-op. A native build can
 // replace the body with its own bridge without changing callers.
 export function triggerHaptic(kind: HapticKind): void {
+  if (prefersReducedMotion()) return;
   if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") return;
   navigator.vibrate(PATTERNS[kind]);
 }

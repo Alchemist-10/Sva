@@ -19,19 +19,27 @@ export function ReadingsView() {
   const t = useT();
   const { active, observations, session } = useProfiles();
   const current = useSession();
-  const [list, setList] = useState<{ profileId: string; items: ReadingEntry[] } | null>(null);
+  const [list, setList] = useState<{ profileId: string; items: ReadingEntry[]; error: boolean } | null>(null);
 
   useEffect(() => {
     if (!observations || !active) return;
     const profileId = active.id;
     observations.list(profileId).then(
-      (items) => session.isCurrent(current) && setList({ profileId, items }),
-      () => session.isCurrent(current) && setList({ profileId, items: [] }),
+      (items) => session.isCurrent(current) && setList({ profileId, items, error: false }),
+      () => session.isCurrent(current) && setList({ profileId, items: [], error: true }),
     );
   }, [observations, active, session, current]);
 
   if (!active || !list || list.profileId !== active.id) return null;
   const items = list.items;
+
+  if (list.error) {
+    return (
+      <section className={styles.empty}>
+        <p className="hint">{t("readings.loadError")}</p>
+      </section>
+    );
+  }
 
   if (items.length === 0) {
     return (
