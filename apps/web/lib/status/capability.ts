@@ -1,9 +1,9 @@
 // One capability model for every voice entry point (#30). It combines the
 // browser's network flag with the real same-origin /api/health result:
 //   - the health contract parsed: the speech API answered, use its provider states;
-//   - a proxy ErrorEnvelope (PROVIDER_UNAVAILABLE/TIMEOUT/INTERNAL_ERROR): the web
-//     server answered but the local speech API did not;
-//   - the fetch itself failed: the web server (the Sva host) was not reached.
+//   - an ErrorEnvelope (PROVIDER_UNAVAILABLE/TIMEOUT/INTERNAL_ERROR): the edge
+//     answered but the local speech API did not;
+//   - the fetch itself failed: the edge (the Sva host) was not reached.
 // navigator.onLine is never proof that speech works or not: the default stack is
 // local, so losing the internet does not stop it. It only words the host case.
 import { ErrorEnvelope, Health } from "@sva/contracts";

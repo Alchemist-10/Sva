@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Toaster } from "sonner";
 import { ProfileProvider } from "@/components/ProfileProvider";
 import { AppShell } from "@/components/shell/AppShell";
+import { InstallCapture } from "@/components/InstallPrompt";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <AppShell>{children}</AppShell>
         </ProfileProvider>
         <Toaster position="top-center" toastOptions={{ className: "toast" }} />
+        <InstallCapture />
       </body>
     </html>
   );

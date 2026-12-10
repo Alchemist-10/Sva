@@ -2,41 +2,30 @@
 
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { clearInstallOffer, getInstallOffer, startInstallCapture, subscribeInstallOffer } from "@/lib/platform/install";
 import { detectInstallPlatform, requestPersistentStorage, type StoragePersistStatus } from "@/lib/platform/storage";
 
-// Chromium's install event. It is not in lib.dom and Safari never fires it, so the shape is declared here.
-interface BeforeInstallPromptEvent extends Event {
-  prompt(): Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
-}
-
 const subscribeNothing = () => () => undefined;
+
+// Mounted once in the root layout, so the install offer is captured on the first page load.
+export function InstallCapture() {
+  useEffect(() => {
+    startInstallCapture();
+  }, []);
+  return null;
+}
 
 export function InstallPrompt() {
   // The platform is read from the browser, never stored; the server render sees null and shows no platform text.
   const platform = useSyncExternalStore(subscribeNothing, detectInstallPlatform, () => null);
-  const [offer, setOffer] = useState<BeforeInstallPromptEvent | null>(null);
+  const offer = useSyncExternalStore(subscribeInstallOffer, getInstallOffer, () => null);
   const [note, setNote] = useState<string | null>(null);
-
-  useEffect(() => {
-    const onPrompt = (event: Event) => {
-      event.preventDefault();
-      setOffer(event as BeforeInstallPromptEvent);
-    };
-    const onInstalled = () => setOffer(null);
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
-  }, []);
 
   const install = async () => {
     const pending = offer;
     if (!pending) return;
     // The browser allows one prompt per event, so the button goes before the prompt opens.
-    setOffer(null);
+    clearInstallOffer();
     try {
       await pending.prompt();
       const choice = await pending.userChoice;
