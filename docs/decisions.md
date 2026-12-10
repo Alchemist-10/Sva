@@ -38,3 +38,10 @@ Index of the decisions made when moving from hackathon demo to showcase product.
 - `audit_log` gains `request_id` (SPEC 6.3 lists it) and has no foreign keys so rows outlive the accounts they mention.
 - The erasure registry records columns and an action per table (`delete`, `anonymise`, `mark_erased`, `retain`) rather than bare table names, so the executor knows which column to match and that `audit_log` and `consent_events` are kept. The `user` row is anonymised, not deleted, because retained consent events reference it.
 - The Better Auth CLI is the `auth` npm package (`npx -y auth@1.7.30 generate`); `@better-auth/cli` is deprecated. It is run with `npx`, not added as a dependency.
+
+## 2026-12-10: Server scaffold (M0-06)
+
+- HTTP status per error code: speech codes keep the API's meaning (`INVALID_INPUT` 400, `CONSENT_REQUIRED` 403, `AUDIO_TOO_LONG` 413, `UNSUPPORTED_MEDIA` 415, `NO_SPEECH`/`UNSUPPORTED_LOCALE`/`EXTRACTION_UNCERTAIN` 422, `BUSY`/`MODEL_UNAVAILABLE`/`PROVIDER_UNAVAILABLE` 503, `PROVIDER_TIMEOUT` 504, `INTERNAL_ERROR` 500); server codes are `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404, `CONFLICT`/`INVITE_USED`/`CHANNEL_NOT_LINKED` 409, `INVITE_EXPIRED`/`LINK_REVOKED`/`REQUEST_EXPIRED` 410, `RATE_LIMITED` 429. Table in `apps/server/src/errors.ts`.
+- Server-only error codes live in `apps/server/src/errors.ts` until #109 (M0-08) adds them to `contracts/ts`; then the server should import them.
+- The rate limiter keys by the first `X-Forwarded-For` address (Caddy is the only client in production) and falls back to the socket address.
+- `@types/pg` is a server dev dependency because typechecking compiles the copied `@sva/db` sources.
