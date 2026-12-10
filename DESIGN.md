@@ -715,3 +715,24 @@ After implementation, record deviations from this document in `docs/decisions.md
 ---
 
 **Design north star:** Sva is a record of care that happens to understand speech. Ayu listens and helps; Sva gives the patient a clear place to act. Build that experience, not the appearance of artificial intelligence.
+
+---
+
+## Pattern appendix: Experience kit
+
+Primitives in `apps/web/components/ui/` (shared states and flows). Use them instead of ad hoc markup so every screen follows the same navigation, state and interaction rules.
+
+- **StepFlow** (`Steps.tsx`): one decision per step, a visible "Step X of Y" count, optional "Read this step aloud", Back, and Next or Confirm. The final step shows a review summary before confirming. Use it for multi-step capture; keep the existing `Steps` progress bar for sheets that already use it.
+- **EmptyState** (`StateView.tsx`): a plain title and body with one concrete primary action. Do not show an empty table or a bare "nothing here".
+- **LoadingState**: skeleton lines with `aria-busy`. The text "Still loading..." appears only after 400 ms, so fast loads never flicker. Never use a bare spinner for a wait longer than 400 ms.
+- **OfflineState**: say what still works offline and offer a retry. Saved records stay on the device; do not imply they are lost.
+- **ErrorState**: "What happened" and "What to do" in plain words, with a retry. Raw codes, stacks and JSON never reach the screen; pass the caught error through `toPlainError` (`lib/ux/plainError.ts`).
+- **CoachMark** (`CoachMark.tsx`): at most three tips per surface, non-blocking, dismissed with "Dismiss" or "Got it" or Escape. Dismissal is stored in the IndexedDB `meta` store (`lib/ux/coach.ts`), never in web storage, and stays dismissed until reset.
+- **HelpSheet** (`HelpSheet.tsx`): the shared `Sheet` with a list of questions the area can answer. It restores focus on close like every sheet.
+- **MeaningExplainer** (`HelpSheet.tsx`): an inline "What does this mean?" disclosure for verification, processing location and sharing. It expands in place and never opens a second dialog.
+- **Tooltip** (`Tooltip.tsx`): extra detail on hover or focus, closed with Escape. Never put a warning or a required instruction in a tooltip; it is hidden on touch.
+- **feedback** (`lib/ux/feedback.ts`): haptics and a short listen earcon. Both are silent by default and off under `prefers-reduced-motion`.
+
+Motion tokens (`globals.css`): `--sva-dur-fast` 150 ms, `--sva-dur-base` 200 ms, `--sva-dur-sheet` 220 ms. Transitions and entrance animations are wrapped in `prefers-reduced-motion: no-preference`. Every tap target in the kit is at least 48 px.
+
+Copy rules for every primitive: no interpretation of readings, no "high", "normal" or "missed" (use "not reported"), no streaks, percentages or scores.

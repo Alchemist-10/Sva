@@ -57,23 +57,7 @@ export function Sheet({ title, icon, onClose, children }: Props) {
   );
 }
 
-export function Steps({ at, of }: { at: number; of: number }) {
-  const t = useT();
-  return (
-    <div
-      className="steps"
-      aria-label={t("today.sheet.step", { at, of })}
-      role="progressbar"
-      aria-valuemin={1}
-      aria-valuemax={of}
-      aria-valuenow={at}
-    >
-      {Array.from({ length: of }, (_, i) => (
-        <span key={i} className={i < at ? "step-dot step-dot-on" : "step-dot"} />
-      ))}
-    </div>
-  );
-}
+export { Steps } from "./Steps";
 
 export function IconInput({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
