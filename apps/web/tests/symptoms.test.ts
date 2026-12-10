@@ -120,7 +120,9 @@ describe("recording a symptom", () => {
     const { repo } = await setup();
     const r = await repo.record({ activeProfileId: MEERA, draft: d, id: ID, now: NOW });
     expect(r.created).toBe(true);
-    expect(r.symptom).toEqual({
+    expect(r.symptom).toMatchObject({
+      createdAt: NOW.toISOString(),
+      rev: 1,
       id: ID,
       profileId: MEERA,
       description: "Enikku innale muthal thalavedana undu.",

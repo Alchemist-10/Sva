@@ -106,6 +106,13 @@ Index of the decisions made when moving from hackathon demo to showcase product.
 - **Errors:** SOS bodies and stale or future `triggeredAt` (over 20 min old, over 2 min ahead) are 422 `INVALID_INPUT` as the issue asks; card bodies are 400 like other routes, and over 4 KB is 413. Caregivers in the circle without the permission get 403; strangers and admins get 404. Rate limits (5 per subject per hour, 20 per account per day) count only authorized, non-replayed triggers so strangers cannot use up the owner's budget.
 - **Channels:** a recipient gets a push row if they have an unrevoked push subscription and a Telegram row if their Telegram link is not unlinked; neither means no row.
 
+## 2026-12-10: Sync-ready IndexedDB records (M0-14)
+
+- **Pre-created stores:** `inbox`, `documents`, `documentBlobs` (keyed by the document's `id`), `bills`, `refills`, `civicCards` use keyPath `id`; `sharing` and `emergencyCard` use keyPath `profileId`. All have a `profileId` index. Later tickets replace the stub schemas in `lib/db/stubs.ts` and never bump `DB_VERSION`.
+- **Ids:** `newId()` (UUIDv7) only for local ids the contracts do not validate (retention consent ids, default observation and symptom ids). `profiles.id`, `consultations.id`, transcript segment and proposal ids stay UUIDv4 because the contracts `Uuid` is v4-only. `deviceId` is a v4 from `crypto.randomUUID()`.
+- **Not stamped:** `candidates` rows (including notes) are the contract `CandidateRecord`, a strict object we may not extend, so `applyMedication`, corrections and `NoteRepository.keep` store them unstamped. `transcriptRevisions` are add-only and keep `savedAt`; the schema accepts stamp fields but nothing writes them. Copies made by `carrySameSlot` keep the source row's stamp.
+- **Deletion:** `DELETION_STORES` (and the deletion preview the UI labels) stays the 14 v7 stores, because the delete screen in `components/` keys labels by it and is outside this ticket. `WIPE_STORES` adds the pre-created stores; a profile delete removes their rows of that profile and a reset clears them. A feature that fills one of them adds it to `EXPORT_STORES` (and a label) instead.
+- **Sync modes:** `meta`, `snoozes` and `documentBlobs` are `local_only`; `sharing` is `server_mirrored`; everything else is `sync_eligible`. A profile delete keeps `meta.deviceId`; a reset clears it and the next write mints a new one.
 ## 2026-12-10: Blood component compatibility table (#173)
 
 - **Choice:** compatibility data is used for donor notification matching only; Sva does not display it as advice. Blood banks cross-match and the blood centre decides.

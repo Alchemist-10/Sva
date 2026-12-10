@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { StampFields } from "./idb";
 
 // Snooze choices in minutes (#23). A snooze only delays when one occurrence shows as due again.
 export const SNOOZE_MINUTES = [15, 30, 60] as const;
@@ -9,6 +10,7 @@ export const SNOOZE_PREVIEW_MAX_MS = 5 * 60_000;
 // One row per dose occurrence (key = occurrence id). Never touches the plan,
 // its medical timing or the reminder preference.
 export const StoredSnooze = z.strictObject({
+  ...StampFields,
   id: z.string().min(1),
   profileId: z.uuid(),
   planId: z.string().min(1),

@@ -1,7 +1,7 @@
 import { ConsultationDraft } from "@/lib/consultation/model";
 import { type Session, type SessionManager, StaleSessionError, reasonOf } from "@/lib/session/session";
 import { EXPORT_STORES } from "./export";
-import { request, type StoreName, transact } from "./idb";
+import { PRECREATED_STORES, request, type StoreName, transact } from "./idb";
 import { ACTIVE_PROFILE_KEY, addDemoProfiles, DEMO_PROFILES, isActive, Profile } from "./profiles";
 
 // Every store a deletion may touch: the profile row, the active-profile pointer and
@@ -9,6 +9,10 @@ import { ACTIVE_PROFILE_KEY, addDemoProfiles, DEMO_PROFILES, isActive, Profile }
 // is deleted too (tests/deletion.test.ts fails if a store in idb.ts is missing).
 export const DELETION_STORES = ["profiles", "meta", ...EXPORT_STORES.map((s) => s.store)] as const satisfies readonly StoreName[];
 export type DeletionStore = (typeof DELETION_STORES)[number];
+// Every store a delete transaction spans. The stores pre-created in v8 stay empty
+// until their feature adds them to EXPORT_STORES; until then `remove` wipes any row
+// of the deleted profile (or every row on reset) without listing them in the preview.
+export const WIPE_STORES = [...DELETION_STORES, ...PRECREATED_STORES] as const satisfies readonly StoreName[];
 
 export type DeletionScope =
   | { kind: "consultation"; profileId: string; consultationId: string }
@@ -152,12 +156,18 @@ export class DeletionRepository {
   remove(preview: DeletionPreview, activeProfileId: string | null): Promise<DeletionPreview> {
     const { scope } = preview;
     const base = this.now().getTime();
-    return transact(this.db, [...DELETION_STORES], "readwrite", async (t) => {
+    return transact(this.db, [...WIPE_STORES], "readwrite", async (t) => {
       if (scope.kind !== "reset" && (scope.profileId !== activeProfileId || !(await isActive(t, scope.profileId))))
         throw new DeletionRejected("not_active");
       const now = previewOf(scope, await snapshot(t));
       if (!same(now.keys, preview.keys)) throw new DeletionRejected("changed");
       for (const s of DELETION_STORES) for (const k of now.keys[s]) await request(t.objectStore(s).delete(k));
+      if (scope.kind !== "consultation")
+        for (const s of PRECREATED_STORES) {
+          const store = t.objectStore(s);
+          const keys = scope.kind === "reset" ? await request(store.getAllKeys()) : await request(store.index("profileId").getAllKeys(scope.profileId));
+          for (const k of keys) await request(store.delete(k));
+        }
       if (scope.kind === "reset") {
         await addDemoProfiles(t, base);
         await request(t.objectStore("meta").put({ key: ACTIVE_PROFILE_KEY, value: DEMO_PROFILES[0].id }));
