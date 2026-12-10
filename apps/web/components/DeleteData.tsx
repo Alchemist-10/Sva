@@ -29,9 +29,9 @@ const keptText = (p: DeletionPreview) =>
 function title(p: DeletionPreview): { confirm: string; question: string; done: string } {
   if (p.scope.kind === "reset")
     return {
-      confirm: "Reset demo",
-      question: "Reset the demo?",
-      done: `Demo reset. Removed ${summary(p)}. Meera and Arjun are back with no records, and Meera is selected.`,
+      confirm: "Reset sample data",
+      question: "Reset the sample data?",
+      done: `Sample data reset. Removed ${summary(p)}. Meera and Arjun are back with no records, and Meera is selected.`,
     };
   const name = p.profileName ?? "this profile";
   if (p.scope.kind === "profile")
@@ -161,7 +161,7 @@ export function DeleteAction({ scope, label, hint }: { scope: DeletionScope; lab
             <li>No profile will be selected afterwards. You choose the next one at the top of the page.</li>
           </>
         )}
-        {open.scope.kind === "reset" && <li>Nothing stays. The fictional demo profiles Meera and Arjun are created again with no records, and Meera is selected.</li>}
+        {open.scope.kind === "reset" && <li>Nothing stays. The fictional sample profiles Meera and Arjun are created again with no records, and Meera is selected.</li>}
       </ul>
       <p className="hint">Any recording, upload, read aloud or open preview for {who} stops now, and a transcript that was not kept is discarded.</p>
       <p className="notice">
@@ -212,8 +212,8 @@ export function DeleteAndReset() {
         <DeleteAction
           key="reset"
           scope={{ kind: "reset" }}
-          label="Reset demo"
-          hint="Removes every profile and record on this device and starts again with the fictional demo profiles."
+          label="Reset sample data"
+          hint="Removes every profile and record on this device and starts again with the fictional sample profiles."
         />
       )}
     </div>

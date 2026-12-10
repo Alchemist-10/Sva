@@ -35,6 +35,7 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 - Product posture moves from hackathon demo to showcase product with invited testers; medical-safety rules unchanged (ADR 0001, 0014).
 - Hackathon-era `AGENTS.md` issue protocol replaced by the cold-start ticket workflow (ADR 0015).
 - Python CI, Dockerfile, and gates (`contracts/python`, `backend`) switched from `pip` to `uv` with `ruff` and `pyright`.
+- Onboarding, Settings and About copy moves from demo and hackathon wording to early access: "Early access: do not rely on Sva for medical decisions" on Onboarding and Settings, sample profiles labelled fictional, and About rewritten to list only shipped features and real limits (#103).
 
 ## [1.0.0-hackathon] - 2026-12-01
 

@@ -8,7 +8,7 @@ import { useProfiles, useSession } from "./ProfileProvider";
 
 const STATUS: Record<PlayerState, string> = {
   idle: "",
-  loading: "Preparing Ayu's voice on this device.",
+  loading: "Preparing Ayu's voice.",
   playing: "Ayu is speaking.",
   blocked: "",
   error: "",

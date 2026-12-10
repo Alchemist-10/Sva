@@ -1,46 +1,46 @@
-import { BookOpenCheck, Cpu, CodeXml, HardDrive, Languages, Mic, ShieldCheck, Sparkles, Wallet } from "lucide-react";
+import { BookOpenCheck, Bell, CodeXml, HardDrive, Languages, Mic, ShieldCheck, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/shell/AppShell";
 
 export const metadata: Metadata = { title: "About · Sva" };
 
 const BUILT = [
-  { icon: Mic, title: "Real voice, not a mock", text: "Consultations are recorded with consent and transcribed by Whisper. Ayu answers out loud." },
+  { icon: Mic, title: "Consent first", text: "Consultations are recorded only after everyone present agrees. Ayu answers out loud." },
   { icon: BookOpenCheck, title: "Nothing is trusted blindly", text: "Every instruction stays a proposal, tied to the exact words said, until you check it against the prescription." },
-  { icon: HardDrive, title: "Your records stay with you", text: "Care plans live in this browser. There is no account and no server database." },
-  { icon: Languages, title: "Made for India", text: "English, Malayalam and Hindi, with Ayu's Malayalam and Hindi phrases checked by a fluent speaker." },
+  { icon: HardDrive, title: "Your records stay on this device", text: "Care plans and records are kept in this browser. Sample profiles are fictional." },
+  { icon: Languages, title: "Made for India", text: "English, Malayalam and Hindi. Some Malayalam and Hindi wording is still marked for review by a native speaker." },
 ];
 
 const LIMITS = [
-  { icon: Wallet, text: "No budget for paid speech or AI APIs, so everything runs on free, open models." },
-  { icon: Cpu, text: "This public demo runs on a free shared CPU. Transcription can take up to a minute; a local install is faster." },
-  { icon: ShieldCheck, text: "It is a prototype with fictional data. It is not a medical device and must not be used for real care decisions." },
+  { icon: ShieldCheck, text: "Early access with made-up information only. Sva has not been clinically validated." },
+  { icon: ShieldCheck, text: "Sva is not a doctor, a diagnostic tool or an emergency service. In an emergency, call 112." },
+  { icon: Mic, text: "Speech recognition makes mistakes. Check every field against the prescription before you follow it." },
+  { icon: Bell, text: "Reminders show only while the app is open. Reminders for a closed app come with the Android app." },
 ];
 
 const NEXT = [
-  "Better recognition for Indian languages and code-mixed speech",
-  "Reminders that work when the app is closed",
-  "Sharing a care plan with family, with proper accounts and encryption",
-  "Testing with real patients and clinicians before any real use",
+  "Hands-free talk with Ayu, with natural Malayalam, Hindi and English voices",
+  "Sending a voice note or audio file for review",
+  "Inviting family caregivers with a care link",
+  "Medicine reminders when the app is closed, on Android",
 ];
 
 export default function AboutPage() {
   return (
     <>
-      <PageHeader eyebrow={<p className="eyebrow">About</p>} title="Built by students, honestly" />
+      <PageHeader eyebrow={<p className="eyebrow">About</p>} title="About Sva" />
       <section className="welcome glass-strong about-hero">
         <p className="welcome-lead about-lead">
-          We are a small team of college students. Sva started as our idea for the India Runs on Voice hackathon: people leave a
-          doctor&apos;s visit with spoken instructions they half remember. We wanted a calm place where those words become a plan
-          they can follow, in their own language.
+          People leave a doctor&apos;s visit with spoken instructions they half remember. Sva turns those words into a care plan
+          you can check and follow, in your own language.
         </p>
         <p className="welcome-lead about-lead">
-          We had limited time, no funding and free hosting. This is what we could build with that, and we want to be upfront about
-          what it is and is not.
+          Sva is in early access for invited testers, starting with families in Kerala. It works in English, Malayalam and Hindi.
+          Use only made-up information, and do not rely on Sva for medical decisions.
         </p>
       </section>
 
-      <h2 className="section-heading about-heading">What we built</h2>
+      <h2 className="section-heading about-heading">What Sva does</h2>
       <ul className="welcome-steps about-grid">
         {BUILT.map(({ icon: Icon, title, text }) => (
           <li key={title} className="welcome-step">
@@ -69,7 +69,7 @@ export default function AboutPage() {
         </section>
         <section className="card glass" aria-labelledby="next-heading">
           <h2 id="next-heading" className="section-heading">
-            With more time and resources
+            What comes next
           </h2>
           <ul className="icon-list">
             {NEXT.map((text) => (

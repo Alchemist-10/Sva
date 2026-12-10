@@ -11,7 +11,7 @@ const STEPS = [
   { icon: ShieldCheck, title: "Follow your day", text: "Verified medicines become a calm daily plan, kept only on this device." },
 ];
 
-// Pages that need a profile show the welcome until the demo profiles exist.
+// Pages that need a profile show the welcome until the sample profiles exist.
 export function Onboarding({ children }: { children: React.ReactNode }) {
   const { status, profiles, active, openDemo, error } = useProfiles();
 
@@ -41,7 +41,7 @@ export function Onboarding({ children }: { children: React.ReactNode }) {
       <h2 id="welcome-heading" className="welcome-heading">
         Your health, in your words.
       </h2>
-      <p className="welcome-lead">Turn your doctor&apos;s spoken instructions into a care plan you can follow. This demo uses fictional people and records only.</p>
+      <p className="welcome-lead">Turn your doctor&apos;s spoken instructions into a care plan you can follow. Sva keeps your records on this device. The sample people are fictional.</p>
       <ol className="welcome-steps">
         {STEPS.map(({ icon: Icon, title, text }, i) => (
           <li key={title} className="welcome-step">
@@ -57,7 +57,7 @@ export function Onboarding({ children }: { children: React.ReactNode }) {
       <div className="actions">
         {profiles.length === 0 ? (
           <button type="button" className="button button-primary button-large" onClick={() => void openDemo()}>
-            Try the demo
+            Meet the sample profiles
             <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" />
           </button>
         ) : (
@@ -67,7 +67,7 @@ export function Onboarding({ children }: { children: React.ReactNode }) {
           </Link>
         )}
       </div>
-      <p className="hint">Not for real medical decisions. No account needed.</p>
+      <p className="hint">Early access: do not rely on Sva for medical decisions. No account needed.</p>
       {error && (
         <p className="notice" role="alert">
           {error}
