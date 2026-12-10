@@ -36,6 +36,7 @@ const en = {
     "Could not reach the Sva server. You can keep using Sva on this device and try again later.",
   "account.error.generic":
     "Something went wrong on the Sva server. Nothing on this device was changed.",
+  "account.onboardingLink": "Sign in to connect your family (optional)",
 } as const;
 
 type K = keyof typeof en;
@@ -108,6 +109,10 @@ export const account: FeatureCatalog<K> = {
       text: "Sva സെർവറിൽ എന്തോ പിഴവ് സംഭവിച്ചു. ഈ ഉപകരണത്തിൽ ഒന്നും മാറ്റിയിട്ടില്ല.",
       reviewed: false,
     },
+    "account.onboardingLink": {
+      text: "കുടുംബത്തെ ബന്ധിപ്പിക്കാൻ സൈൻ ഇൻ ചെയ്യുക (ഐച്ഛികം)",
+      reviewed: false,
+    },
   },
   hi: {
     "account.heading": { text: "खाता", reviewed: false },
@@ -173,6 +178,10 @@ export const account: FeatureCatalog<K> = {
     },
     "account.error.generic": {
       text: "Sva सर्वर पर कुछ गड़बड़ हुई। इस डिवाइस पर कुछ नहीं बदला गया।",
+      reviewed: false,
+    },
+    "account.onboardingLink": {
+      text: "परिवार को जोड़ने के लिए साइन इन करें (वैकल्पिक)",
       reviewed: false,
     },
   },

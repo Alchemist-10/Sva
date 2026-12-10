@@ -24,6 +24,8 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 - `scripts/llm-eval`: reproducible Tier 0 vs Gemma 4 E2B eval harness (schema, evidence, field F1, null fidelity, intent safety, latency) with Tier 0 baseline in `docs/research/llm-eval.md`; Tier 1 outcome deferred until a device run (#188).
 - `apps/web/lib/i18n`: typed per-feature catalogs, `t`/`createT`, `Intl` formatters, `LocaleProvider`; app shell strings in en/ml/hi (ml/hi unreviewed drafts), "Early access" tags replace "Demo"; `scripts/check-i18n.mjs` (#116).
 - `contracts/ts/src/blood/compatibility.ts`: cited ABO/RhD donor compatibility table per component (`donorGroupsFor`) for donor matching, verified against NSBC 2022 and Lifeblood, with `docs/research/blood-compatibility.md` (#173).
+- Choose screen and Ayu voice language at onboarding and in Settings (#117).
+- Optional sign-in with an email code and a server account section; health records stay on the device (#119).
 
 ### Removed
 
@@ -34,6 +36,7 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 - `DESIGN.md`: updated to 1.0 early-access contract for animated Ayu states, readings, adherence strip, SOS/emergency card, caregiver status pill, inbox, documents and localization (#141).
 - Product posture moves from hackathon demo to showcase product with invited testers; medical-safety rules unchanged (ADR 0001, 0014).
 - Hackathon-era `AGENTS.md` issue protocol replaced by the cold-start ticket workflow (ADR 0015).
+- The interim web edge sets the CSP and security headers, returns JSON errors for oversized requests and compresses responses (#104).
 - Python CI, Dockerfile, and gates (`contracts/python`, `backend`) switched from `pip` to `uv` with `ruff` and `pyright`.
 - Onboarding, Settings and About now describe Sva as early access instead of a demo (#103).
 - The UI builds as a static export and calls the speech API through `apiUrl()`; Next.js proxy routes removed (#104).

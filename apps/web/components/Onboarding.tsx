@@ -105,6 +105,9 @@ export function Onboarding({ children }: { children: React.ReactNode }) {
         )}
       </div>
       <p className="hint">Early access: do not rely on Sva for medical decisions. No account needed.</p>
+      <p className="hint">
+        <Link href="/account">{t("account.onboardingLink")}</Link>
+      </p>
       {error && (
         <p className="notice" role="alert">
           {error}
