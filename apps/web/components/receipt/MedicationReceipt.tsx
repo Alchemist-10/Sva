@@ -8,6 +8,7 @@ import { ApplyRejected } from "@/lib/db/plans";
 import { useT } from "@/lib/i18n/context";
 import { fieldValue } from "@/lib/plan/format";
 import { StaleSessionError } from "@/lib/session/session";
+import type { MessageKey } from "@/lib/i18n/messages";
 import { useCapability } from "@/lib/status/useCapability";
 import {
   blockers,
@@ -28,6 +29,17 @@ import { AyuAvatar } from "../ayu/AyuAvatar";
 import { IconInput } from "../ui/Sheet";
 import { ReadAloudButton } from "./ReadAloud";
 import { selectionIn } from "./selection";
+
+// Static keys so the message extractor and the i18n check can see every weekday key.
+const WEEKDAY_KEYS: Record<Exclude<MedForm["weekday"], "">, MessageKey> = {
+  mon: "receipt.weekday.mon",
+  tue: "receipt.weekday.tue",
+  wed: "receipt.weekday.wed",
+  thu: "receipt.weekday.thu",
+  fri: "receipt.weekday.fri",
+  sat: "receipt.weekday.sat",
+  sun: "receipt.weekday.sun",
+};
 
 const splitMarker = (s: string): [string, string] => {
   const [before, after] = s.split("\u0000");
@@ -398,7 +410,7 @@ export function MedicationReceipt({ transcript, retained, lang, consultationAt, 
                 <span className="field-label">{t("receipt.field.weekday")}</span>
                 <MedicationChoices<MedForm["weekday"]> label={t("receipt.field.weekday")} current={form.weekday} onChange={(value) => change({ weekday: value })} options={[
                   ["", t("receipt.common.notSaid")],
-                  ...(["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const).map((d) => [d, t(`receipt.weekday.${d}`)] as [MedForm["weekday"], string]),
+                  ...(["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const).map((d) => [d, t(WEEKDAY_KEYS[d])] as [MedForm["weekday"], string]),
                 ]} />
                 {evidenceRow("weekday")}
               </div>

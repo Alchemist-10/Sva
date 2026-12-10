@@ -10,6 +10,7 @@ const en = {
   "readings.empty.heading": "No readings yet",
   "readings.empty.text": "Measurements you record on Today appear here, newest first.",
   "readings.empty.action": "Go to Today",
+  "readings.loadError": "Couldn't read your readings. Try again.",
 } as const;
 
 type K = keyof typeof en;
@@ -26,6 +27,7 @@ export const readings: FeatureCatalog<K> = {
     "readings.empty.heading": { text: "ഇതുവരെ റീഡിംഗുകളൊന്നുമില്ല", reviewed: false },
     "readings.empty.text": { text: "ഇന്ന് പേജിൽ നിങ്ങൾ രേഖപ്പെടുത്തുന്ന അളവുകൾ ഇവിടെ ഏറ്റവും പുതിയത് ആദ്യം കാണാം.", reviewed: false },
     "readings.empty.action": { text: "ഇന്നിലേക്ക് പോകുക", reviewed: false },
+    "readings.loadError": { text: "നിങ്ങളുടെ റീഡിംഗുകൾ വായിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.", reviewed: false },
   },
   hi: {
     "readings.title": { text: "रीडिंग", reviewed: false },
@@ -37,5 +39,6 @@ export const readings: FeatureCatalog<K> = {
     "readings.empty.heading": { text: "अभी तक कोई रीडिंग नहीं है", reviewed: false },
     "readings.empty.text": { text: "आज के पेज पर आप जो माप दर्ज करेंगे, वे यहाँ सबसे नई पहले दिखेंगे।", reviewed: false },
     "readings.empty.action": { text: "आज पर जाएँ", reviewed: false },
+    "readings.loadError": { text: "आपकी रीडिंग नहीं पढ़ी जा सकी। फिर से कोशिश करें।", reviewed: false },
   },
 };

@@ -1,10 +1,10 @@
 "use client";
 
-import { useId, useState } from "react";
+import { cloneElement, useId, useState } from "react";
 
 type Props = {
   label: string;
-  children: React.ReactNode;
+  children: React.ReactElement<{ "aria-describedby"?: string }>;
 };
 
 // Extra detail only. Never put a warning or a required instruction in a tooltip: it is hidden on
@@ -15,7 +15,6 @@ export function Tooltip({ label, children }: Props) {
   return (
     <span
       className="tooltip-wrap"
-      aria-describedby={open ? id : undefined}
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
       onFocus={() => setOpen(true)}
@@ -27,7 +26,7 @@ export function Tooltip({ label, children }: Props) {
         }
       }}
     >
-      {children}
+      {cloneElement(children, { "aria-describedby": open ? id : undefined })}
       {open && (
         <span id={id} role="tooltip" className="tooltip">
           {label}
