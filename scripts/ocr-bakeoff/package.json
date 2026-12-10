@@ -1,0 +1,9 @@
+{
+  "name": "sva-ocr-bakeoff",
+  "private": true,
+  "type": "module",
+  "description": "OCR bake-off harness for synthetic documents (not a workspace member)",
+  "dependencies": {
+    "tesseract.js": "7.0.0"
+  }
+}
