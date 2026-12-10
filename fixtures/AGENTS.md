@@ -18,3 +18,7 @@ Synthetic test material for speech, extraction and intent work. Root `AGENTS.md`
 bash scripts/build_corpus.sh                 # regenerate clips + manifest
 python3 -m unittest discover -s fixtures/tests -v   # integrity checks, stdlib only
 ```
+
+## documents/
+
+Synthetic prescriptions, bills, lab reports and discharge summaries in en, ml and hi for the OCR bake-off. Generated: do not hand-edit `documents/manifest.json` or `documents/pages/`; change `scripts/ocr-bakeoff/generate.py` and rerun it (byte-identical for the fixed seed). Every entry carries `synthetic: true`, `provenance`, `groundTruth` and `keyTokens`. The `handwriting_font` slice is a handwriting-style font, not handwriting. Teammate photos of hand-written fictional prescriptions go under `documents/photos/` with the same fields and `provenance: "teammate-written fictional"`. Scores on these pages overstate real-world accuracy.
