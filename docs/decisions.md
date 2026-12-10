@@ -119,3 +119,10 @@ Index of the decisions made when moving from hackathon demo to showcase product.
 - **Sources:** NSBC 2022 clause 8.12 and Australian Red Cross Lifeblood "Component compatibility" (the UK Transfusion Handbook could not be read). Where they differ, the narrower donor set is encoded: platelets exact ABO and RhD only, whole blood same ABO, no low-titre plasma exceptions.
 - **Correction:** the ticket's plasma example was reversed; the sources say an O patient accepts any ABO plasma and an AB patient only AB plasma, which is what is encoded and tested.
 - **2026-12-10, Ayu levels (#128):** without a live level, `speaking` holds `scaleY(0.6)` and `listening` holds raised gills; the old fixed talk, gill pulse and frond flutter loops were removed so no motion is invented. `phase: "paused"` maps to `idle` (or `sleeping` when offline). Meters on one `HTMLAudioElement` share its source node and the last to stop closes the `AudioContext`. `apps/web/AGENTS.md` still says the avatar is never a level meter; that line needs updating by its owner.
+
+## 2026-12-10: Early-access copy choices (#103)
+
+- **Settings notice:** a static card is the first item inside `.settings-grid`, under the page header and above the Emergency card, so it sits in the grid like the other cards. Onboarding and Settings are the only places with the exact early-access sentence, as SPEC 2.3 requires.
+- **"What comes next":** lists only items from SPEC section 3 milestones (M1 voice, M2 care links, M5 Android reminders). The ticket's "testing with real patients" item is not a milestone item (it is the SPEC 12.3 clinical gate), so it is dropped.
+- **Malayalam and Hindi wording:** About says some wording is still marked for native review, since the ticket ships those strings as needing review. No translation is added here.
+- **Not changed:** `EXPORT_NOTICE` in `lib/db/export.ts` still reads "Fictional demo data" because tests assert it. `apps/web/AGENTS.md` still names "Reset demo" in its deletion section; its owner should update it.

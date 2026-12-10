@@ -52,3 +52,8 @@ Things the team found out the hard way. Each entry: what happened, what to do in
 - **2026-12-10: Committed ml/hi extraction fixtures are Tier 0 output.** `extract-ml-hi.json` and `extract-followups.json` are regenerated from the rules, so any eval on them scores Tier 0 at 100% by construction. A model can only tie or lose there; add independently labelled cases before trusting a Tier 0 vs Tier 1 comparison.
 - **2026-12-10: Ollama 0.30.8 cannot pull `gemma4:e2b`** (registry 412, newer client required). The tag is 3.5 GB of weights plus a 0.99 GB vision projector.
 - **2026-12-10: Closing the `AudioContext` behind `createMediaElementSource` silences that element for good.** The element stays routed into the closed context, so never replay an `<audio>` after its `useAyuLevel` cleanup; create one element per chunk.
+
+## Copy and wording gates
+
+- **2026-12-10: Copy greps match code comments.** The #103 acceptance grep (`rg -i "open demo|this demo|..." apps/web/app apps/web/components`) also hits `//` comments, so `components/ProfileProvider.tsx` (line 131, "Open demo profiles") fails it even though no user sees it. Reword such comments in the ticket that owns the file, or exclude comments from the grep.
+- **2026-12-10: `EXPORT_NOTICE` is asserted by tests.** `lib/db/export.ts` still says "Fictional demo data" and `tests/export.test.ts` asserts it, so copy tickets for the UI leave that string alone.

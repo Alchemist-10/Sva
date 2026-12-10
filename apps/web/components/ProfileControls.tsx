@@ -36,7 +36,7 @@ export function ProfileSection() {
       {status === "ready" && profiles.length === 0 && (
         <div className="actions">
           <button type="button" className="button button-primary" onClick={() => void openDemo()}>
-            Open demo profiles
+            Open sample profiles
           </button>
         </div>
       )}
@@ -53,7 +53,7 @@ export function ProfileSection() {
                   <span className="profile-option-text">
                     <span className="row-title">{p.displayName}</span>
                     <span className="row-meta">
-                      {p.relation} · Demo profile
+                      {p.relation} · Sample profile
                     </span>
                   </span>
                   {on && <Check size={18} strokeWidth={2} aria-hidden="true" className="profile-check" />}
