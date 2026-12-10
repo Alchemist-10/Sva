@@ -8,11 +8,14 @@ import {
   answerParagraphs, matchingAnswers, MAX_QUESTION_CHARS, MAX_VISIT_QUESTIONS, type PreparedQuestion, type PreparedQuestionChange,
   semanticQuestionBatch, type AnswerPassage, type QuestionAnswer, type SemanticQuestionBatch, type VisitQuestion,
 } from "@/lib/consultation/questions";
+import { apiUrl } from "@/lib/platform/api";
 import type { Session } from "@/lib/session/session";
 import { useCapability } from "@/lib/status/useCapability";
 import { SpeechPlayer, VOICE_LABEL, type Voice } from "@/lib/voice/player";
 import { cloudSpeechHeaders } from "@/lib/voice/cloudSpeech";
 import { attachLifecycle, browserDeps, COMMAND, ConsultationRecorder } from "@/lib/voice/recorder";
+import { useT } from "@/lib/i18n/context";
+import type { MessageKey } from "@/lib/i18n/messages";
 import { useSession } from "../ProfileProvider";
 import { LANG, LOCALE_NAMES } from "./labels";
 
@@ -27,9 +30,22 @@ type PrepProps = {
   onBack: () => void;
 };
 
+type PrepNotice = "" | "heard" | "tryShorter" | "transcribeFailed" | "added" | "removed" | "saveFailed" | "canceled";
+
+const PREP_NOTICE_KEYS = {
+  heard: "consultation.question.notice.heard",
+  tryShorter: "consultation.question.notice.tryShorter",
+  transcribeFailed: "consultation.question.notice.transcribeFailed",
+  added: "consultation.question.notice.added",
+  removed: "consultation.question.notice.removed",
+  saveFailed: "consultation.question.notice.saveFailed",
+  canceled: "consultation.question.notice.canceled",
+} as const satisfies Record<Exclude<PrepNotice, "">, MessageKey>;
+
 export function PrepareQuestions({ questions, onChangeQuestions, locale, session, isCurrent, onBack }: PrepProps) {
+  const t = useT();
   const [text, setText] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<PrepNotice>("");
   const [saving, setSaving] = useState(false);
   const [recorder] = useState(() => {
     const deps = browserDeps();
@@ -44,13 +60,13 @@ export function PrepareQuestions({ questions, onChangeQuestions, locale, session
       const heard = event.result.segments.map((segment) => segment.text.trim()).filter(Boolean).join(" ");
       if (heard && heard.length <= MAX_QUESTION_CHARS) {
         setText(heard);
-        setNotice("Check the transcribed question, then add it.");
+        setNotice("heard");
       } else {
-        setNotice("Try a shorter question, or type it here.");
+        setNotice("tryShorter");
       }
       recorder.reset();
     }
-    if (event.phase === "error") setNotice("Couldn't transcribe the question. Try again or type it.");
+    if (event.phase === "error") setNotice("transcribeFailed");
   }), [recorder]);
 
   const full = questions.length >= MAX_VISIT_QUESTIONS;
@@ -63,9 +79,9 @@ export function PrepareQuestions({ questions, onChangeQuestions, locale, session
       await onChangeQuestions(change);
       if (!isCurrent(session)) return;
       if (change.kind === "add") setText("");
-      setNotice(change.kind === "add" ? "Question saved." : "Question removed.");
+      setNotice(change.kind === "add" ? "added" : "removed");
     } catch {
-      if (isCurrent(session)) setNotice("Couldn't save the change. Try again.");
+      if (isCurrent(session)) setNotice("saveFailed");
     } finally {
       if (isCurrent(session)) setSaving(false);
     }
@@ -75,18 +91,18 @@ export function PrepareQuestions({ questions, onChangeQuestions, locale, session
     <section className="card glass section" aria-labelledby="prepare-questions-heading">
       <button type="button" className="link-button consultation-back" onClick={onBack} disabled={saving}>
         <ArrowLeft size={17} strokeWidth={1.75} aria-hidden="true" />
-        Back to consultation
+        {t("consultation.question.back")}
       </button>
-      <h2 className="section-heading" id="prepare-questions-heading">Questions for the doctor</h2>
-      <p className="hint">Added questions stay on this device for this profile until you remove them. After the visit, review them with the transcript.</p>
-      <p className="hint">If you speak, Sva sends the recording to the Sva speech service to transcribe it.</p>
+      <h2 className="section-heading" id="prepare-questions-heading">{t("consultation.question.title")}</h2>
+      <p className="hint">{t("consultation.question.keptHint")}</p>
+      <p className="hint">{t("consultation.question.speechHint")}</p>
       {questions.length > 0 && (
         <ul className="rows">
           {questions.map((question, index) => (
             <li className="row" key={question.id}>
               <span lang={LANG[question.locale]}>{question.text}</span>
-              <button type="button" className="button button-ghost" aria-label={`Remove question ${index + 1}`}
-                disabled={busy || saving} onClick={() => void save({ kind: "remove", id: question.id })}>Remove</button>
+              <button type="button" className="button button-ghost" aria-label={t("consultation.question.removeAria", { n: index + 1 })}
+                disabled={busy || saving} onClick={() => void save({ kind: "remove", id: question.id })}>{t("consultation.question.remove")}</button>
             </li>
           ))}
         </ul>
@@ -96,25 +112,25 @@ export function PrepareQuestions({ questions, onChangeQuestions, locale, session
         if (!text.trim() || full || busy || saving) return;
         void save({ kind: "add", question: { id: crypto.randomUUID(), text: text.trim(), locale } });
       }}>
-        <label className="field-label" htmlFor="visit-question">Your question</label>
+        <label className="field-label" htmlFor="visit-question">{t("consultation.question.yours")}</label>
         <textarea id="visit-question" className="input" lang={LANG[locale]} value={text} maxLength={MAX_QUESTION_CHARS}
           disabled={busy || full || saving} onChange={(event) => setText(event.target.value)} />
         <div className="actions">
-          <button type="submit" className="button button-primary" disabled={!text.trim() || full || busy || saving}>Add question</button>
+          <button type="submit" className="button button-primary" disabled={!text.trim() || full || busy || saving}>{t("consultation.question.add")}</button>
           {snap?.phase === "listening" || snap?.phase === "paused" ? (
-            <button type="button" className="button" onClick={() => recorder?.stop()}>Stop and transcribe question</button>
+            <button type="button" className="button" onClick={() => recorder?.stop()}>{t("consultation.question.stop")}</button>
           ) : (
             <button type="button" className="button" disabled={!recorder || !speech.stt || busy || full || saving || !!text.trim()}
               onClick={() => { setNotice(""); recorder?.begin(); void recorder?.start(); }}>
-              Speak question in <span lang={LANG[locale]}>{LOCALE_NAMES[locale]}</span>
+              {t("consultation.question.speak", { language: LOCALE_NAMES[locale] })}
             </button>
           )}
-          {busy && <button type="button" className="button button-ghost" onClick={() => { recorder?.reset(); setNotice("Recording canceled."); }}>Cancel recording</button>}
+          {busy && <button type="button" className="button button-ghost" onClick={() => { recorder?.reset(); setNotice("canceled"); }}>{t("consultation.question.cancel")}</button>}
         </div>
         <p className="hint" role="status">
-          {saving ? "Saving…" : snap?.phase === "listening" ? "Recording your question." :
-            snap?.phase === "paused" ? "Recording paused." : busy ? "Preparing your question." :
-              notice || (full ? `Added ${MAX_VISIT_QUESTIONS} questions.` : "")}
+          {saving ? t("consultation.question.saving") : snap?.phase === "listening" ? t("consultation.question.recording") :
+            snap?.phase === "paused" ? t("consultation.question.paused") : busy ? t("consultation.question.preparing") :
+              notice ? t(PREP_NOTICE_KEYS[notice]) : full ? t("consultation.question.full", { max: MAX_VISIT_QUESTIONS }) : ""}
         </p>
       </form>
     </section>
@@ -130,6 +146,7 @@ type ReviewProps = {
 
 export function ReviewQuestions({ draft, revision, store, onSaved }: ReviewProps) {
   const [busy, setBusy] = useState(false);
+  const t = useT();
   const [notice, setNotice] = useState("");
   const [spoken, setSpoken] = useState<string | null>(null);
   const [voice, setVoice] = useState<Voice | null>(null);
@@ -171,7 +188,7 @@ export function ReviewQuestions({ draft, revision, store, onSaved }: ReviewProps
       const matches = new Map<string, AnswerPassage>();
       let unavailable = false;
       try {
-        const response = await fetch("/api/question-matches", {
+        const response = await fetch(apiUrl("/api/question-matches"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(queued.request),
@@ -209,7 +226,7 @@ export function ReviewQuestions({ draft, revision, store, onSaved }: ReviewProps
       const saved = await store.setQuestionAnswer(draft.profileId, draft.id, revision.revision, questionId, answer);
       if (!session.signal.aborted) onSaved(saved);
     } catch {
-      if (!session.signal.aborted) setNotice("Couldn't update that question. Reopen the transcript and try again.");
+      if (!session.signal.aborted) setNotice(t("consultation.review.updateFailed"));
     } finally {
       if (!session.signal.aborted) setBusy(false);
     }
@@ -217,7 +234,7 @@ export function ReviewQuestions({ draft, revision, store, onSaved }: ReviewProps
 
   return (
     <section className="visit-question-section" aria-labelledby="review-questions-heading">
-      <h3 id="review-questions-heading" className="visit-label">Your questions</h3>
+      <h3 id="review-questions-heading" className="visit-label">{t("consultation.review.questionsTitle")}</h3>
       <ul className="visit-question-list">
         {questions.map((question) => (
           <QuestionReviewRow key={question.id}
@@ -228,15 +245,15 @@ export function ReviewQuestions({ draft, revision, store, onSaved }: ReviewProps
             onSave={(answer) => void save(question.id, answer)}
             playback={spoken === question.id ? (
               <>
-                {playbackBlocked && <button type="button" className="button" onClick={() => void player.resume()}>Play question</button>}
-                <button type="button" className="button" onClick={() => player.stop()}>Stop reading</button>
+                {playbackBlocked && <button type="button" className="button" onClick={() => void player.resume()}>{t("consultation.review.play")}</button>}
+                <button type="button" className="button" onClick={() => player.stop()}>{t("consultation.review.stopReading")}</button>
               </>
             ) : (
               <button type="button" className="button" disabled={!tts || !!spoken} onClick={() => {
                 setVoice(null);
                 void player.speak(question.text, question.locale, session.signal);
                 setSpoken(question.id);
-              }}>Read my question aloud</button>
+              }}>{t("consultation.review.readAloud")}</button>
             )} />
         ))}
       </ul>
@@ -269,7 +286,8 @@ function QuestionReviewRow({
   const quote = answered && saved ? { segmentId: saved.id, text: question.answerExcerpt ?? saved.text } : selected;
   const unknownSpeaker = paragraphs.find(({ id }) => id === quote?.segmentId)?.speaker === "unknown";
   const trigger = useRef<HTMLElement>(null);
-  const status = answered ? "Confirmed" : matches.length ? "Suggested" : checking ? "Checking…" : "Still open";
+  const t = useT();
+  const status = answered ? t("consultation.answer.confirmed") : matches.length ? t("consultation.answer.suggested") : checking ? t("consultation.answer.checking") : t("consultation.answer.open");
 
   const saveFromDetails = (answer: QuestionAnswer) => {
     trigger.current?.focus();
@@ -292,10 +310,10 @@ function QuestionReviewRow({
         <div className="visit-disclosure-body">
           {!answered && matches.length > 1 && (
             <div className="field">
-              <label className="field-label" htmlFor={`answer-${question.id}`}>Choose a possible answer</label>
+              <label className="field-label" htmlFor={`answer-${question.id}`}>{t("consultation.answer.choose")}</label>
               <select id={`answer-${question.id}`} className="select" value={choice} disabled={busy}
                 onChange={(event) => setChoice(event.target.value)}>
-                <option value="">No answer selected</option>
+                <option value="">{t("consultation.answer.none")}</option>
                 {matches.map(({ segmentId, text }, index) => (
                   <option key={`${segmentId}:${index}`} value={index} lang={lang}>{text}</option>
                 ))}
@@ -304,26 +322,26 @@ function QuestionReviewRow({
           )}
           {quote ? (
             <div className="visit-quote">
-              <p className="field-label">Transcript quote</p>
+              <p className="field-label">{t("consultation.answer.quote")}</p>
               <blockquote className="segment-text" lang={lang}>{quote.text}</blockquote>
-              {unknownSpeaker && <p className={answered ? "row-meta" : "visit-attribution"}>{answered ? "Speaker confirmed for this answer" : "Confirm who said this before saving"}</p>}
+              {unknownSpeaker && <p className={answered ? "row-meta" : "visit-attribution"}>{answered ? t("consultation.answer.speakerConfirmed") : t("consultation.answer.confirmSpeaker")}</p>}
             </div>
           ) : !matches.length && (
             <p className="hint" role="status">
-              {checking ? "Checking the transcript…" : matchingUnavailable
-                ? "Automatic matching is unavailable. You can still review the transcript."
-                : "No clear answer found."}
+              {checking ? t("consultation.answer.checkingTranscript") : matchingUnavailable
+                ? t("consultation.answer.unavailable")
+                : t("consultation.answer.notFound")}
             </p>
           )}
           <div className="actions">
             {answered ? (
-              <button type="button" className="button button-ghost" disabled={busy} onClick={() => saveFromDetails(null)}>Reopen question</button>
+              <button type="button" className="button button-ghost" disabled={busy} onClick={() => saveFromDetails(null)}>{t("consultation.answer.reopen")}</button>
             ) : (
               <>
                 {quote && (
                   <button type="button" className="button button-primary" disabled={busy}
                     onClick={() => saveFromDetails({ segmentId: quote.segmentId, excerpt: quote.text, confirmDoctor: unknownSpeaker })}>
-                    {unknownSpeaker ? "Confirm the doctor said this" : "Mark answered"}
+                    {unknownSpeaker ? t("consultation.answer.confirmDoctor") : t("consultation.answer.mark")}
                   </button>
                 )}
                 {playback}

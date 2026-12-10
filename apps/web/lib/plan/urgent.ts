@@ -161,6 +161,3 @@ export const isUrgent = (text: string): boolean => {
   const t = normalize(text);
   return NORMALIZED.some((p) => t.includes(p));
 };
-
-export const URGENT_MESSAGE = "This may be an emergency. Seek emergency medical help now. In India, call 112.";
-export const URGENT_DISCLAIMER = "This is not a diagnosis and Sva does not monitor you.";

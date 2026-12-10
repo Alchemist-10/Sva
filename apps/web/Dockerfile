@@ -10,12 +10,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY apps/web ./
 RUN npm run build
 
-FROM node:22.20.0-bookworm-slim AS run
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
-WORKDIR /app
-COPY --from=build --chown=node:node /src/apps/web/.next/standalone ./
-COPY --from=build --chown=node:node /src/apps/web/.next/static ./.next/static
-COPY --from=build --chown=node:node /src/apps/web/public ./public
-USER node
-EXPOSE 3000
-CMD ["node", "server.js"]
+# Interim edge: serves the static export and proxies /api/* to the API (see Caddyfile).
+FROM caddy:2.11.9-alpine AS run
+COPY --from=build /src/apps/web/out /srv
+COPY apps/web/Caddyfile /etc/caddy/Caddyfile
+EXPOSE 80

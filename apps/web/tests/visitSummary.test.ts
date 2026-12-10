@@ -39,9 +39,9 @@ describe("visit summary", () => {
     });
     expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/question-matches", expect.objectContaining({ method: "POST" }));
     expect(groups.map(({ label, quotes }) => [label, quotes[0].text])).toEqual([
-      ["Medicines", "Take the medicine paracetamol."],
-      ["Follow-up", "Come back on Tuesday."],
-      ["Next steps", "Do not bring the report."],
+      ["medicines", "Take the medicine paracetamol."],
+      ["followUp", "Come back on Tuesday."],
+      ["nextSteps", "Do not bring the report."],
     ]);
   });
 
@@ -64,8 +64,8 @@ describe("visit summary", () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(groups.map(({ label, quotes }) => [label, quotes.map(({ text }) => text)])).toEqual([
-      ["Test to arrange", ["Get a urine test.", "Please get a blood test before the next visit."]],
-      ["Medicine course", ["Finish the antibiotic course."]],
+      ["testToArrange", ["Get a urine test.", "Please get a blood test before the next visit."]],
+      ["medicineCourse", ["Finish the antibiotic course."]],
     ]);
   });
 });

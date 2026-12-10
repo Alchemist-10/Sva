@@ -11,24 +11,31 @@ import { fmtDateLong } from "@/lib/plan/dates";
 import { fmtMeal, fmtQty } from "@/lib/plan/format";
 import { DUE_WINDOW_MIN, type DoseSnooze, type DoseState, earlierVersionReport, localTimeIn, type Occurrence, todaysOccurrences } from "@/lib/plan/occurrences";
 import { snoozeChoices, snoozeEnd } from "@/lib/plan/snooze";
+import { nextDose, todayState } from "@/lib/plan/today";
 import { type Session, StaleSessionError } from "@/lib/session/session";
+import { useT } from "@/lib/i18n/context";
+import type { MessageKey } from "@/lib/i18n/messages";
 import { AyuAvatar } from "./ayu/AyuAvatar";
 import { IconInput, Sheet, Steps } from "./ui/Sheet";
 import { useProfiles } from "./ProfileProvider";
 
-const STATE: Record<DoseState, { label: string; cls: string }> = {
-  upcoming: { label: "Upcoming", cls: "" },
-  due: { label: "Due now", cls: "state-pending" },
-  snoozed: { label: "Snoozed", cls: "" },
-  not_reported: { label: "Not reported", cls: "" },
-  taken: { label: "Reported taken", cls: "state-ready" },
-  skipped: { label: "Reported skipped", cls: "" },
+const STATE: Record<DoseState, { label: MessageKey; cls: string }> = {
+  upcoming: { label: "today.dose.stateUpcoming", cls: "" },
+  due: { label: "today.dose.stateDue", cls: "state-pending" },
+  snoozed: { label: "today.dose.stateSnoozed", cls: "" },
+  not_reported: { label: "today.dose.stateNotReported", cls: "" },
+  taken: { label: "today.dose.stateTaken", cls: "state-ready" },
+  skipped: { label: "today.dose.stateSkipped", cls: "" },
 };
 
 const PRIORITY: Record<DoseState, number> = { due: 0, snoozed: 1, upcoming: 2, not_reported: 3, taken: 4, skipped: 4 };
 
 const TICK_MS = 30_000;
-const SNOOZE_LABEL: Record<SnoozeMinutes, string> = { 15: "15 min", 30: "30 min", 60: "1 hour" };
+const SNOOZE_LABEL: Record<SnoozeMinutes, MessageKey> = {
+  15: "today.dose.snooze15",
+  30: "today.dose.snooze30",
+  60: "today.dose.snooze60",
+};
 
 // Recomputes on open, when the page returns to the foreground, and every 30 s
 // while visible. Nothing runs while the app is closed (SPEC ADR-007).
@@ -52,6 +59,9 @@ type Data = { profileId: string; plans: MedicationPlan[]; reports: Awaited<Retur
 
 export function TodayDoses() {
   const { active, plans, doses, session: manager } = useProfiles();
+  const t = useT();
+  const statusWord = (s: string) =>
+    t(s === "taken" ? "today.dose.statusTaken" : "today.dose.statusSkipped");
   const now = useForegroundClock();
   const [data, setData] = useState<Data | null>(null);
   const [editing, setEditing] = useState<{ key: string; time: string } | null>(null);
@@ -81,22 +91,25 @@ export function TodayDoses() {
   // Reload stored data whenever the clock ticks (open, foreground, timer).
   useEffect(() => {
     let live = true;
-    load().then((d) => live && d && setData(d), () => live && setError("Couldn't read today's doses."));
+    load().then(
+      (d) => live && d && setData(d),
+      () => live && setError(t("today.dose.loadError")),
+    );
     return () => {
       live = false;
     };
-  }, [load, now]);
+  }, [load, now, t]);
 
   if (!active || !data || data.profileId !== active.id) return null;
   if (data.plans.length === 0)
     return (
       <div className="empty-state">
         <AyuAvatar state="sleeping" size={88} />
-        <span className="row-title">No care plan yet</span>
-        <span>Record a consultation, or open the fictional example, and verify what the doctor said.</span>
+        <span className="row-title">{t("today.dose.noPlanTitle")}</span>
+        <span>{t("today.dose.noPlanBody")}</span>
         <Link href="/consultation" className="button button-primary">
           <Mic size={18} strokeWidth={1.75} aria-hidden="true" />
-          Start a consultation
+          {t("today.dose.startConsultation")}
         </Link>
       </div>
     );
@@ -118,7 +131,7 @@ export function TodayDoses() {
       const d = await manager.guard(s, load());
       if (d) setData(d);
     } catch (e) {
-      if (!(e instanceof StaleSessionError)) setError("Choose a time like 09:30.");
+      if (!(e instanceof StaleSessionError)) setError(t("today.dose.timeHint"));
     }
   };
 
@@ -128,10 +141,18 @@ export function TodayDoses() {
     try {
       const r = await manager.commit(s, (pid) => doses.report({ activeProfileId: pid, occurrenceId: o.id, status, now: new Date() }));
       setError(null);
-      setNotice(r.created ? `Saved as self-reported ${status}.` : `Already reported as ${r.report.status}. Nothing was changed.`);
+      setNotice(
+        r.created
+          ? t("today.dose.saved", { status: statusWord(status) })
+          : t("today.dose.already", { status: statusWord(r.report.status) }),
+      );
     } catch (e) {
       if (e instanceof StaleSessionError) return;
-      setError(e instanceof ReportRejected ? "This dose is no longer in today's schedule for this profile. Nothing was saved." : "Couldn't save the report. Nothing was saved.");
+      setError(
+        e instanceof ReportRejected
+          ? t("today.dose.notScheduled")
+          : t("today.dose.saveReportError"),
+      );
     }
     setReporting(null);
     const d = await manager.guard(s, load()).catch(() => null);
@@ -145,20 +166,24 @@ export function TodayDoses() {
     try {
       const r = await manager.commit(s, (pid) => doses.snooze({ activeProfileId: pid, occurrenceId: o.id, minutes, until, previewedAt, now: new Date() }));
       setError(null);
-      setNotice(r.created ? `Snoozed until ${clock(r.snooze.until)} today. The doctor's timing is unchanged.` : `Already snoozed until ${clock(r.snooze.until)}. Nothing was changed.`);
+      setNotice(
+        r.created
+          ? t("today.dose.snoozed", { time: clock(r.snooze.until) })
+          : t("today.dose.alreadySnoozed", { time: clock(r.snooze.until) }),
+      );
     } catch (e) {
       if (e instanceof StaleSessionError) return;
       const reason = e instanceof SnoozeRejected ? e.reason : null;
       setError(
         reason === "preview expired" || reason === "snooze time does not match the preview"
-          ? "That preview is out of date. Open Snooze again to see the new time. Nothing was saved."
+          ? t("today.dose.snoozeOutOfDate")
           : reason === "snooze ends after midnight"
-            ? "A snooze must end before midnight. Nothing was saved."
+            ? t("today.dose.snoozeMidnight")
             : reason === "dose is already reported"
-              ? "This dose is already reported. Nothing was saved."
+              ? t("today.dose.alreadyReported")
               : reason
-                ? "This dose is no longer in today's schedule for this profile. Nothing was saved."
-                : "Couldn't save the snooze. Nothing was saved.",
+                ? t("today.dose.notScheduled")
+                : t("today.dose.snoozeSaveError"),
       );
     }
     setSnoozing(null);
@@ -166,13 +191,45 @@ export function TodayDoses() {
     if (d) setData(d);
   };
 
-  const when = (o: Occurrence) => (o.medicalTime ? `At ${o.medicalTime} (from the prescription)` : fmtMeal(o.mealTiming));
+  const when = (o: Occurrence) =>
+    o.medicalTime
+      ? t("today.dose.atMedical", { time: o.medicalTime })
+      : fmtMeal(o.mealTiming, t);
+  const next = nextDose(occ);
+  const nextPlan = next ? byId.get(next.planId) : undefined;
+  const dayState = todayState({ activePlans: data.plans.length, occurrences: occ });
+  const askAyu = (
+    <Link href="/consultation" className="button button-glass button-small">
+      {t("today.empty.askAyu")}
+    </Link>
+  );
 
   return (
     <>
-      <h3 className="section-heading">Today&apos;s doses</h3>
+      <h3 className="section-heading">{t("today.dose.heading")}</h3>
+      {next && nextPlan && (
+        <div className="next-dose">
+          <span className="row-meta">{t("today.next.heading")}</span>
+          <span className="row-title">
+            {nextPlan.nameRaw}
+            {nextPlan.strength ? ` ${fmtQty(nextPlan.strength)}` : ""}
+          </span>
+          <span className="row-meta">
+            {[fmtQty(nextPlan.dose), next.mealTiming && !next.medicalTime ? t("today.next.mealReminder", { meal: fmtMeal(next.mealTiming, t) ?? "", time: next.reminderTime }) : next.medicalTime ? t("today.dose.atMedical", { time: next.medicalTime }) : t("today.next.reminder", { time: next.reminderTime })].filter(Boolean).join(" · ")}
+          </span>
+        </div>
+      )}
+      {dayState === "all_reported" && (
+        <>
+          <p className="empty">{t("today.empty.allReported")}</p>
+          {askAyu}
+        </>
+      )}
       {occ.length === 0 ? (
-        <p className="empty">No doses scheduled today.</p>
+        <>
+          <p className="empty">{t("today.empty.noDoses")}</p>
+          {askAyu}
+        </>
       ) : (
         <ul className="rows">
           {occ.map((o) => {
@@ -186,22 +243,37 @@ export function TodayDoses() {
                     <Pill size={18} strokeWidth={1.75} />
                   </span>
                   {p.nameRaw}
-                  {p.strength ? ` ${fmtQty(p.strength)}` : ""} · {fmtQty(p.dose)}
+                  {p.strength ? ` ${fmtQty(p.strength)}` : ""} ·{" "}
+                  {fmtQty(p.dose)}
                 </span>
                 <span className={`state ${prior ? "state-off" : STATE[o.state].cls}`}>
                   {prior
-                    ? "Reported for the previous version"
+                    ? t("today.dose.priorVersion")
                     : o.state === "snoozed" && o.snoozedUntil
-                      ? `Snoozed until ${clock(o.snoozedUntil)}`
-                      : STATE[o.state].label}
+                      ? t("today.dose.snoozedUntil", {
+                          time: clock(o.snoozedUntil),
+                        })
+                      : t(STATE[o.state].label)}
                 </span>
                 {prior && (
                   <span className="row-meta">
-                    This medicine was corrected today. A dose of the previous version was reported {prior.status} today. Check before taking another.
+                    {t("today.dose.priorNote", {
+                      status: statusWord(prior.status),
+                    })}
                   </span>
                 )}
                 <span className="row-meta">
-                  {o.medicalTime ? `At ${o.medicalTime} (from the prescription)` : `${fmtMeal(o.mealTiming)} · reminder ${o.reminderTime} (${o.reminderChosen ? "your choice" : "default, change it"})`}
+                  {o.medicalTime
+                    ? t("today.dose.atMedical", { time: o.medicalTime })
+                    : t("today.dose.reminderLine", {
+                        meal: fmtMeal(o.mealTiming, t) ?? "",
+                        time: o.reminderTime ?? "",
+                        choice: t(
+                          o.reminderChosen
+                            ? "today.dose.yourChoice"
+                            : "today.dose.defaultChange",
+                        ),
+                      })}
                 </span>
                 <div className="dose-actions">
                   {o.state !== "taken" && o.state !== "skipped" && (
@@ -213,10 +285,13 @@ export function TodayDoses() {
                         setSnoozing(null);
                         setReporting({ id: o.id, status: null, review: false, s: manager.current() });
                       }}
-                      aria-label={`Report this dose of ${p.nameRaw}, ${when(o)}`}
+                      aria-label={t("today.dose.reportAria", {
+                        name: p.nameRaw,
+                        when: when(o) ?? "",
+                      })}
                     >
                       <CircleCheck size={16} strokeWidth={1.75} aria-hidden="true" />
-                      Report
+                      {t("today.dose.report")}
                     </button>
                   )}
                   {(o.state === "due" || o.state === "upcoming" || o.state === "snoozed") && (
@@ -228,10 +303,13 @@ export function TodayDoses() {
                         setReporting(null);
                         setSnoozing({ id: o.id, minutes: null, previewedAt: null, s: manager.current() });
                       }}
-                      aria-label={`Snooze the reminder for ${p.nameRaw}, ${when(o)}`}
+                      aria-label={t("today.dose.snoozeAria", {
+                        name: p.nameRaw,
+                        when: when(o) ?? "",
+                      })}
                     >
                       <AlarmClock size={16} strokeWidth={1.75} aria-hidden="true" />
-                      Snooze
+                      {t("today.dose.snooze")}
                     </button>
                   )}
                   {!o.medicalTime && editing?.key !== key && o.state !== "taken" && o.state !== "skipped" && (
@@ -239,10 +317,12 @@ export function TodayDoses() {
                       type="button"
                       className="button button-ghost button-small"
                       onClick={() => setEditing({ key, time: o.reminderTime })}
-                      aria-label={`Change reminder time for ${p.nameRaw}`}
+                        aria-label={t("today.dose.changeTimeAria", {
+                          name: p.nameRaw,
+                        })}
                     >
                       <Clock size={16} strokeWidth={1.75} aria-hidden="true" />
-                      Reminder time
+                        {t("today.dose.reminderTime")}
                     </button>
                   )}
                 </div>
@@ -252,22 +332,34 @@ export function TodayDoses() {
                       <input
                         type="time"
                         className="input"
-                        aria-label={`Reminder time for ${p.nameRaw}`}
+                        aria-label={t("today.dose.timeAria", {
+                          name: p.nameRaw,
+                        })}
                         value={editing.time}
                         onChange={(e) => setEditing({ key, time: e.target.value })}
                       />
                     </IconInput>
                     <button type="button" className="button button-primary button-small" onClick={() => void save(o, editing.time)}>
-                      Save
+                      {t("today.dose.save")}
                     </button>
                     <button type="button" className="button button-ghost button-small" onClick={() => setEditing(null)}>
-                      Cancel
+                      {t("today.dose.cancel")}
                     </button>
                   </span>
                 )}
                 {snoozing?.id === o.id && (
-                  <Sheet title="Snooze this reminder" icon={<AlarmClock size={20} strokeWidth={1.75} />} onClose={() => setSnoozing(null)}>
-                    <div className="form" role="group" aria-label={`Snooze the reminder for ${p.nameRaw}`}>
+                  <Sheet
+                    title={t("today.dose.snoozeTitle")}
+                    icon={<AlarmClock size={20} strokeWidth={1.75} />}
+                    onClose={() => setSnoozing(null)}
+                  >
+                    <div
+                      className="form"
+                      role="group"
+                      aria-label={t("today.dose.snoozeGroup", {
+                        name: p.nameRaw,
+                      })}
+                    >
                       <div className="dose-summary">
                         <span className="dose-icon" aria-hidden="true">
                           <Pill size={18} strokeWidth={1.75} />
@@ -275,17 +367,28 @@ export function TodayDoses() {
                         <span>
                           <span className="row-title">
                             {p.nameRaw}
-                {p.strength ? ` ${fmtQty(p.strength)}` : ""} · {fmtQty(p.dose)}
+                            {p.strength ? ` ${fmtQty(p.strength)}` : ""} ·{" "}
+                            {fmtQty(p.dose)}
                           </span>
-                          <span className="row-meta">Doctor&apos;s timing stays: {when(o)}</span>
+                          <span className="row-meta">
+                            {t("today.dose.timingStays", {
+                              when: when(o) ?? "",
+                            })}
+                          </span>
                         </span>
                       </div>
                       {snoozeChoices(now, active.timezone).length === 0 ? (
-                        <p className="hint">No snooze fits before midnight.</p>
+                        <p className="hint">{t("today.dose.noSnooze")}</p>
                       ) : (
                         <>
-                          <p className="step-question">Remind me again in</p>
-                          <div className="chip-row" role="radiogroup" aria-label="Remind me again in">
+                          <p className="step-question">
+                            {t("today.dose.remindAgain")}
+                          </p>
+                          <div
+                            className="chip-row"
+                            role="radiogroup"
+                            aria-label={t("today.dose.remindAgain")}
+                          >
                             {snoozeChoices(now, active.timezone).map((m) => (
                               <button
                                 key={m}
@@ -295,7 +398,7 @@ export function TodayDoses() {
                                 className="chip"
                                 onClick={() => setSnoozing({ ...snoozing, minutes: m, previewedAt: new Date() })}
                               >
-                                {SNOOZE_LABEL[m]}
+                                {t(SNOOZE_LABEL[m])}
                               </button>
                             ))}
                           </div>
@@ -304,7 +407,9 @@ export function TodayDoses() {
                       {snoozing.minutes && snoozing.previewedAt && (
                         <p className="big-figure" role="status">
                           <span className="figure">{clock(snoozeEnd(snoozing.previewedAt, snoozing.minutes))}</span>
-                          <span className="row-meta">New reminder time today</span>
+                          <span className="row-meta">
+                            {t("today.dose.newTime")}
+                          </span>
                         </p>
                       )}
                       <div className="sheet-actions">
@@ -315,14 +420,22 @@ export function TodayDoses() {
                           onClick={() => snoozing.minutes && snoozing.previewedAt && void saveSnooze(o, snoozing.minutes, snoozing.previewedAt, snoozing.s)}
                         >
                           <Check size={18} strokeWidth={2} aria-hidden="true" />
-                          Save snooze
+                          {t("today.dose.saveSnooze")}
                         </button>
                       </div>
                     </div>
                   </Sheet>
                 )}
                 {reporting?.id === o.id && (
-                  <Sheet title={reporting.review ? "Check and save" : "Report a dose"} icon={<CircleCheck size={20} strokeWidth={1.75} />} onClose={() => setReporting(null)}>
+                  <Sheet
+                    title={
+                      reporting.review
+                        ? t("today.dose.sheetCheck")
+                        : t("today.dose.sheetReport")
+                    }
+                    icon={<CircleCheck size={20} strokeWidth={1.75} />}
+                    onClose={() => setReporting(null)}
+                  >
                     <Steps at={reporting.review ? 2 : 1} of={2} />
                     {!reporting.review ? (
                       <div className="form">
@@ -338,54 +451,72 @@ export function TodayDoses() {
                             <span className="row-meta">{when(o)}</span>
                           </span>
                         </div>
-                        <p className="step-question">What happened with this dose?</p>
-                        <div className="option-grid option-grid-2" role="radiogroup" aria-label="What do you want to report?">
+                        <p className="step-question">
+                          {t("today.dose.whatHappened")}
+                        </p>
+                        <div
+                          className="option-grid option-grid-2"
+                          role="radiogroup"
+                          aria-label={t("today.dose.whatReport")}
+                        >
                           <button type="button" role="radio" aria-checked={reporting.status === "taken"} className="option-tile" onClick={() => setReporting({ ...reporting, status: "taken" })}>
                             <CircleCheck size={22} strokeWidth={1.75} aria-hidden="true" />
-                            <span>I took it</span>
+                            <span>{t("today.dose.took")}</span>
                           </button>
                           <button type="button" role="radio" aria-checked={reporting.status === "skipped"} className="option-tile" onClick={() => setReporting({ ...reporting, status: "skipped" })}>
                             <CircleSlash size={22} strokeWidth={1.75} aria-hidden="true" />
-                            <span>I skipped it</span>
+                            <span>{t("today.dose.skippedIt")}</span>
                           </button>
                         </div>
                         <div className="sheet-actions">
                           <button type="button" className="button button-primary button-large" disabled={!reporting.status} onClick={() => setReporting({ ...reporting, review: true })}>
-                            Next
+                            {t("today.dose.next")}
                             <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" />
                           </button>
                         </div>
                       </div>
                     ) : (
-                      <div className="form" role="group" aria-label={`Report a dose of ${p.nameRaw}`}>
+                      <div
+                        className="form"
+                        role="group"
+                        aria-label={t("today.dose.reportOf", {
+                          name: p.nameRaw,
+                        })}
+                      >
                         <p className="big-figure">
-                          <span className="figure">{reporting.status === "taken" ? "Taken" : "Skipped"}</span>
-                          <span className="row-meta">Self-reported</span>
+                          <span className="figure">
+                            {reporting.status === "taken"
+                              ? t("today.dose.takenWord")
+                              : t("today.dose.skippedWord")}
+                          </span>
+                          <span className="row-meta">
+                            {t("today.state.selfReported")}
+                          </span>
                         </p>
                         <dl className="receipt-fields">
                           <div className="receipt-field">
-                            <dt>Profile</dt>
+                            <dt>{t("today.dose.dtProfile")}</dt>
                             <dd>{active.displayName}</dd>
                           </div>
                           <div className="receipt-field">
-                            <dt>Medicine</dt>
+                            <dt>{t("today.dose.dtMedicine")}</dt>
                             <dd>
                               {p.nameRaw}
                               {p.strength ? ` ${fmtQty(p.strength)}` : ""} · {fmtQty(p.dose)}
                             </dd>
                           </div>
                           <div className="receipt-field">
-                            <dt>Time</dt>
+                            <dt>{t("today.dose.dtTime")}</dt>
                             <dd>{when(o)}</dd>
                           </div>
                           <div className="receipt-field">
-                            <dt>Date</dt>
+                            <dt>{t("today.dose.dtDate")}</dt>
                             <dd>{fmtDateLong(o.date)}</dd>
                           </div>
                         </dl>
                         <div className="sheet-actions sheet-actions-row">
                           <button type="button" className="button button-ghost" onClick={() => setReporting({ ...reporting, review: false })}>
-                            Back
+                            {t("today.dose.back")}
                           </button>
                           <button
                             type="button"
@@ -393,7 +524,7 @@ export function TodayDoses() {
                             onClick={() => reporting.status && void submit(o, reporting.status, reporting.s)}
                           >
                             <Check size={18} strokeWidth={2} aria-hidden="true" />
-                            Save report
+                            {t("today.dose.saveReport")}
                           </button>
                         </div>
                       </div>
@@ -416,8 +547,7 @@ export function TodayDoses() {
         </p>
       )}
       <p className="hint fine-print">
-        A dose shows as due for {DUE_WINDOW_MIN / 60} hours after its time. Reminders only appear while Sva is open; they are not alarms. A reminder time
-        or snooze never changes the doctor&apos;s instruction. Reports are self-reported and kept only on this device.
+        {t("today.dose.fine", { hours: DUE_WINDOW_MIN / 60 })}
       </p>
     </>
   );

@@ -2,11 +2,19 @@
 
 import { useEffect, useState } from "react";
 import type { MeasurementTask } from "@/lib/db/plans";
+import type { MessageKey } from "@/lib/i18n/messages";
+import { useT } from "@/lib/i18n/context";
 import { MS_FREQ } from "@/lib/plan/measurement";
 import { useProfiles } from "./ProfileProvider";
 
+const FREQ_KEY: Record<keyof typeof MS_FREQ, MessageKey> = {
+  daily: "today.freq.daily",
+  twice_daily: "today.freq.twiceDaily",
+  weekly: "today.freq.weekly",
+};
 export function TodayMeasurements() {
   const { active, plans } = useProfiles();
+  const t = useT();
   const [list, setList] = useState<{ profileId: string; items: MeasurementTask[] } | null>(null);
 
   useEffect(() => {
@@ -25,14 +33,18 @@ export function TodayMeasurements() {
   if (items.length === 0) return null;
   return (
     <>
-      <h3 className="section-heading">Measurements to take</h3>
+      <h3 className="section-heading">{t("today.measure.toTake")}</h3>
       <ul className="rows">
         {items.map((m) => (
           <li key={m.id} className="row">
             <span className="row-title">{m.metric}</span>
-            <span className="state state-ready">Confirmed</span>
-            <span className="row-meta">{[MS_FREQ[m.frequency], m.timing].filter(Boolean).join(" · ")}</span>
-            <span className="row-meta">No unit or target given</span>
+            <span className="state state-ready">
+              {t("today.state.confirmed")}
+            </span>
+            <span className="row-meta">
+              {[t(FREQ_KEY[m.frequency]), m.timing].filter(Boolean).join(" · ")}
+            </span>
+            <span className="row-meta">{t("today.measure.noUnit")}</span>
           </li>
         ))}
       </ul>

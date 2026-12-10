@@ -1,7 +1,6 @@
-import { cpLen, ErrorEnvelope, type TranscriptRevision } from "@sva/contracts";
+import { cpLen, type TranscriptRevision } from "@sva/contracts";
 import { IDBFactory } from "fake-indexeddb";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { POST } from "../app/api/extract/route";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { checkResponse, extractRequest, prefill, suggestMedications } from "../lib/consultation/extract";
 import { editSegment, newSegment } from "../lib/consultation/segments";
 import { ConsultationRepository } from "../lib/db/consultations";
@@ -194,49 +193,11 @@ describe("suggestMedications", () => {
     const t = transcript([DEMO]);
     await expect(suggestMedications(t, { sessionId: crypto.randomUUID(), consultationAt: "2026-11-30T05:00:00Z", timezone: "Asia/Kolkata", signal: new AbortController().signal })).rejects.toThrow("unavailable");
   });
-});
 
-describe("POST /api/extract", () => {
-  let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
-  beforeEach(() => {
-    fetchMock = vi.fn<typeof fetch>();
-    vi.stubGlobal("fetch", fetchMock);
-    vi.stubEnv("API_INTERNAL_URL", "http://api:8000");
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
-  });
-  const req = (body: unknown, headers: Record<string, string> = {}) =>
-    new Request("http://localhost:3000/api/extract", { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json", ...headers } });
-
-  it("forwards a valid request to the fixed route and returns the validated reply", async () => {
+  it("treats a reply that breaks the contract as unavailable, not as suggestions", async () => {
     const t = transcript([DEMO]);
-    const body = extractRequest(t, crypto.randomUUID(), "2026-11-30T05:00:00Z", "Asia/Kolkata");
-    fetchMock.mockResolvedValue(Response.json(reply(1, [demoProposal(t)])));
-    const r = await POST(req(body));
-    expect(r.status).toBe(200);
-    expect(r.headers.get("cache-control")).toBe("no-store");
-    expect((await r.json()).candidates).toHaveLength(1);
-    expect(fetchMock).toHaveBeenCalledExactlyOnceWith("http://api:8000/v1/extract", expect.objectContaining({ method: "POST", redirect: "error" }));
-  });
-
-  it("rejects invalid, cross-origin and non-JSON requests before forwarding", async () => {
-    expect((await POST(req({ revision: 1 }))).status).toBe(422);
-    const t = transcript([DEMO]);
-    const body = extractRequest(t, crypto.randomUUID(), "2026-11-30T05:00:00Z", "Asia/Kolkata");
-    expect((await POST(req(body, { origin: "http://other.test" }))).status).toBe(403);
-    expect((await POST(req(body, { "content-type": "text/plain" }))).status).toBe(415);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("does not pass on a reply that breaks the contract", async () => {
-    const t = transcript([DEMO]);
-    const body = extractRequest(t, crypto.randomUUID(), "2026-11-30T05:00:00Z", "Asia/Kolkata");
-    fetchMock.mockResolvedValue(Response.json({ ...reply(1, [demoProposal(t)]), applied: true }));
-    const r = await POST(req(body));
-    expect(r.status).toBe(502);
-    expect(ErrorEnvelope.parse(await r.json()).error.code).toBe("INTERNAL_ERROR");
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(Response.json({ ...reply(1, [demoProposal(t)]), applied: true })));
+    await expect(suggestMedications(t, { sessionId: crypto.randomUUID(), consultationAt: "2026-11-30T05:00:00Z", timezone: "Asia/Kolkata", signal: new AbortController().signal })).rejects.toThrow("unexpected reply");
   });
 });
 

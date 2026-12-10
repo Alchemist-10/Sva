@@ -1,9 +1,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { ErrorEnvelope, IntentRequest, type IntentResult } from "@sva/contracts";
+import { IntentRequest, type IntentResult } from "@sva/contracts";
 import { IDBFactory } from "fake-indexeddb";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { POST } from "../app/api/intent/route";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   answer,
   consultationAnswer,
@@ -546,61 +545,6 @@ describe("zero record mutations", () => {
     expect(chose).toBeGreaterThan(0);
     expect(await dump(db)).toEqual(before);
     for (const s of spies) expect(s).not.toHaveBeenCalled();
-  });
-});
-
-describe("POST /api/intent", () => {
-  const URL = "http://localhost:3000/api/intent";
-  const ORIGIN = "http://localhost:3000";
-  const body = { sessionId: SESSION, utterance: "What is due today?", locale: "en-IN", pending: null, allowed: [] };
-  const post = (data: unknown, origin = ORIGIN) =>
-    new Request(URL, { method: "POST", body: typeof data === "string" ? data : JSON.stringify(data), headers: { origin, "content-type": "application/json" } });
-  let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
-  beforeEach(() => {
-    fetchMock = vi.fn<typeof fetch>();
-    vi.stubGlobal("fetch", fetchMock);
-    vi.stubEnv("API_INTERNAL_URL", "http://api:8000");
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
-  });
-
-  it("forwards a valid request to the fixed upstream path and returns the contract reply", async () => {
-    fetchMock.mockResolvedValue(Response.json({ schemaVersion: "1.0", requestId: SESSION, result: Q("QUERY_TODAY") }));
-    const r = await POST(post(body));
-    expect(r.status).toBe(200);
-    expect(r.headers.get("cache-control")).toBe("no-store");
-    expect(fetchMock.mock.calls[0][0]).toBe("http://api:8000/v1/intent");
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual(body);
-  });
-
-  it("rejects invalid, cross-origin and oversized requests without calling upstream", async () => {
-    for (const [req, status] of [
-      [post({ ...body, history: [] }), 422],
-      [post("{nope"), 422],
-      [post(body, "http://evil.example"), 403],
-      [post({ ...body, utterance: "a".repeat(5000) }), 413],
-    ] as const) {
-      const r = await POST(req);
-      expect(r.status).toBe(status);
-      expect(ErrorEnvelope.safeParse(await r.json()).success).toBe(true);
-    }
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("never passes a write or a non-contract reply through", async () => {
-    fetchMock.mockResolvedValue(Response.json({ schemaVersion: "1.0", requestId: SESSION, result: Q("QUERY_TODAY"), write: { table: "plans" } }));
-    const r = await POST(post(body));
-    expect(r.status).toBe(502);
-    expect(ErrorEnvelope.parse(await r.json()).error.code).toBe("INTERNAL_ERROR");
-  });
-
-  it("reports an unreachable host as PROVIDER_UNAVAILABLE so typing can fall back", async () => {
-    fetchMock.mockRejectedValue(new TypeError("connect ECONNREFUSED"));
-    const r = await POST(post(body));
-    expect(r.status).toBe(503);
-    expect(ErrorEnvelope.parse(await r.json()).error.code).toBe("PROVIDER_UNAVAILABLE");
   });
 });
 

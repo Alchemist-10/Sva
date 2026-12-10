@@ -36,9 +36,13 @@ Things the team found out the hard way. Each entry: what happened, what to do in
 - **2026-12-10: `db.execute<T>()` needs a `type`, not an `interface`.** Drizzle constrains `T` to `Record<string, unknown>`; an interface has no index signature and fails typecheck, a type alias passes. Alias raw-SQL columns to camelCase in `RETURNING` because `execute` skips Drizzle's mapping.
 - **2026-12-10: RLS tests must drop superuser.** The test connection `sva` is a superuser and bypasses RLS even with `FORCE`. Use `SET LOCAL ROLE sva_app` inside a transaction (and roll it back), and set `app.user_id` with `set_config(..., true)`. Roles are cluster-wide, so the role-creating migration must tolerate a concurrent create from another test database.
 - **2026-12-10: Better Auth lowercases emails.** Test sign-in helpers that look up the captured OTP by a mixed-case email find nothing; use lowercase test emails.
+- **2026-12-10: Machine-drafted ml/hi strings ship `reviewed: false`.** They stay drafts until the human review in #137 sets the flag; `check:i18n` only requires the flag to be a boolean, so it will not catch an unreviewed string.
+- **2026-12-10: Pure modules take `t: TFunction = createT("en-IN")`.** English output and existing tests stay unchanged with no caller change. Logic keys (enum values, ids, status codes) never pass through `t()`; only display text does.
 
 ## Hosting
 
+- **2026-12-10: A static export plus no proxy moves security to the edge.** Next cannot set headers, body caps or error envelopes for `/api` once the UI is `output: "export"` (ADR 0002). Caddy (#105) owns them, so a request that skips the edge skips them too.
+- **2026-12-10: Callers validate replies themselves.** With no Next route in between, nothing on the server checks the speech API's reply. Every browser caller parses the reply with the contract schema (`@sva/contracts`) before using it.
 - **2026-11-30: Hugging Face Spaces sleep and need keepalive workflows.** The free Space needed a keepalive cron and a Gradio wrapper, and every hosting difference leaked into UI code (`isHostedDemo`). Sva 1.0 moves to one Azure VM with the same Compose file as local (ADR 0006).
 - **2026-11-30: API image size is dominated by models.** 1.61 GB API image with Whisper base + IndicConformer ml/hi. Budget RAM and disk for every model added; the 4 GB VM is the hard ceiling.
 - **2026-12-10: jsonb reorders object keys.** Comparing a stored jsonb value with the request body by `JSON.stringify` reports false changes; compare with keys sorted.
@@ -52,6 +56,8 @@ Things the team found out the hard way. Each entry: what happened, what to do in
 - **2026-12-10: Committed ml/hi extraction fixtures are Tier 0 output.** `extract-ml-hi.json` and `extract-followups.json` are regenerated from the rules, so any eval on them scores Tier 0 at 100% by construction. A model can only tie or lose there; add independently labelled cases before trusting a Tier 0 vs Tier 1 comparison.
 - **2026-12-10: Ollama 0.30.8 cannot pull `gemma4:e2b`** (registry 412, newer client required). The tag is 3.5 GB of weights plus a 0.99 GB vision projector.
 - **2026-12-10: Closing the `AudioContext` behind `createMediaElementSource` silences that element for good.** The element stays routed into the closed context, so never replay an `<audio>` after its `useAyuLevel` cleanup; create one element per chunk.
+- **2026-12-10: `beforeinstallprompt` fires once at page load.** Capture it app-wide in `lib/platform/install.ts`, not in the component that shows the install button; a component mounted later misses the event.
+- **2026-12-10: Account tokens live in their own IndexedDB database.** They sit in `sva-auth`, separate from `sva`, so health resets never sign out and account deletion never touches health records.
 
 ## Copy and wording gates
 

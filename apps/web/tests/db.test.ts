@@ -72,6 +72,36 @@ describe("ProfileRepository", () => {
     expect((await r.get(meera.id))?.locale).toBe("ml-IN");
   });
 
+  it("loads profiles saved before voice language existed without a voiceLocale", async () => {
+    const r = await repoFor(fresh());
+    const [meera] = await r.seedDemo();
+    const loaded = await r.get(meera.id);
+    expect(loaded).not.toBeNull();
+    expect(loaded?.voiceLocale).toBeUndefined();
+    expect(loaded?.locale).toBe("ml-IN");
+  });
+
+  it("persists voice language across reopening the database", async () => {
+    const f = fresh();
+    const db1 = await openDb(f);
+    const r1 = new ProfileRepository(db1);
+    const [meera] = await r1.seedDemo();
+    await r1.setVoiceLocale(meera.id, "hi-IN");
+    db1.close();
+
+    const r2 = await repoFor(f);
+    expect((await r2.get(meera.id))?.voiceLocale).toBe("hi-IN");
+    expect((await r2.get(meera.id))?.locale).toBe("ml-IN");
+  });
+
+  it("rejects an invalid voice locale without writing", async () => {
+    const r = await repoFor(fresh());
+    const [meera] = await r.seedDemo();
+    await r.setVoiceLocale(meera.id, "hi-IN");
+    await expect(r.setVoiceLocale(meera.id, "ta-IN" as never)).rejects.toThrow();
+    expect((await r.get(meera.id))?.voiceLocale).toBe("hi-IN");
+  });
+
   it("creates validated synthetic profiles and can clear the active one", async () => {
     const r = await repoFor(fresh());
     const p = await r.create({ displayName: "Test", relation: "Self (fictional)", locale: "en-IN", timezone: "Asia/Kolkata" });

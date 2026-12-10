@@ -1,3 +1,5 @@
+import type { TFunction } from "@/lib/i18n/t";
+import { createT } from "@/lib/i18n/t";
 import { isLocalDate, localDateIn } from "./dates";
 import { localTimeIn } from "./occurrences";
 
@@ -38,27 +40,42 @@ export type ObservationDraft = {
 const NUM = /^-?(\d+(\.\d+)?|\.\d+)$/;
 const LEAD = /^-?(\d+(\.\d+)?|\.\d+)\s*(.+)$/;
 
-type Parsed = { value: number; values: null } | { value: null; values: [number, number] } | { issue: string };
+type Parsed =
+  | { value: number; values: null }
+  | { value: null; values: [number, number] }
+  | { issue: string };
 
 // Parses the value as typed. One decimal number (dot as decimal mark), or two
 // numbers "120/80" only when the unit is mmHg (both kept, raw text unchanged).
-export function parseValue(raw: string, unit: string): Parsed {
+export function parseValue(
+  raw: string,
+  unit: string,
+  t: TFunction = createT("en-IN"),
+): Parsed {
   const s = raw.trim();
-  if (!s) return { issue: "Enter the number you measured." };
+  if (!s) return { issue: t("today.obs.valueMissing") };
   if (NUM.test(s)) {
     const n = Number(s);
-    return Number.isFinite(n) ? { value: n, values: null } : { issue: "That number is too large. Check the value." };
+    return Number.isFinite(n)
+      ? { value: n, values: null }
+      : { issue: t("today.obs.valueLarge") };
   }
   const pair = s.split("/").map((x) => x.trim());
   if (pair.length === 2 && pair.every((x) => NUM.test(x))) {
-    if (unit !== PAIR_UNIT) return { issue: `Two numbers like ${s} are only accepted with ${PAIR_UNIT}. Check the value and unit.` };
+    if (unit !== PAIR_UNIT)
+      return { issue: t("today.obs.pairUnit", { value: s, unit: PAIR_UNIT }) };
     const [a, b] = pair.map(Number);
-    return Number.isFinite(a) && Number.isFinite(b) ? { value: null, values: [a, b] } : { issue: "That number is too large. Check the value." };
+    return Number.isFinite(a) && Number.isFinite(b)
+      ? { value: null, values: [a, b] }
+      : { issue: t("today.obs.valueLarge") };
   }
-  if (/^-?\d+,\d+$/.test(s)) return { issue: `Is ${s} a decimal? Type it with a dot, like ${s.replace(",", ".")}.` };
+  if (/^-?\d+,\d+$/.test(s))
+    return {
+      issue: t("today.obs.decimal", { value: s, fixed: s.replace(",", ".") }),
+    };
   const m = LEAD.exec(s);
-  if (m) return { issue: `The value includes "${m[3]}". Type only the number and choose the unit separately.` };
-  return { issue: "The value must be a number, like 130 or 36.6." };
+  if (m) return { issue: t("today.obs.unitInValue", { rest: m[3] }) };
+  return { issue: t("today.obs.valueNotNumber") };
 }
 
 const offsetMs = (at: number, timeZone: string) => {
@@ -89,34 +106,42 @@ export function instantIn(date: string, time: string, timeZone: string): Date | 
   return localDateIn(r, timeZone) === date && localTimeIn(r, timeZone) === time ? r : null;
 }
 
-export function draftObservation(input: ObservationInput, now: Date): { ok: true; draft: ObservationDraft } | { ok: false, issues: string[] } {
+export function draftObservation(
+  input: ObservationInput,
+  now: Date,
+  t: TFunction = createT("en-IN"),
+): { ok: true; draft: ObservationDraft } | { ok: false; issues: string[] } {
   const issues: string[] = [];
   const metric = input.metric.trim();
-  if (!metric) issues.push("What did you measure?");
-  else if (metric.length > METRIC_MAX) issues.push(`Keep what you measured under ${METRIC_MAX} characters.`);
+  if (!metric) issues.push(t("today.obs.metricMissing"));
+  else if (metric.length > METRIC_MAX)
+    issues.push(t("today.obs.metricLong", { max: METRIC_MAX }));
 
   let unit = "";
-  if (!input.unit) issues.push("Which unit was it in? Choose one; Sva never guesses a unit.");
+  if (!input.unit) issues.push(t("today.obs.unitMissing"));
   else if (input.unit === OTHER) {
     unit = input.unitOther.trim();
-    if (!unit) issues.push("Type the unit exactly as shown on the device or report.");
-    else if (unit.length > UNIT_MAX) issues.push(`Keep the unit under ${UNIT_MAX} characters.`);
+    if (!unit) issues.push(t("today.obs.unitOtherMissing"));
+    else if (unit.length > UNIT_MAX)
+      issues.push(t("today.obs.unitLong", { max: UNIT_MAX }));
   } else if ((UNITS as readonly string[]).includes(input.unit)) unit = input.unit;
-  else issues.push("Choose a unit from the list or Other.");
+  else issues.push(t("today.obs.unitChoose"));
 
-  const v = parseValue(input.valueRaw, unit);
+  const v = parseValue(input.valueRaw, unit, t);
   if ("issue" in v) issues.push(v.issue);
 
   let at: Date | null = null;
-  if (!input.date || !input.time) issues.push("When was it measured? Enter the date and time.");
+  if (!input.date || !input.time) issues.push(t("today.obs.whenMissing"));
   else {
     at = instantIn(input.date, input.time, input.timeZone);
-    if (!at) issues.push(`That date or time does not exist in ${input.timeZone}. Check it.`);
-    else if (at.getTime() > now.getTime()) issues.push("That time is in the future. Enter when it was measured.");
+    if (!at) issues.push(t("today.obs.whenInvalid", { zone: input.timeZone }));
+    else if (at.getTime() > now.getTime())
+      issues.push(t("today.obs.whenFuture"));
   }
 
   const context = input.context.trim();
-  if (context.length > CONTEXT_MAX) issues.push(`Keep the context under ${CONTEXT_MAX} characters.`);
+  if (context.length > CONTEXT_MAX)
+    issues.push(t("today.obs.contextLong", { max: CONTEXT_MAX }));
 
   if (issues.length || "issue" in v || !at) return { ok: false, issues };
   return {
@@ -136,7 +161,12 @@ export function draftObservation(input: ObservationInput, now: Date): { ok: true
 }
 
 // Re-checks a draft against its own raw text, unit and time zone (used before writing).
-export function draftIssues(d: ObservationDraft, timeZone: string, now: Date): string[] {
+export function draftIssues(
+  d: ObservationDraft,
+  timeZone: string,
+  now: Date,
+  t: TFunction = createT("en-IN"),
+): string[] {
   const unitOk = (UNITS as readonly string[]).includes(d.unit) ? d.unit : OTHER;
   const r = draftObservation(
     {
@@ -151,6 +181,7 @@ export function draftIssues(d: ObservationDraft, timeZone: string, now: Date): s
       timeZone,
     },
     now,
+    t,
   );
   if (!r.ok) return r.issues;
   const x = r.draft;
@@ -161,7 +192,7 @@ export function draftIssues(d: ObservationDraft, timeZone: string, now: Date): s
     JSON.stringify(x.values) === JSON.stringify(d.values) &&
     x.measuredAt === d.measuredAt &&
     x.context === d.context;
-  return same ? [] : ["The entry changed after it was checked. Preview it again."];
+  return same ? [] : [t("today.obs.changed")];
 }
 
 export const fmtValue = (d: { valueRaw: string; unit: string }) => `${d.valueRaw.trim()} ${d.unit}`;

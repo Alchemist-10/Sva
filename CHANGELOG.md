@@ -21,9 +21,15 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 - `apps/server`: SOS trigger and cancel (`POST /api/v1/subjects/:id/sos`, `POST /api/v1/sos/:id/cancel`) with a 5 s cancel hold, outbox fan-out to `receive_sos` caregivers, rate limits and audit, and `PUT /api/v1/subjects/:id/emergency-card` (#159).
 - `apps/server`: shared summaries (`PUT`/`GET /api/v1/subjects/:id/summary`) and `GET /api/v1/circle` with per-scope field filtering, 24 h stale flag, active SOS, audit rows; `packages/db`: RLS backstop migration with the `sva_app` role on `shared_summaries`, `emergency_cards` and `care_links` (#149).
 - `apps/server/src/notify`: notification outbox with idempotent enqueue, `SKIP LOCKED` worker with backoff and dead-lettering, channel registry, en/ml/hi templates, advisory-locked `scheduleEvery` and `outboxStats` (#151).
+- Sva can be installed as an app, with an install guide and storage check (#118).
 - `scripts/llm-eval`: reproducible Tier 0 vs Gemma 4 E2B eval harness (schema, evidence, field F1, null fidelity, intent safety, latency) with Tier 0 baseline in `docs/research/llm-eval.md`; Tier 1 outcome deferred until a device run (#188).
 - `apps/web/lib/i18n`: typed per-feature catalogs, `t`/`createT`, `Intl` formatters, `LocaleProvider`; app shell strings in en/ml/hi (ml/hi unreviewed drafts), "Early access" tags replace "Demo"; `scripts/check-i18n.mjs` (#116).
 - `contracts/ts/src/blood/compatibility.ts`: cited ABO/RhD donor compatibility table per component (`donorGroupsFor`) for donor matching, verified against NSBC 2022 and Lifeblood, with `docs/research/blood-compatibility.md` (#173).
+- Choose screen and Ayu voice language at onboarding and in Settings (#117).
+- Optional sign-in with an email code and a server account section; health records stay on the device (#119).
+- Readings view with a plain line chart of your own entries (#139).
+- 14-day per-medicine strip of reported doses (#140).
+- Experience kit: steps, state views, coach marks, help sheet and motion tokens (#143).
 
 ### Removed
 
@@ -34,8 +40,15 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 - `DESIGN.md`: updated to 1.0 early-access contract for animated Ayu states, readings, adherence strip, SOS/emergency card, caregiver status pill, inbox, documents and localization (#141).
 - Product posture moves from hackathon demo to showcase product with invited testers; medical-safety rules unchanged (ADR 0001, 0014).
 - Hackathon-era `AGENTS.md` issue protocol replaced by the cold-start ticket workflow (ADR 0015).
+- The interim web edge sets the CSP and security headers, returns JSON errors for oversized requests and compresses responses (#104).
 - Python CI, Dockerfile, and gates (`contracts/python`, `backend`) switched from `pip` to `uv` with `ruff` and `pyright`.
+- The UI builds as a static export and calls the speech API through `apiUrl()`; Next.js proxy routes removed (#104).
 - Onboarding, Settings and About copy moves from demo and hackathon wording to early access: "Early access: do not rely on Sva for medical decisions" on Onboarding and Settings, sample profiles labelled fictional, and About rewritten to list only shipped features and real limits (#103).
+- Consultation screens translated into English, Malayalam and Hindi drafts (#131).
+- Review and receipt screens translated, blocker messages included (#132).
+- Today, medicines, doses, measurements and symptoms translated (#133).
+- Visit preparation, appointments and the emergency card translated (#136).
+- Today shows the next dose, a since-yesterday line and clearer empty states (#138).
 
 ## [1.0.0-hackathon] - 2026-12-01
 

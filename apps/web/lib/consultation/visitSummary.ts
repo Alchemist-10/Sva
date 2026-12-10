@@ -1,14 +1,15 @@
 import { cpLen, QuestionMatchesRequest, QuestionMatchesResponse, type Evidence, type TranscriptRevision, type TranscriptSegment } from "@sva/contracts";
+import { apiUrl } from "@/lib/platform/api";
 import { localDateIn } from "@/lib/plan/dates";
 import { checkFollowUps, checkResponse, requestExtract, type ExtractOptions } from "./extract";
 import { answerExcerpts, answerParagraphs } from "./questions";
 
 const TOPICS = [
-  { label: "Medicines", question: "What medicine did the doctor tell the patient to take?", limit: 3 },
-  { label: "Follow-up", question: "When should the patient come back for the next visit?", limit: 1 },
-  { label: "Next steps", question: "Which report or documents should the patient bring for the next visit?", limit: 2 },
-  { label: "Test to arrange", question: "What test did the clinician ask the patient to get?", limit: 3 },
-  { label: "Medicine course", question: "What did the clinician ask the patient to finish taking, or for how long?", limit: 3 },
+  { label: "medicines", question: "What medicine did the doctor tell the patient to take?", limit: 3 },
+  { label: "followUp", question: "When should the patient come back for the next visit?", limit: 1 },
+  { label: "nextSteps", question: "Which report or documents should the patient bring for the next visit?", limit: 2 },
+  { label: "testToArrange", question: "What test did the clinician ask the patient to get?", limit: 3 },
+  { label: "medicineCourse", question: "What did the clinician ask the patient to finish taking, or for how long?", limit: 3 },
 ] as const;
 
 const DOCUMENT = /\b(?:reports?|prescriptions?|records?|scans?|documents?)\b|रिपोर्ट|रिपोर्टें|റിപ്പോർട്ട്|രേഖ/iu;
@@ -24,7 +25,7 @@ const UNCERTAIN_TASK = /\b(?:no|not|never|stop|skip|unless|if|maybe|might|could|
 type Quote = Pick<TranscriptSegment, "speaker" | "attributionSource"> & { segmentId: string; text: string };
 export type VisitSummaryGroup = { label: (typeof TOPICS)[number]["label"]; quotes: Quote[] };
 export function isVisitTaskGroup(label: VisitSummaryGroup["label"]) {
-  return label === "Test to arrange" || label === "Medicine course";
+  return label === "testToArrange" || label === "medicineCourse";
 }
 
 function taskQuotes(paragraphs: TranscriptSegment[], matches: (text: string) => boolean): Quote[] {
@@ -94,7 +95,7 @@ export async function summarizeVisit(transcript: TranscriptRevision, opts: Extra
   });
   if (request.success) {
     try {
-      const response = await fetch("/api/question-matches", {
+      const response = await fetch(apiUrl("/api/question-matches"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(request.data),
