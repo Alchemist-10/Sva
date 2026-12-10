@@ -128,7 +128,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     deleted,
     // Cancels the profile's in-flight work, deletes through `commit` (#26), then
     // reloads profiles. After a profile delete no profile is active; after a reset
-    // the first demo profile is, as after "Open demo profiles" on a fresh install.
+    // the first demo profile is, as after "Open sample profiles" on a fresh install.
     confirmDelete: async (s, preview, done) => {
       if (!repo || !deletion) return;
       try {
