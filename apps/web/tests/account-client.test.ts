@@ -1,6 +1,8 @@
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import {
+  accountFetch,
   deleteAccount,
   fetchMe,
   requestEmailCode,
@@ -200,6 +202,37 @@ describe("accountFetch", () => {
     const pending = requestEmailCode("someone@example.test", controller.signal);
     controller.abort();
     expect(await pending).toMatchObject({ ok: false, code: "ABORTED" });
+  });
+
+  it("sends PUT with a JSON body and the bearer header", async () => {
+    await setToken("bearer-8");
+    fetchMock.mockResolvedValueOnce(json({ status: true }));
+
+    const r = await accountFetch("/api/v1/me", z.unknown(), {
+      method: "PUT",
+      body: { synthetic: true },
+    });
+
+    expect(r.ok).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/v1/me");
+    expect(init.method).toBe("PUT");
+    expect(init.body).toBe(JSON.stringify({ synthetic: true }));
+    expect((init.headers as Record<string, string>).Authorization).toBe(
+      "Bearer bearer-8",
+    );
+  });
+
+  it("returns ok for a 204 response when the schema is z.undefined()", async () => {
+    await setToken("bearer-9");
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    const r = await accountFetch("/api/v1/me", z.undefined(), {
+      method: "DELETE",
+    });
+
+    expect(r).toMatchObject({ ok: true, data: undefined });
+    expect(await getToken()).toBe("bearer-9");
   });
 });
 

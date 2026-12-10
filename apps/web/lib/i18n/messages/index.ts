@@ -1,10 +1,13 @@
 import type { FeatureCatalog } from "../types";
 import { account } from "./account";
+import { circle } from "./circle";
+import { circleView } from "./circleView";
 import { consultation } from "./consultation";
 import { language } from "./language";
 import { adherence } from "./adherence";
 import { readings } from "./readings";
 import { receipt } from "./receipt";
+import { sharing } from "./sharing";
 import { shell } from "./shell";
 import { today } from "./today";
 import { ux } from "./ux";
@@ -22,6 +25,9 @@ const CATALOGS = [
   readings,
   adherence,
   ux,
+  circle,
+  sharing,
+  circleView,
 ] as const;
 
 type Keys<C> = C extends FeatureCatalog<infer K> ? K : never;
