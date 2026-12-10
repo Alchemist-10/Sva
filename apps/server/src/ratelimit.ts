@@ -48,7 +48,7 @@ export class RateLimiter {
   }
 }
 
-function clientIp(c: Context): string {
+export function clientIp(c: Context): string {
   // Caddy is the only client in production and sets X-Forwarded-For.
   const fwd = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
   if (fwd) return fwd;

@@ -1,13 +1,16 @@
 import { serve } from "@hono/node-server";
 import { createApp } from "./app";
+import { createAuth } from "./auth/betterAuth";
 import { closeDb, initDb } from "./db";
 import { getEnv } from "./env";
 import { createLogger } from "./log";
+import { selectMailer } from "./mail/mailer";
 
 const env = getEnv();
 const logger = createLogger(undefined, env.LOG_LEVEL);
 const db = initDb(env.DATABASE_URL);
-const app = createApp({ db, logger });
+const auth = createAuth(db, env, selectMailer(env, logger), logger);
+const app = createApp({ db, logger, auth, secret: env.BETTER_AUTH_SECRET });
 
 const server = serve({ fetch: app.fetch, port: env.PORT, hostname: env.HOST }, (info) => {
   logger.info("server listening", { meta: { port: info.port } });
