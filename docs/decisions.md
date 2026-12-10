@@ -130,3 +130,9 @@ Index of the decisions made when moving from hackathon demo to showcase product.
 
 - **Shared files:** a foundation commit created and registered the language and account catalogs; the Settings account mount, Onboarding sign-in link and `MIGRATED_DIRS` entries landed in one integration commit.
 - **CI ordering:** web tests run before build, so the built-client privacy scan skips; left to #111.
+
+## 2026-12-10: M1 i18n coverage and metadata titles (#131 to #143)
+
+- **Metadata titles:** server-component pages that export `metadata` translate their PageHeader through a small exported client wrapper that calls `useT()` (VisitsHeader, MedicinesView, ReadingsHeader, ConsultationPageHeader). Metadata titles stay English, because Next metadata cannot call hooks.
+- **Directory coverage:** `check-i18n` only walks directories, so `MIGRATED_DIRS` lists whole directories only. Directories added: `components/consultation`, `app/consultation`, `components/receipt`, `components/readings`, `app/readings`, `components/ui`, `components/today`, `app/medicines`, `app/appointments`.
+- **Uncovered files:** these M1 files are not in a fully migrated directory, so the check does not cover them yet: `app/page.tsx` (the `app/` directory holds other pages), `components/TodayDoses.tsx`, `components/TodayMeasurements.tsx`, `components/TodayMedications.tsx`, `components/TodayNotes.tsx`, `components/TodayDate.tsx`, `components/RecordMeasurement.tsx`, `components/RecordSymptom.tsx`, `components/FollowUps.tsx`, `components/VisitPreparation.tsx`, `components/EmergencyCard.tsx`, `components/AdherenceStrip.tsx`, `components/SinceYesterday.tsx`, `components/ayu/UrgentHelp.tsx` (the `ayu/` directory holds AskAyu and AyuAvatar, which are not in this list). Add them to the check when their directory is fully migrated or the script supports file paths.

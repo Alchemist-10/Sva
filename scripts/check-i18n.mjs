@@ -9,7 +9,7 @@ const WEB = join(ROOT, "apps/web");
 const ts = createRequire(join(WEB, "package.json"))("typescript");
 
 // Directories whose TSX must render every user-visible string through t(). Feature i18n tickets append here.
-const MIGRATED_DIRS = ["apps/web/components/shell", "apps/web/components/settings", "apps/web/components/account", "apps/web/app/account"];
+const MIGRATED_DIRS = ["apps/web/components/shell", "apps/web/components/settings", "apps/web/components/account", "apps/web/app/account", "apps/web/components/consultation", "apps/web/app/consultation", "apps/web/components/receipt", "apps/web/components/readings", "apps/web/app/readings", "apps/web/components/ui", "apps/web/components/today", "apps/web/app/medicines", "apps/web/app/appointments"];
 const ATTRS = new Set(["aria-label", "placeholder", "title", "alt"]);
 // Brand names stay untranslated.
 const ALLOWED = new Set(["sva", "Sva", "Ayu"]);

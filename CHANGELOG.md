@@ -26,6 +26,9 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 - `contracts/ts/src/blood/compatibility.ts`: cited ABO/RhD donor compatibility table per component (`donorGroupsFor`) for donor matching, verified against NSBC 2022 and Lifeblood, with `docs/research/blood-compatibility.md` (#173).
 - Choose screen and Ayu voice language at onboarding and in Settings (#117).
 - Optional sign-in with an email code and a server account section; health records stay on the device (#119).
+- Readings view with a plain line chart of your own entries (#139).
+- 14-day per-medicine strip of reported doses (#140).
+- Experience kit: steps, state views, coach marks, help sheet and motion tokens (#143).
 
 ### Removed
 
@@ -40,6 +43,11 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 - Python CI, Dockerfile, and gates (`contracts/python`, `backend`) switched from `pip` to `uv` with `ruff` and `pyright`.
 - Onboarding, Settings and About now describe Sva as early access instead of a demo (#103).
 - The UI builds as a static export and calls the speech API through `apiUrl()`; Next.js proxy routes removed (#104).
+- Consultation screens translated into English, Malayalam and Hindi drafts (#131).
+- Review and receipt screens translated, blocker messages included (#132).
+- Today, medicines, doses, measurements and symptoms translated (#133).
+- Visit preparation, appointments and the emergency card translated (#136).
+- Today shows the next dose, a since-yesterday line and clearer empty states (#138).
 
 ## [1.0.0-hackathon] - 2026-12-01
 
