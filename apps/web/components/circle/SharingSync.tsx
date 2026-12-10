@@ -17,16 +17,25 @@ export function SharingSync() {
 
   useEffect(() => {
     if (status !== "signed_in" || !active || !plans || !doses || !observations || !sharing) return;
+    const ac = new AbortController();
     const ctx: SyncContext = {
       manager,
       session: manager.current(),
       profile: active,
       repos: { plans, doses, observations, sharing },
       signedIn: true,
+      signal: ac.signal,
     };
-    const run = () => {
-      if (document.visibilityState !== "visible") return;
-      for (const task of SYNC_TASKS) task(ctx).catch(() => undefined);
+    // A tick is skipped while the previous run is still waiting on the network, so runs never overlap.
+    let running = false;
+    const run = async () => {
+      if (document.visibilityState !== "visible" || running) return;
+      running = true;
+      try {
+        for (const task of SYNC_TASKS) await task(ctx).catch(() => undefined);
+      } finally {
+        running = false;
+      }
     };
     let timer: ReturnType<typeof setInterval> | null = null;
     const stop = () => {
@@ -46,6 +55,7 @@ export function SharingSync() {
     return () => {
       document.removeEventListener("visibilitychange", sync);
       stop();
+      ac.abort();
     };
   }, [status, active, plans, doses, observations, sharing, manager]);
 

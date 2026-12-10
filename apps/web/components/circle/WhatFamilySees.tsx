@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import { useProfiles, useSession } from "@/components/ProfileProvider";
 import { PageHeader } from "@/components/shell/AppShell";
+import { useAccount } from "@/lib/account/useAccount";
 import type { SharingRecord } from "@/lib/db/sharing";
 import { useLocale, useT } from "@/lib/i18n/context";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { formatDateTime } from "@/lib/i18n/t";
-import { loadSummaryInput } from "@/lib/sharing/publish";
+import { loadSummaryInput, publishSummary } from "@/lib/sharing/publish";
 import { buildSharedSummary } from "@/lib/sharing/summary";
 import { StaleSessionError } from "@/lib/session/session";
 
@@ -34,6 +35,7 @@ export function WhatFamilySees() {
   const locale = useLocale();
   const { active, plans, doses, observations, sharing, session } = useProfiles();
   const current = useSession();
+  const { status } = useAccount();
   const [shown, setShown] = useState<Shown | null>(null);
   const [failedFor, setFailedFor] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
@@ -46,7 +48,10 @@ export function WhatFamilySees() {
       .then(async (input) => ({ summary: buildSharedSummary(input), record: await sharing.get(profileId) }))
       .then(
         (view) => {
-          if (session.isCurrent(current)) setShown({ profileId, ...view });
+          if (session.isCurrent(current)) {
+            setShown({ profileId, ...view });
+            setFailedFor(null);
+          }
         },
         () => {
           if (session.isCurrent(current)) setFailedFor(profileId);
@@ -58,7 +63,12 @@ export function WhatFamilySees() {
     if (!sharing) return;
     try {
       await session.commit(current, (id) => sharing.setShareReadings(id, id, value));
+      setFailedFor(null);
       setReloadCount((n) => n + 1);
+      // Sends the change now so an opt-out does not wait for the next foreground sync; the result is only recorded.
+      if (active && plans && doses && observations) {
+        publishSummary({ manager: session, session: session.current(), profile: active, repos: { plans, doses, observations, sharing }, signedIn: status === "signed_in" }, active.id).catch(() => undefined);
+      }
     } catch (e) {
       if (e instanceof StaleSessionError) return;
       setFailedFor(active?.id ?? null);
@@ -66,7 +76,17 @@ export function WhatFamilySees() {
   };
 
   if (!active) return <p className="hint">{t("sharing.noProfile")}</p>;
-  if (failedFor === active.id) return <p className="hint">{t("sharing.loadError")}</p>;
+  if (failedFor === active.id)
+    return (
+      <>
+        <p className="hint">{t("sharing.loadError")}</p>
+        <div className="actions">
+          <button type="button" className="button button-ghost" onClick={() => setReloadCount((n) => n + 1)}>
+            {t("sharing.retry")}
+          </button>
+        </div>
+      </>
+    );
   if (!shown || shown.profileId !== active.id) return null;
 
   const { summary, record } = shown;

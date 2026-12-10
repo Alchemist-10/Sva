@@ -127,6 +127,16 @@ describe("publishSummary", () => {
     expect((await repos.sharing.get(meera.id)).lastPublishedAt).toBeNull();
   });
 
+  it("sends again after a reset even when the content is unchanged", async () => {
+    const { ctx, meera, repos } = await seed();
+    await setToken("bearer-1");
+    route([link(meera.id, "active")]);
+    expect(await publishSummary(ctx(), meera.id, { now: NOW })).toEqual({ status: "published" });
+    await repos.sharing.resetPublish(meera.id, meera.id);
+    expect(await publishSummary(ctx(), meera.id, { now: NOW })).toEqual({ status: "published" });
+    expect(sentPuts()).toHaveLength(2);
+  });
+
   it("stores nothing when the profile switches while the request is in flight", async () => {
     const { ctx, meera, arjun, manager, repos } = await seed();
     await setToken("bearer-1");

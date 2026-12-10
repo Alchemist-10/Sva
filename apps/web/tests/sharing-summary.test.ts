@@ -58,6 +58,31 @@ describe("buildSharedSummary", () => {
     ]);
   });
 
+  it("drops an over-long reading and still builds the doses", () => {
+    const s = buildSharedSummary(
+      input({
+        shareReadings: true,
+        readings: [
+          { metric: "blood pressure", value: "9".repeat(41), unit: "mmHg", recordedAt: "2026-12-09T06:00:00Z" },
+          { metric: "pulse", value: "72", unit: "bpm", recordedAt: "2026-12-09T06:00:00Z" },
+        ],
+      }),
+    );
+    expect(s.readings).toEqual([{ metric: "pulse", value: "72", unit: "bpm", recordedAt: "2026-12-09T06:00:00Z" }]);
+    expect(s.doses).toHaveLength(2);
+    expect(SharedSummary.safeParse(s).success).toBe(true);
+  });
+
+  it("truncates an over-long medicine label to 120 code points", () => {
+    const s = buildSharedSummary(input({ medicineLabels: { [PLAN]: "\u{1F48A}".repeat(130) } }));
+    expect(s.doses[0].medicineLabel).toBe("\u{1F48A}".repeat(120));
+    expect(SharedSummary.safeParse(s).success).toBe(true);
+  });
+
+  it("leaves out a dose whose medicine has no name", () => {
+    expect(buildSharedSummary(input({ medicineLabels: {} })).doses).toEqual([]);
+  });
+
   it("output passes the shared contract and rejects extra keys", () => {
     const s = buildSharedSummary(input({ shareReadings: true }));
     expect(SharedSummary.parse(s)).toEqual(s);

@@ -28,6 +28,8 @@ export type SyncContext = {
   profile: Profile;
   repos: SummaryRepos;
   signedIn: boolean;
+  // Aborted when the sync view goes away; a request cut short this way is not recorded as an error.
+  signal?: AbortSignal;
 };
 
 // Gathers the same inputs TodayDoses uses, plus the follow-up and readings the owner may share.
@@ -88,12 +90,12 @@ async function publishOnce(ctx: SyncContext, profileId: string, now: Date): Prom
   const { repos, manager, session } = ctx;
 
   const built = await buildHashed(repos, ctx.profile, now).catch(() => null);
-  if (!built) return { status: "failed", reason: "invalid_summary", retryable: false };
+  if (!built) return failWith(ctx, profileId, "invalid_summary", false);
   const { summary, hash } = built;
   const record: SharingRecord = await repos.sharing.get(profileId);
   if (record.lastPayloadHash === hash) return { status: "unchanged" };
 
-  const links = await manager.guard(session, accountFetch(`/api/v1/subjects/${encodeURIComponent(profileId)}/links`, ListLinksResponse));
+  const links = await manager.guard(session, accountFetch(`/api/v1/subjects/${encodeURIComponent(profileId)}/links`, ListLinksResponse, { signal: ctx.signal }));
   if (!links.ok) {
     if (links.code === "NOT_FOUND") return skipped("no_active_link");
     return failWith(ctx, profileId, links.code, links.retryable);
@@ -101,7 +103,7 @@ async function publishOnce(ctx: SyncContext, profileId: string, now: Date): Prom
   if (!links.data.links.some((l) => l.status === "active")) return skipped("no_active_link");
 
   const body = PutSummaryRequest.parse({ summary });
-  const put = await manager.guard(session, accountFetch(`/api/v1/subjects/${encodeURIComponent(profileId)}/summary`, z.undefined(), { method: "PUT", body }));
+  const put = await manager.guard(session, accountFetch(`/api/v1/subjects/${encodeURIComponent(profileId)}/summary`, z.undefined(), { method: "PUT", body, signal: ctx.signal }));
   if (!put.ok) return failWith(ctx, profileId, put.code, put.retryable);
 
   await manager.guard(session, repos.sharing.recordPublish(profileId, { hash, at: now }));
@@ -109,6 +111,7 @@ async function publishOnce(ctx: SyncContext, profileId: string, now: Date): Prom
 }
 
 async function failWith(ctx: SyncContext, profileId: string, code: string, retryable: boolean): Promise<PublishResult> {
+  if (ctx.signal?.aborted) return skipped("aborted");
   try {
     await ctx.manager.guard(ctx.session, ctx.repos.sharing.recordError(profileId, code));
   } catch (e) {

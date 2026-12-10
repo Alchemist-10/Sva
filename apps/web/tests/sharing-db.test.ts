@@ -44,6 +44,14 @@ describe("SharingRepository", () => {
     expect(await repo.get(meera)).toMatchObject({ lastPublishedAt: AT.toISOString(), lastPayloadHash: "abc", lastError: "http_503" });
   });
 
+  it("resets the publish state so the next send is not skipped", async () => {
+    const { repo, meera } = await seed();
+    await repo.recordPublish(meera, { hash: "abc", at: AT });
+    await repo.recordError(meera, "http_503");
+    await repo.resetPublish(meera, meera);
+    expect(await repo.get(meera)).toMatchObject({ lastPublishedAt: null, lastPayloadHash: null, lastError: null });
+  });
+
   it("refuses to write for a profile that is not the active one", async () => {
     const { repo, meera, arjun } = await seed();
     await expect(repo.setShareReadings(meera, arjun, true)).rejects.toBeInstanceOf(SharingRejected);

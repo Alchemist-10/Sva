@@ -56,6 +56,11 @@ export class SharingRepository {
     return this.write(profileId, profileId, at, (c) => ({ ...fields(c), lastPublishedAt: at.toISOString(), lastPayloadHash: hash, lastError: null }));
   }
 
+  // Called after the link is erased or registered again, so the next publish is not skipped by a stale hash.
+  resetPublish(activeProfileId: string, profileId: string): Promise<SharingRecord> {
+    return this.write(activeProfileId, profileId, new Date(), (c) => ({ ...fields(c), lastPublishedAt: null, lastPayloadHash: null, lastError: null }));
+  }
+
   // `code` is a short machine code, never a message that could carry health text.
   recordError(profileId: string, code: string): Promise<SharingRecord> {
     return this.write(profileId, profileId, new Date(), (c) => ({ ...fields(c), lastError: code }));

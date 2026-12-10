@@ -20,6 +20,7 @@ const en = {
   "sharing.lastSent": "Last sent {time}",
   "sharing.notShared": "Not shared yet",
   "sharing.loadError": "Couldn't prepare this summary. Try again.",
+  "sharing.retry": "Try again",
   "sharing.noProfile": "Choose a profile to see what your family sees.",
 } as const;
 
@@ -47,6 +48,7 @@ export const sharing: FeatureCatalog<K> = {
     "sharing.lastSent": { text: "അവസാനം അയച്ചത് {time}", reviewed: false },
     "sharing.notShared": { text: "ഇതുവരെ പങ്കിട്ടിട്ടില്ല", reviewed: false },
     "sharing.loadError": { text: "ഈ സംഗ്രഹം തയ്യാറാക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.", reviewed: false },
+    "sharing.retry": { text: "വീണ്ടും ശ്രമിക്കുക", reviewed: false },
     "sharing.noProfile": { text: "നിങ്ങളുടെ കുടുംബം കാണുന്നത് കാണാൻ ഒരു പ്രൊഫൈൽ തിരഞ്ഞെടുക്കുക.", reviewed: false },
   },
   hi: {
@@ -69,6 +71,7 @@ export const sharing: FeatureCatalog<K> = {
     "sharing.lastSent": { text: "आखिरी बार भेजा गया {time}", reviewed: false },
     "sharing.notShared": { text: "अभी तक साझा नहीं किया गया", reviewed: false },
     "sharing.loadError": { text: "यह सारांश तैयार नहीं हो सका। फिर से कोशिश करें।", reviewed: false },
+    "sharing.retry": { text: "फिर से कोशिश करें", reviewed: false },
     "sharing.noProfile": { text: "देखने के लिए कि आपका परिवार क्या देखता है, एक प्रोफ़ाइल चुनें।", reviewed: false },
   },
 };
