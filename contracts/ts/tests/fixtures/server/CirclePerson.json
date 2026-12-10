@@ -1,0 +1,147 @@
+{
+  "schema": "CirclePerson",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "displayName": "Amma",
+        "scopes": [
+          "view_summary"
+        ],
+        "summary": {
+          "schemaVersion": "1.0",
+          "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+          "localDate": "2026-12-10",
+          "timezone": "Asia/Kolkata",
+          "generatedAt": "2026-12-10T08:30:00Z",
+          "doses": [
+            {
+              "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:morning",
+              "medicineLabel": "Metformin",
+              "slotTime": "08:00",
+              "status": "taken"
+            },
+            {
+              "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:evening",
+              "medicineLabel": "Metformin",
+              "slotTime": "20:00",
+              "status": "not_reported"
+            }
+          ],
+          "nextFollowUp": {
+            "date": "2026-12-20",
+            "time": "10:30",
+            "facility": "PHC"
+          },
+          "readings": null,
+          "emergencyCard": null
+        },
+        "publishedAt": "2026-12-10T08:30:00Z",
+        "stale": false,
+        "sosActive": false
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "displayName": "Amma",
+        "scopes": [
+          "view_summary"
+        ],
+        "summary": {
+          "schemaVersion": "1.0",
+          "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+          "localDate": "2026-12-10",
+          "timezone": "Asia/Kolkata",
+          "generatedAt": "2026-12-10T08:30:00Z",
+          "doses": [
+            {
+              "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:morning",
+              "medicineLabel": "Metformin",
+              "slotTime": "08:00",
+              "status": "taken"
+            },
+            {
+              "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:evening",
+              "medicineLabel": "Metformin",
+              "slotTime": "20:00",
+              "status": "not_reported"
+            }
+          ],
+          "nextFollowUp": {
+            "date": "2026-12-20",
+            "time": "10:30",
+            "facility": "PHC"
+          },
+          "readings": null,
+          "emergencyCard": null
+        },
+        "publishedAt": "2026-12-10T08:30:00Z",
+        "stale": false,
+        "sosActive": false,
+        "extra": 1
+      }
+    },
+    {
+      "valid": true,
+      "why": "not yet published",
+      "data": {
+        "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "displayName": "Amma",
+        "scopes": [
+          "view_summary"
+        ],
+        "summary": null,
+        "publishedAt": null,
+        "stale": true,
+        "sosActive": false
+      }
+    },
+    {
+      "valid": false,
+      "why": "stale must be boolean",
+      "data": {
+        "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "displayName": "Amma",
+        "scopes": [
+          "view_summary"
+        ],
+        "summary": {
+          "schemaVersion": "1.0",
+          "subjectId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+          "localDate": "2026-12-10",
+          "timezone": "Asia/Kolkata",
+          "generatedAt": "2026-12-10T08:30:00Z",
+          "doses": [
+            {
+              "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:morning",
+              "medicineLabel": "Metformin",
+              "slotTime": "08:00",
+              "status": "taken"
+            },
+            {
+              "occurrenceId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01:2026-12-10:evening",
+              "medicineLabel": "Metformin",
+              "slotTime": "20:00",
+              "status": "not_reported"
+            }
+          ],
+          "nextFollowUp": {
+            "date": "2026-12-20",
+            "time": "10:30",
+            "facility": "PHC"
+          },
+          "readings": null,
+          "emergencyCard": null
+        },
+        "publishedAt": "2026-12-10T08:30:00Z",
+        "stale": "no",
+        "sosActive": false
+      }
+    }
+  ]
+}

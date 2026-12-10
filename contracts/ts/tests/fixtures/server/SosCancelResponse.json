@@ -1,0 +1,42 @@
+{
+  "schema": "SosCancelResponse",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "sosId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "status": "cancelled",
+        "cancelled": true
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "sosId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "status": "cancelled",
+        "cancelled": true,
+        "extra": 1
+      }
+    },
+    {
+      "valid": true,
+      "why": "too late, already sent",
+      "data": {
+        "sosId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "status": "sent",
+        "cancelled": false
+      }
+    },
+    {
+      "valid": false,
+      "why": "cancelled flag contradicts status",
+      "data": {
+        "sosId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "status": "sent",
+        "cancelled": true
+      }
+    }
+  ]
+}

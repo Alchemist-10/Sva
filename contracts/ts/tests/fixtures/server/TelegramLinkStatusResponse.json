@@ -1,0 +1,56 @@
+{
+  "schema": "TelegramLinkStatusResponse",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "linked": true,
+        "linkedAt": "2026-12-10T08:30:00Z",
+        "digestTime": "08:00",
+        "mutedUntil": null
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "linked": true,
+        "linkedAt": "2026-12-10T08:30:00Z",
+        "digestTime": "08:00",
+        "mutedUntil": null,
+        "extra": 1
+      }
+    },
+    {
+      "valid": true,
+      "why": "not linked",
+      "data": {
+        "linked": false,
+        "linkedAt": null,
+        "digestTime": "21:30",
+        "mutedUntil": null
+      }
+    },
+    {
+      "valid": false,
+      "why": "linked without timestamp",
+      "data": {
+        "linked": true,
+        "linkedAt": null,
+        "digestTime": "08:00",
+        "mutedUntil": null
+      }
+    },
+    {
+      "valid": false,
+      "why": "24:00 is not a time",
+      "data": {
+        "linked": false,
+        "linkedAt": null,
+        "digestTime": "24:00",
+        "mutedUntil": null
+      }
+    }
+  ]
+}

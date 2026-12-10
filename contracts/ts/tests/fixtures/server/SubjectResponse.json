@@ -1,0 +1,78 @@
+{
+  "schema": "SubjectResponse",
+  "cases": [
+    {
+      "valid": true,
+      "why": "v4 device profile id",
+      "data": {
+        "id": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "displayName": "Amma",
+        "synthetic": true,
+        "isOwner": true,
+        "createdAt": "2026-12-10T08:30:00Z",
+        "updatedAt": "2026-12-10T08:30:00Z"
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "id": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "displayName": "Amma",
+        "synthetic": true,
+        "isOwner": true,
+        "createdAt": "2026-12-10T08:30:00Z",
+        "updatedAt": "2026-12-10T08:30:00Z",
+        "extra": 1
+      }
+    },
+    {
+      "valid": true,
+      "why": "v7 profile id",
+      "data": {
+        "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "displayName": "Amma",
+        "synthetic": true,
+        "isOwner": true,
+        "createdAt": "2026-12-10T08:30:00Z",
+        "updatedAt": "2026-12-10T08:30:00Z"
+      }
+    },
+    {
+      "valid": false,
+      "why": "v1 uuid",
+      "data": {
+        "id": "3f2b8c1d-4e5a-1b6c-8d7e-9f0a1b2c3d4e",
+        "displayName": "Amma",
+        "synthetic": true,
+        "isOwner": true,
+        "createdAt": "2026-12-10T08:30:00Z",
+        "updatedAt": "2026-12-10T08:30:00Z"
+      }
+    },
+    {
+      "valid": false,
+      "why": "instant without Z",
+      "data": {
+        "id": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "displayName": "Amma",
+        "synthetic": true,
+        "isOwner": true,
+        "createdAt": "2026-12-10T08:30:00+05:30",
+        "updatedAt": "2026-12-10T08:30:00Z"
+      }
+    },
+    {
+      "valid": false,
+      "why": "impossible date",
+      "data": {
+        "id": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "displayName": "Amma",
+        "synthetic": true,
+        "isOwner": true,
+        "createdAt": "2026-02-30T08:30:00Z",
+        "updatedAt": "2026-12-10T08:30:00Z"
+      }
+    }
+  ]
+}

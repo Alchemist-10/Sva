@@ -1,0 +1,49 @@
+{
+  "schema": "PutSubjectRequest",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "displayName": "അമ്മ",
+        "synthetic": true
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "displayName": "അമ്മ",
+        "synthetic": true,
+        "extra": 1
+      }
+    },
+    {
+      "valid": false,
+      "why": "empty display name",
+      "data": {
+        "displayName": "",
+        "synthetic": true
+      }
+    },
+    {
+      "valid": false,
+      "why": "display name over 60 code points",
+      "data": {
+        "displayName": "मामामामामामामामामामामामामामामामामामामामामामामामामामामामामामामा",
+        "synthetic": true
+      }
+    },
+    {
+      "valid": false,
+      "why": "smuggled health field",
+      "data": {
+        "displayName": "Amma",
+        "synthetic": true,
+        "conditions": [
+          "x"
+        ]
+      }
+    }
+  ]
+}

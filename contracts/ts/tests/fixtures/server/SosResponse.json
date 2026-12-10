@@ -1,0 +1,46 @@
+{
+  "schema": "SosResponse",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "sosId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "status": "pending",
+        "sendAfter": "2026-12-10T08:30:00Z",
+        "recipientCount": 2
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "sosId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "status": "pending",
+        "sendAfter": "2026-12-10T08:30:00Z",
+        "recipientCount": 2,
+        "extra": 1
+      }
+    },
+    {
+      "valid": false,
+      "why": "negative recipients",
+      "data": {
+        "sosId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "status": "pending",
+        "sendAfter": "2026-12-10T08:30:00Z",
+        "recipientCount": -1
+      }
+    },
+    {
+      "valid": false,
+      "why": "fractional recipients",
+      "data": {
+        "sosId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "status": "pending",
+        "sendAfter": "2026-12-10T08:30:00Z",
+        "recipientCount": 1.5
+      }
+    }
+  ]
+}

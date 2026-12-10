@@ -49,3 +49,12 @@ npm run typecheck && npm test
 - Backend: `pip install ../contracts/python` (or copy `contracts/python` into the image and install it), then `from sva_contracts import TranscribeResponse`.
 - Web: depend on `"@sva/contracts": "file:../../contracts/ts"` and add it to Next `transpilePackages`; the package ships TypeScript source.
 - Docker build contexts must include `contracts/` (root context or `additional_contexts`).
+
+## Account-server contracts (TypeScript only)
+
+`ts/src/server/**` holds the v1 wire contracts shared by `apps/server` and `apps/web` (me, subjects, invites, links, shared summary, emergency card, SOS, push, Telegram, doses, inbox relay, donors, blood requests, admin). FastAPI never handles accounts (ADR 0007), so there is no Python mirror and they are not in `SCHEMAS` or `fixtures/cases/`.
+
+- Fixtures: `ts/tests/fixtures/server/<Schema>.json` as `{schema, cases: [{valid, why, data}]}`; tested by `ts/tests/server-contracts.test.ts`, which requires a valid and an invalid case for every `SERVER_SCHEMAS` entry and checks every object is strict.
+- Server entity ids use `AnyUuid` (v4 or v7, lowercase); the root `Uuid` stays v4-only.
+- Files under `server/` must not import `../index.ts` at module load: the root re-exports this folder, so hoisting would evaluate them first. `ServerLocale` and the first twelve `SERVER_ERROR_CODES` duplicate root values and a test keeps them equal.
+- Readings, labels and card fields are carried as the user entered them. There is no field for ranges, flags or interpretation, and dose status uses `not_reported`, never `missed`.

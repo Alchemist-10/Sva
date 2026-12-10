@@ -1,0 +1,93 @@
+{
+  "schema": "AdminAccountsResponse",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "accounts": [
+          {
+            "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+            "email": "tester2@example.test",
+            "name": null,
+            "role": "admin",
+            "banned": false,
+            "createdAt": "2026-12-10T08:30:00Z",
+            "channels": {
+              "telegram": true,
+              "push": false
+            }
+          }
+        ],
+        "nextCursor": "MDE5M2I4YTI"
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "accounts": [
+          {
+            "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+            "email": "tester2@example.test",
+            "name": null,
+            "role": "admin",
+            "banned": false,
+            "createdAt": "2026-12-10T08:30:00Z",
+            "channels": {
+              "telegram": true,
+              "push": false
+            }
+          }
+        ],
+        "nextCursor": "MDE5M2I4YTI",
+        "extra": 1
+      }
+    },
+    {
+      "valid": false,
+      "why": "health data on an account",
+      "data": {
+        "accounts": [
+          {
+            "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+            "email": "tester2@example.test",
+            "name": null,
+            "role": "admin",
+            "banned": false,
+            "createdAt": "2026-12-10T08:30:00Z",
+            "channels": {
+              "telegram": true,
+              "push": false
+            },
+            "conditions": [
+              "x"
+            ]
+          }
+        ],
+        "nextCursor": null
+      }
+    },
+    {
+      "valid": false,
+      "why": "invalid email",
+      "data": {
+        "accounts": [
+          {
+            "id": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+            "email": "not-an-email",
+            "name": null,
+            "role": "admin",
+            "banned": false,
+            "createdAt": "2026-12-10T08:30:00Z",
+            "channels": {
+              "telegram": true,
+              "push": false
+            }
+          }
+        ],
+        "nextCursor": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,212 @@
+{
+  "schema": "EmergencyCardShareable",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "schemaVersion": "1.0",
+        "name": "അമ്മ",
+        "birthYear": 1952,
+        "bloodGroup": "B+",
+        "allergies": [
+          "Penicillin"
+        ],
+        "conditions": [
+          "Diabetes"
+        ],
+        "medicines": [
+          "Metformin 500 mg"
+        ],
+        "contacts": [
+          {
+            "name": "Test Contact",
+            "relationship": "son",
+            "phone": "+919000000002"
+          }
+        ],
+        "preferredHospital": "District Hospital",
+        "notes": null
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "schemaVersion": "1.0",
+        "name": "അമ്മ",
+        "birthYear": 1952,
+        "bloodGroup": "B+",
+        "allergies": [
+          "Penicillin"
+        ],
+        "conditions": [
+          "Diabetes"
+        ],
+        "medicines": [
+          "Metformin 500 mg"
+        ],
+        "contacts": [
+          {
+            "name": "Test Contact",
+            "relationship": "son",
+            "phone": "+919000000002"
+          }
+        ],
+        "preferredHospital": "District Hospital",
+        "notes": null,
+        "extra": 1
+      }
+    },
+    {
+      "valid": true,
+      "why": "nothing marked shareable",
+      "data": {
+        "schemaVersion": "1.0",
+        "name": null,
+        "birthYear": null,
+        "bloodGroup": null,
+        "allergies": [],
+        "conditions": [],
+        "medicines": [],
+        "contacts": [],
+        "preferredHospital": null,
+        "notes": null
+      }
+    },
+    {
+      "valid": false,
+      "why": "five contacts",
+      "data": {
+        "schemaVersion": "1.0",
+        "name": "അമ്മ",
+        "birthYear": 1952,
+        "bloodGroup": "B+",
+        "allergies": [
+          "Penicillin"
+        ],
+        "conditions": [
+          "Diabetes"
+        ],
+        "medicines": [
+          "Metformin 500 mg"
+        ],
+        "contacts": [
+          {
+            "name": "Test Contact",
+            "relationship": "son",
+            "phone": "+919000000002"
+          },
+          {
+            "name": "Test Contact",
+            "relationship": "son",
+            "phone": "+919000000002"
+          },
+          {
+            "name": "Test Contact",
+            "relationship": "son",
+            "phone": "+919000000002"
+          },
+          {
+            "name": "Test Contact",
+            "relationship": "son",
+            "phone": "+919000000002"
+          },
+          {
+            "name": "Test Contact",
+            "relationship": "son",
+            "phone": "+919000000002"
+          }
+        ],
+        "preferredHospital": "District Hospital",
+        "notes": null
+      }
+    },
+    {
+      "valid": false,
+      "why": "transcript is not an allowlisted field",
+      "data": {
+        "schemaVersion": "1.0",
+        "name": "അമ്മ",
+        "birthYear": 1952,
+        "bloodGroup": "B+",
+        "allergies": [
+          "Penicillin"
+        ],
+        "conditions": [
+          "Diabetes"
+        ],
+        "medicines": [
+          "Metformin 500 mg"
+        ],
+        "contacts": [
+          {
+            "name": "Test Contact",
+            "relationship": "son",
+            "phone": "+919000000002"
+          }
+        ],
+        "preferredHospital": "District Hospital",
+        "notes": null,
+        "transcript": "doctor said"
+      }
+    },
+    {
+      "valid": false,
+      "why": "blood group outside the eight",
+      "data": {
+        "schemaVersion": "1.0",
+        "name": "അമ്മ",
+        "birthYear": 1952,
+        "bloodGroup": "C+",
+        "allergies": [
+          "Penicillin"
+        ],
+        "conditions": [
+          "Diabetes"
+        ],
+        "medicines": [
+          "Metformin 500 mg"
+        ],
+        "contacts": [
+          {
+            "name": "Test Contact",
+            "relationship": "son",
+            "phone": "+919000000002"
+          }
+        ],
+        "preferredHospital": "District Hospital",
+        "notes": null
+      }
+    },
+    {
+      "valid": false,
+      "why": "contact with unknown key",
+      "data": {
+        "schemaVersion": "1.0",
+        "name": "അമ്മ",
+        "birthYear": 1952,
+        "bloodGroup": "B+",
+        "allergies": [
+          "Penicillin"
+        ],
+        "conditions": [
+          "Diabetes"
+        ],
+        "medicines": [
+          "Metformin 500 mg"
+        ],
+        "contacts": [
+          {
+            "name": "X",
+            "relationship": null,
+            "phone": "+919000000002",
+            "email": "x@example.test"
+          }
+        ],
+        "preferredHospital": "District Hospital",
+        "notes": null
+      }
+    }
+  ]
+}

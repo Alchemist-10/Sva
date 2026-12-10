@@ -45,3 +45,10 @@ Index of the decisions made when moving from hackathon demo to showcase product.
 - Server-only error codes live in `apps/server/src/errors.ts` until #109 (M0-08) adds them to `contracts/ts`; then the server should import them.
 - The rate limiter keys by the first `X-Forwarded-For` address (Caddy is the only client in production) and falls back to the socket address.
 - `@types/pg` is a server dev dependency because typechecking compiles the copied `@sva/db` sources.
+
+## 2026-12-10: v1 account-server contracts (M0-08)
+
+- Server contracts are TypeScript only (`contracts/ts/src/server`). Only `apps/server` and `apps/web` speak them; FastAPI stays account-free (ADR 0007), so a Python mirror would be dead code.
+- `AnyUuid` accepts version 4 and 7 only (not every RFC 9562 version): v4 for device profiles made before sync-ready ids, v7 for everything the server mints. Widen by an additive change if another version ever appears.
+- Shapes the ticket left open, chosen to keep the server minimal: `PutSummaryRequest` carries only the summary (consent is recorded when the care link is made); dose schedules use weekday names like the rest of the contracts (the server maps them to `smallint[]`); `SharedReading` holds metric, value and unit as entered with no range or flag; `AdminAuditItem` omits `meta`; `BloodRequestSummary.contact` is allowed only for the requester or a donor who accepted; blood request units are 1 to 6 in the contract (the table allows up to 10).
+- `apps/server/src/errors.ts` still defines its own code list from M0-06. Switching it to `ServerErrorCode` is a small follow-up in that package.

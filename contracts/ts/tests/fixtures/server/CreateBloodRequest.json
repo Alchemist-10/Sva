@@ -1,0 +1,98 @@
+{
+  "schema": "CreateBloodRequest",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "bloodGroup": "AB+",
+        "component": "platelets",
+        "units": 2,
+        "hospital": "Medical College Hospital",
+        "district": "thiruvananthapuram",
+        "neededBy": "2026-12-11T08:30:00Z",
+        "neverPayAcknowledged": true
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "bloodGroup": "AB+",
+        "component": "platelets",
+        "units": 2,
+        "hospital": "Medical College Hospital",
+        "district": "thiruvananthapuram",
+        "neededBy": "2026-12-11T08:30:00Z",
+        "neverPayAcknowledged": true,
+        "extra": 1
+      }
+    },
+    {
+      "valid": false,
+      "why": "never-pay notice not acknowledged",
+      "data": {
+        "bloodGroup": "AB+",
+        "component": "platelets",
+        "units": 2,
+        "hospital": "Medical College Hospital",
+        "district": "thiruvananthapuram",
+        "neededBy": "2026-12-11T08:30:00Z",
+        "neverPayAcknowledged": false
+      }
+    },
+    {
+      "valid": false,
+      "why": "zero units",
+      "data": {
+        "bloodGroup": "AB+",
+        "component": "platelets",
+        "units": 0,
+        "hospital": "Medical College Hospital",
+        "district": "thiruvananthapuram",
+        "neededBy": "2026-12-11T08:30:00Z",
+        "neverPayAcknowledged": true
+      }
+    },
+    {
+      "valid": false,
+      "why": "seven units",
+      "data": {
+        "bloodGroup": "AB+",
+        "component": "platelets",
+        "units": 7,
+        "hospital": "Medical College Hospital",
+        "district": "thiruvananthapuram",
+        "neededBy": "2026-12-11T08:30:00Z",
+        "neverPayAcknowledged": true
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown component",
+      "data": {
+        "bloodGroup": "AB+",
+        "component": "serum",
+        "units": 2,
+        "hospital": "Medical College Hospital",
+        "district": "thiruvananthapuram",
+        "neededBy": "2026-12-11T08:30:00Z",
+        "neverPayAcknowledged": true
+      }
+    },
+    {
+      "valid": false,
+      "why": "payment offer field",
+      "data": {
+        "bloodGroup": "AB+",
+        "component": "platelets",
+        "units": 2,
+        "hospital": "Medical College Hospital",
+        "district": "thiruvananthapuram",
+        "neededBy": "2026-12-11T08:30:00Z",
+        "neverPayAcknowledged": true,
+        "rewardInr": 500
+      }
+    }
+  ]
+}

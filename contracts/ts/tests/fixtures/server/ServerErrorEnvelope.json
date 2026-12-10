@@ -1,0 +1,78 @@
+{
+  "schema": "ServerErrorEnvelope",
+  "cases": [
+    {
+      "valid": true,
+      "why": "server-only code with a v4 request id",
+      "data": {
+        "error": {
+          "code": "INVITE_EXPIRED",
+          "message": "This invite has expired.",
+          "retryable": false
+        },
+        "requestId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e"
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "error": {
+          "code": "INVITE_EXPIRED",
+          "message": "This invite has expired.",
+          "retryable": false
+        },
+        "requestId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e",
+        "extra": 1
+      }
+    },
+    {
+      "valid": true,
+      "why": "speech code and v7 request id",
+      "data": {
+        "error": {
+          "code": "BUSY",
+          "message": "Busy.",
+          "retryable": true
+        },
+        "requestId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01"
+      }
+    },
+    {
+      "valid": false,
+      "why": "multi-line message",
+      "data": {
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "a\nb",
+          "retryable": false
+        },
+        "requestId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e"
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown code",
+      "data": {
+        "error": {
+          "code": "TEAPOT",
+          "message": "x",
+          "retryable": false
+        },
+        "requestId": "3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e"
+      }
+    },
+    {
+      "valid": false,
+      "why": "uppercase uuid",
+      "data": {
+        "error": {
+          "code": "INVITE_EXPIRED",
+          "message": "This invite has expired.",
+          "retryable": false
+        },
+        "requestId": "3F2B8C1D-4E5A-4B6C-8D7E-9F0A1B2C3D4E"
+      }
+    }
+  ]
+}

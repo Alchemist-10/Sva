@@ -1,0 +1,67 @@
+{
+  "schema": "PushSubscriptionRequest",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "endpoint": "https://push.example.test/send/abc123",
+        "keys": {
+          "p256dh": "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "auth": "c2VjcmV0LWF1dGgta2V5"
+        },
+        "platform": "android"
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "endpoint": "https://push.example.test/send/abc123",
+        "keys": {
+          "p256dh": "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "auth": "c2VjcmV0LWF1dGgta2V5"
+        },
+        "platform": "android",
+        "extra": 1
+      }
+    },
+    {
+      "valid": false,
+      "why": "http endpoint",
+      "data": {
+        "endpoint": "http://push.example.test/send/abc",
+        "keys": {
+          "p256dh": "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "auth": "c2VjcmV0LWF1dGgta2V5"
+        },
+        "platform": "android"
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown platform",
+      "data": {
+        "endpoint": "https://push.example.test/send/abc123",
+        "keys": {
+          "p256dh": "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "auth": "c2VjcmV0LWF1dGgta2V5"
+        },
+        "platform": "watch"
+      }
+    },
+    {
+      "valid": false,
+      "why": "extra key in keys",
+      "data": {
+        "endpoint": "https://push.example.test/send/abc123",
+        "keys": {
+          "p256dh": "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "auth": "c2VjcmV0LWF1dGgta2V5",
+          "x": "y"
+        },
+        "platform": "android"
+      }
+    }
+  ]
+}

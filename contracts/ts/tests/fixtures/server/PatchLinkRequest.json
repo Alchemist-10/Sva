@@ -1,0 +1,41 @@
+{
+  "schema": "PatchLinkRequest",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "scopes": [
+          "edit_emergency_card"
+        ]
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "scopes": [
+          "edit_emergency_card"
+        ],
+        "extra": 1
+      }
+    },
+    {
+      "valid": false,
+      "why": "empty scopes",
+      "data": {
+        "scopes": []
+      }
+    },
+    {
+      "valid": false,
+      "why": "status cannot be patched",
+      "data": {
+        "scopes": [
+          "view_summary"
+        ],
+        "status": "revoked"
+      }
+    }
+  ]
+}

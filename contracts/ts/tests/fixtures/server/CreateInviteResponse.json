@@ -1,0 +1,71 @@
+{
+  "schema": "CreateInviteResponse",
+  "cases": [
+    {
+      "valid": true,
+      "why": "valid example",
+      "data": {
+        "inviteId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "token": "q8Zr0mX4p2LwK7sT9vB1nA",
+        "shortCode": "042917",
+        "scopes": [
+          "view_adherence"
+        ],
+        "expiresAt": "2026-12-11T08:30:00Z"
+      }
+    },
+    {
+      "valid": false,
+      "why": "unknown key is rejected",
+      "data": {
+        "inviteId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "token": "q8Zr0mX4p2LwK7sT9vB1nA",
+        "shortCode": "042917",
+        "scopes": [
+          "view_adherence"
+        ],
+        "expiresAt": "2026-12-11T08:30:00Z",
+        "extra": 1
+      }
+    },
+    {
+      "valid": false,
+      "why": "short code not six digits",
+      "data": {
+        "inviteId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "token": "q8Zr0mX4p2LwK7sT9vB1nA",
+        "shortCode": "42917",
+        "scopes": [
+          "view_adherence"
+        ],
+        "expiresAt": "2026-12-11T08:30:00Z"
+      }
+    },
+    {
+      "valid": false,
+      "why": "Malayalam digits in short code",
+      "data": {
+        "inviteId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "token": "q8Zr0mX4p2LwK7sT9vB1nA",
+        "shortCode": "൦൪൨൯൧൭",
+        "scopes": [
+          "view_adherence"
+        ],
+        "expiresAt": "2026-12-11T08:30:00Z"
+      }
+    },
+    {
+      "valid": false,
+      "why": "token too short",
+      "data": {
+        "inviteId": "0193b8a2-7c4e-7d21-9f3a-5b6c7d8e9f01",
+        "token": "abc",
+        "shortCode": "042917",
+        "scopes": [
+          "view_adherence"
+        ],
+        "expiresAt": "2026-12-11T08:30:00Z"
+      }
+    }
+  ]
+}
