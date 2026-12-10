@@ -1,5 +1,14 @@
 # Validation
 
+## OCR bake-off on synthetic documents (#164, 2026-12-10)
+
+- Commands, from `scripts/ocr-bakeoff`: `npm ci`, `uv venv && uv pip install -r requirements.txt`, `.venv/bin/python generate.py` (42 documents, byte-identical on rerun), `node run-tesseract.mjs` (exit 0, defaults `fast,best_int`), `node score.mjs --engine tesseract` (exit 0), `node run-azure.mjs` (`azure: skipped (no credentials)`, exit 0), `node score.mjs --engine azure` (skipped, exit 0).
+- Sample: 42 synthetic pages (en 15, ml 12, hi 15; 36 printed across 4 kinds and 3 qualities, 6 handwriting-style font). Single run. Linux x86_64, Intel Core i7-1355U, 15 GB RAM, Node 24.14.1, tesseract.js 7.0.0 (core 7.0.0).
+- Tesseract.js `tessdata_fast`, `eng+<script>`, psm 3: CER 0.184, WER 0.267, key-token recall 0.836, median 0.78 s per page, p90 1.10 s. Clean pages recall 1.000, low light 1.000, phone photo 0.500 (6 of 12 returned empty text).
+- Script-only language: key recall ml 0.380 and hi 0.118, versus 0.833 and 0.912 with `eng` added.
+- Float `tessdata_best` aborts in tesseract.js-core 7.0.0; `best_int` CER 0.177, key recall 0.831, median 0.92 s.
+- Azure Document Intelligence: not run (no credentials). Real handwriting, real phone photos and Android WebView speed: not measured. Details: [ocr-bakeoff.md](research/ocr-bakeoff.md).
+
 ## Piper local voices (#123, 2026-12-10)
 
 Local numbers on a developer laptop, not the Azure VM: Linux x86_64, Intel Core i7-1355U, 16 GB RAM, Docker, image `docker build -f backend/Dockerfile` with piper-tts 1.9.0 and the three voices pinned in the Dockerfile.

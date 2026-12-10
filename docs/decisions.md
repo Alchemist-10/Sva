@@ -130,3 +130,9 @@ Index of the decisions made when moving from hackathon demo to showcase product.
 
 - **Shared files:** a foundation commit created and registered the language and account catalogs; the Settings account mount, Onboarding sign-in link and `MIGRATED_DIRS` entries landed in one integration commit.
 - **CI ordering:** web tests run before build, so the built-client privacy scan skips; left to #111.
+## 2026-12-10: Early-access copy choices (#103)
+
+- **Settings notice:** a static card is the first item inside `.settings-grid`, under the page header and above the Emergency card, so it sits in the grid like the other cards. Onboarding and Settings are the only places with the exact early-access sentence, as SPEC 2.3 requires.
+- **"What comes next":** lists only items from SPEC section 3 milestones (M1 voice, M2 care links, M5 Android reminders). The ticket's "testing with real patients" item is not a milestone item (it is the SPEC 12.3 clinical gate), so it is dropped.
+- **Malayalam and Hindi wording:** About says some wording is still marked for native review, since the ticket ships those strings as needing review. No translation is added here.
+- **Not changed:** `EXPORT_NOTICE` in `lib/db/export.ts` still reads "Fictional demo data" because tests assert it. `apps/web/AGENTS.md` still names "Reset demo" in its deletion section; its owner should update it.

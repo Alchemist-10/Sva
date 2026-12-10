@@ -15,7 +15,7 @@ const STEPS = [
   { icon: ShieldCheck, title: "Follow your day", text: "Verified medicines become a calm daily plan, kept only on this device." },
 ];
 
-// Pages that need a profile show the welcome until the demo profiles exist.
+// Pages that need a profile show the welcome until the sample profiles exist.
 export function Onboarding({ children }: { children: React.ReactNode }) {
   const { status, profiles, active, openDemo, error } = useProfiles();
   const { locale, t, setOverrideLocale } = useI18n();
@@ -49,7 +49,7 @@ export function Onboarding({ children }: { children: React.ReactNode }) {
       <h2 id="welcome-heading" className="welcome-heading">
         Your health, in your words.
       </h2>
-      <p className="welcome-lead">Turn your doctor&apos;s spoken instructions into a care plan you can follow. Sva keeps records on this device, and the sample people are fictional.</p>
+      <p className="welcome-lead">Turn your doctor&apos;s spoken instructions into a care plan you can follow. Sva keeps your records on this device. The sample people are fictional.</p>
       <ol className="welcome-steps">
         {STEPS.map(({ icon: Icon, title, text }, i) => (
           <li key={title} className="welcome-step">

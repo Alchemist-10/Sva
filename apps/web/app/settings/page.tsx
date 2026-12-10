@@ -23,7 +23,7 @@ export default function SettingsPage() {
         <div className="card glass">
           <h2 className="section-heading">Early access</h2>
           <p>Early access: do not rely on Sva for medical decisions.</p>
-          <p>Use only made-up information. Sva has not been clinically validated.</p>
+          <p className="hint">Use only made-up information. Sva has not been clinically validated.</p>
         </div>
         <div className="card glass">
           <LanguageSection />

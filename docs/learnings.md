@@ -10,6 +10,8 @@ Things the team found out the hard way. Each entry: what happened, what to do in
 
 ## Voice and models
 
+- **2026-12-10: Float `tessdata_best` crashes tesseract.js 7.** `tesseract.js-core` 7.0.0 aborts with `missing function: DotProductSSE` on float models. Use `tessdata_fast` or the integer `4.0.0_best_int` files from `@tesseract.js-data/<lang>` (#164).
+- **2026-12-10: Tesseract with `mal` or `hin` alone drops Latin drug names.** Key-token recall on ml/hi pages more than doubles with `eng+mal` / `eng+hin`. Always load `eng` alongside the script language (#164).
 - **2026-11-30: faster-whisper's default temperature fallback samples.** Identical requests gave different transcripts. Pin `temperature=0.0`, `beam_size=1`, `condition_on_previous_text=False` and a token budget scaled to clip length (`backend/app/providers/whisper.py`).
 - **2026-11-30: Whisper base is weak for Malayalam and Hindi.** AI4Bharat IndicConformer ONNX int8 returns native script and is used for `ml-IN` and `hi-IN`; Whisper stays for English and auto-detect (`docs/stt-model-bench.md`).
 - **2026-11-30: Synthetic eSpeak clips are bad test input.** Synthetic MMS-TTS clips transcribed well; eSpeak clips did not. Use human or high-quality TTS clips for STT tests and label their origin.
@@ -54,3 +56,8 @@ Things the team found out the hard way. Each entry: what happened, what to do in
 - **2026-12-10: Closing the `AudioContext` behind `createMediaElementSource` silences that element for good.** The element stays routed into the closed context, so never replay an `<audio>` after its `useAyuLevel` cleanup; create one element per chunk.
 - **2026-12-10: `beforeinstallprompt` fires once at page load.** Capture it app-wide in `lib/platform/install.ts`, not in the component that shows the install button; a component mounted later misses the event.
 - **2026-12-10: Account tokens live in their own IndexedDB database.** They sit in `sva-auth`, separate from `sva`, so health resets never sign out and account deletion never touches health records.
+
+## Copy and wording gates
+
+- **2026-12-10: Copy greps match code comments.** The #103 acceptance grep (`rg -i "open demo|this demo|..." apps/web/app apps/web/components`) also hits `//` comments, so `components/ProfileProvider.tsx` (line 131, "Open demo profiles") fails it even though no user sees it. Reword such comments in the ticket that owns the file, or exclude comments from the grep.
+- **2026-12-10: `EXPORT_NOTICE` is asserted by tests.** `lib/db/export.ts` still says "Fictional demo data" and `tests/export.test.ts` asserts it, so copy tickets for the UI leave that string alone.

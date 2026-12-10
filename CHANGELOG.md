@@ -10,6 +10,7 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 - IndexedDB v8 (sync-ready records): 8 pre-created 1.0 stores, `STORE_REGISTRY` with sync modes, UUIDv7 `newId()`, per-device `deviceId` in `meta`, and `stamp()` (`createdAt`, `updatedAt`, `rev`, `deviceId`) on every repository write; v7 rows read unchanged (`apps/web/lib/db`).
 - Ayu `concerned` state, pure `mapVoiceToAyuState` mapping, and a real-level `--level` meter (`lib/voice/level.ts`) driving mouth and gills; the fixed talk, pulse and flutter loops are gone (#128).
 
+- OCR bake-off: synthetic en/ml/hi document set in `fixtures/documents/`, Tesseract.js and Azure harness in `scripts/ocr-bakeoff/`, results in `docs/research/ocr-bakeoff.md` (#164).
 - Sva 1.0 planning package: rewritten `SPEC.md` (milestones M0 to M6, feature catalog, architecture, data, gates), `AGENTS.md` for stateless agents, `ROADMAP.md`, `GLOSSARY.md`, ADRs 0001 to 0015 in `docs/adr/`, research in `docs/research/`, Azure runbook and cost plan in `docs/deploy/azure.md`, `docs/learnings.md`.
 - GitHub milestones, tracking issues and implementation tickets for Sva 1.0.
 - `packages/db` (`@sva/db`): full server schema in Drizzle with the init migration, UUIDv7 `newId`, advisory-locked `migrate`, erasure registry and feature flag seeds (#106).
@@ -38,8 +39,8 @@ All notable changes to Sva. Format: [Keep a Changelog](https://keepachangelog.co
 - Hackathon-era `AGENTS.md` issue protocol replaced by the cold-start ticket workflow (ADR 0015).
 - The interim web edge sets the CSP and security headers, returns JSON errors for oversized requests and compresses responses (#104).
 - Python CI, Dockerfile, and gates (`contracts/python`, `backend`) switched from `pip` to `uv` with `ruff` and `pyright`.
-- Onboarding, Settings and About now describe Sva as early access instead of a demo (#103).
 - The UI builds as a static export and calls the speech API through `apiUrl()`; Next.js proxy routes removed (#104).
+- Onboarding, Settings and About copy moves from demo and hackathon wording to early access: "Early access: do not rely on Sva for medical decisions" on Onboarding and Settings, sample profiles labelled fictional, and About rewritten to list only shipped features and real limits (#103).
 
 ## [1.0.0-hackathon] - 2026-12-01
 
