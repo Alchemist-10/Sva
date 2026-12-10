@@ -15,7 +15,7 @@ const en = {
   "account.signIn.changeEmail": "Change email",
   "account.signIn.processing":
     "Account sign-in runs on the Sva server. Your health records stay on this device.",
-  "account.signedIn.as": "Signed in as",
+  "account.signedIn.asEmail": "Signed in as {email}",
   "account.signedIn.admin": "Admin",
   "account.signedIn.signOut": "Sign out",
   "account.signedIn.signingOut": "Signing out",
@@ -30,6 +30,8 @@ const en = {
   "account.error.invalidEmail": "Enter a valid email address.",
   "account.error.invalidCode":
     "That code did not match. Check the newest email and try again.",
+  "account.error.codeExpired":
+    "That code can no longer be used. Send a new code.",
   "account.error.rateLimited":
     "Too many attempts. Wait a few minutes and try again.",
   "account.error.network":
@@ -64,7 +66,10 @@ export const account: FeatureCatalog<K> = {
       text: "അക്കൗണ്ട് സൈൻ ഇൻ Sva സെർവറിലാണ് നടക്കുന്നത്. നിങ്ങളുടെ ആരോഗ്യ രേഖകൾ ഈ ഉപകരണത്തിൽ തന്നെ തുടരും.",
       reviewed: false,
     },
-    "account.signedIn.as": { text: "സൈൻ ഇൻ ചെയ്തത്:", reviewed: false },
+    "account.signedIn.asEmail": {
+      text: "സൈൻ ഇൻ ചെയ്തത്: {email}",
+      reviewed: false,
+    },
     "account.signedIn.admin": { text: "അഡ്മിൻ", reviewed: false },
     "account.signedIn.signOut": { text: "സൈൻ ഔട്ട് ചെയ്യുക", reviewed: false },
     "account.signedIn.signingOut": { text: "സൈൻ ഔട്ട് ചെയ്യുന്നു", reviewed: false },
@@ -95,6 +100,10 @@ export const account: FeatureCatalog<K> = {
     },
     "account.error.invalidCode": {
       text: "കോഡ് ചേരുന്നില്ല. ഏറ്റവും പുതിയ ഇമെയിൽ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.",
+      reviewed: false,
+    },
+    "account.error.codeExpired": {
+      text: "ഈ കോഡ് ഇനി ഉപയോഗിക്കാനാവില്ല. പുതിയ കോഡ് അയയ്ക്കുക.",
       reviewed: false,
     },
     "account.error.rateLimited": {
@@ -135,7 +144,10 @@ export const account: FeatureCatalog<K> = {
       text: "खाता साइन-इन Sva सर्वर पर चलता है। आपके स्वास्थ्य रिकॉर्ड इसी डिवाइस पर रहते हैं।",
       reviewed: false,
     },
-    "account.signedIn.as": { text: "इस खाते से साइन इन है:", reviewed: false },
+    "account.signedIn.asEmail": {
+      text: "इस खाते से साइन इन है: {email}",
+      reviewed: false,
+    },
     "account.signedIn.admin": { text: "एडमिन", reviewed: false },
     "account.signedIn.signOut": { text: "साइन आउट करें", reviewed: false },
     "account.signedIn.signingOut": {
@@ -166,6 +178,10 @@ export const account: FeatureCatalog<K> = {
     },
     "account.error.invalidCode": {
       text: "कोड मेल नहीं खाया। सबसे नया ईमेल देखें और फिर कोशिश करें।",
+      reviewed: false,
+    },
+    "account.error.codeExpired": {
+      text: "यह कोड अब इस्तेमाल नहीं किया जा सकता। नया कोड भेजें।",
       reviewed: false,
     },
     "account.error.rateLimited": {
