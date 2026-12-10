@@ -1,7 +1,6 @@
 "use client";
 
 import { RefreshCw } from "lucide-react";
-import { useHostedDemo } from "@/lib/hosting";
 import { type HealthT, summary } from "@/lib/status/capability";
 import { useCapability } from "@/lib/status/useCapability";
 import { OfflineShellStatus } from "./OfflineShellStatus";
@@ -21,11 +20,10 @@ const STATE_CLASS: Record<Provider["state"], string> = {
   disabled: "state state-off",
 };
 const MODE_LABEL: Record<Provider["mode"], string> = {
-  local: "Runs on the Sva server on this computer",
+  local: "Runs on the Sva server",
   cloud: "External service, needs your separate consent",
   none: "No provider configured",
 };
-const LOCAL_HOSTED = "Runs on this demo's free Hugging Face server, no other service";
 const ROWS: { key: "stt" | "tts" | "extraction"; title: string }[] = [
   { key: "stt", title: "Speech recognition" },
   { key: "tts", title: "Ayu's spoken replies" },
@@ -34,7 +32,6 @@ const ROWS: { key: "stt" | "tts" | "extraction"; title: string }[] = [
 
 export function ServiceStatus() {
   const cap = useCapability();
-  const hosted = useHostedDemo();
   const health = cap.health;
   return (
     <>
@@ -55,7 +52,7 @@ export function ServiceStatus() {
                 <li key={key} className="row">
                   <span className="row-title">{title}</span>
                   <span className={STATE_CLASS[p.state]}>{STATE_LABEL[p.state]}</span>
-                  <span className="row-meta">{p.mode === "local" ? (hosted ? LOCAL_HOSTED : MODE_LABEL.local) : MODE_LABEL[p.mode]}</span>
+                  <span className="row-meta">{MODE_LABEL[p.mode]}</span>
                 </li>
               );
             })}
