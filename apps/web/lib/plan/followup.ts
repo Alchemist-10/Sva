@@ -1,13 +1,16 @@
 import { CandidateRecord, ConsultationReview, CRITICAL_FIELDS, type Evidence, FollowUpProposal, type TranscriptRevision } from "@sva/contracts";
 import type { z } from "zod";
 import { addDays, isLocalDate } from "./dates";
+import type { MessageKey } from "../i18n/messages";
+import { createT, type TFunction } from "../i18n/t";
 import { candidateRecord, type Verification } from "./medication";
 
 export type FollowUpProposal = z.infer<typeof FollowUpProposal>;
 export type FuField = (typeof CRITICAL_FIELDS.follow_up)[number];
 export const FU_FIELDS = CRITICAL_FIELDS.follow_up;
 
-export const FU_LABELS: Record<FuField, string> = { date: "Date", time: "Time", facility: "Place" };
+const FU_KEYS: Record<FuField, MessageKey> = { date: "receipt.field.fuDate", time: "receipt.field.fuTime", facility: "receipt.field.fuFacility" };
+export const fuLabel = (k: FuField, tr: TFunction = createT("en-IN")): string => tr(FU_KEYS[k]);
 
 export type Relative = { amount: number; unit: "days" | "weeks" };
 
@@ -62,29 +65,28 @@ export function buildFollowUp(id: string, f: FuForm, evidence: Partial<Record<Fu
   return FollowUpProposal.safeParse({ id, kind: "follow_up", uncertainty: [], ...fields });
 }
 
-const EXPLAIN: [RegExp, string][] = [
-  [/individually attested/, "Check every field, including the ones marked Not specified."],
-  [/missing critical field/, "The follow-up date is required."],
-  [/ambiguous/, "A field is ambiguous. Correct it before verifying."],
-  [/clinician-labeled|attributed to the clinician/, "Only text labeled as the Doctor can support a verified instruction."],
-  [/quote does not match|different transcript revision|unknown segment/, "The selected text no longer matches the transcript. Select it again."],
-  [/relative date/, "The date does not match the consultation date plus the stated interval. Check both."],
+const EXPLAIN: [RegExp, MessageKey][] = [
+  [/individually attested/, "receipt.explain.attested"],
+  [/missing critical field/, "receipt.explain.fuMissing"],
+  [/ambiguous/, "receipt.explain.ambiguous"],
+  [/clinician-labeled|attributed to the clinician/, "receipt.explain.doctorOnly"],
+  [/quote does not match|different transcript revision|unknown segment/, "receipt.explain.staleText"],
+  [/relative date/, "receipt.explain.fuRelative"],
 ];
 
-export const explainFollowUp = (msg: string) =>
-  EXPLAIN.find(([re]) => re.test(msg))?.[1] ?? "This follow-up can't be confirmed yet. Check each field.";
+export const explainFollowUp = (msg: string, tr: TFunction = createT("en-IN")) =>
+  tr(EXPLAIN.find(([re]) => re.test(msg))?.[1] ?? "receipt.explain.fuFallback");
 
-export function followUpBlockers(t: TranscriptRevision, p: FollowUpProposal, v: Verification | null): string[] {
+export function followUpBlockers(t: TranscriptRevision, p: FollowUpProposal, v: Verification | null, tr: TFunction = createT("en-IN")): string[] {
   const out: string[] = [];
   for (const k of FU_FIELDS)
-    if (p[k].status === "present" && !p[k].evidence) out.push(`${FU_LABELS[k]}: select the words in the transcript that say this.`);
+    if (p[k].status === "present" && !p[k].evidence) out.push(tr("receipt.block.selectWords", { field: fuLabel(k, tr) }));
   const rec = candidateRecord(t, p, 1, v);
-  if (rec.attribution !== "doctor")
-    out.push("Label the paragraphs you selected as Doctor in the transcript. Only the clinician's instructions can be confirmed.");
+  if (rec.attribution !== "doctor") out.push(tr("receipt.block.doctorConfirm"));
   if (out.length || !v) return out;
   const r = CandidateRecord.safeParse(rec);
-  if (!r.success) return [explainFollowUp(r.error.issues[0]?.message ?? "")];
+  if (!r.success) return [explainFollowUp(r.error.issues[0]?.message ?? "", tr)];
   const review = ConsultationReview.safeParse({ consultationId: t.consultationId, profileId: t.profileId, transcript: t, candidates: [rec] });
-  if (!review.success) return [explainFollowUp(review.error.issues[0]?.message ?? "")];
+  if (!review.success) return [explainFollowUp(review.error.issues[0]?.message ?? "", tr)];
   return [];
 }

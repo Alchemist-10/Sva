@@ -7,13 +7,16 @@ import {
   type TranscriptRevision,
 } from "@sva/contracts";
 import type { z } from "zod";
+import type { MessageKey } from "../i18n/messages";
+import { createT, type TFunction } from "../i18n/t";
 import { candidateRecord, type Verification } from "./medication";
 
 export type MeasurementProposal = z.infer<typeof MeasurementTaskProposal>;
 export type MsField = (typeof CRITICAL_FIELDS.measurement_task)[number];
 export const MS_FIELDS = CRITICAL_FIELDS.measurement_task;
 
-export const MS_LABELS: Record<MsField, string> = { metric: "What to measure", frequency: "How often", timing: "When" };
+const MS_KEYS: Record<MsField, MessageKey> = { metric: "receipt.field.msMetric", frequency: "receipt.field.frequency", timing: "receipt.field.msTiming" };
+export const msLabel = (k: MsField, tr: TFunction = createT("en-IN")): string => tr(MS_KEYS[k]);
 export const MS_FREQ = { daily: "Daily", twice_daily: "Twice daily", weekly: "Weekly" } as const;
 
 // Raw form values; empty string means "not specified". There are deliberately
@@ -38,30 +41,29 @@ export function buildMeasurement(id: string, f: MsForm, evidence: Partial<Record
 // contract has no weekday field, so weekly tasks stay pending.
 export const WEEKLY_PENDING = "weekly measurement needs a weekday";
 
-const EXPLAIN: [RegExp, string][] = [
-  [/individually attested/, "Check every field, including the ones marked Not specified."],
-  [/missing critical field/, "What to measure and how often are required."],
-  [/weekly measurement/, "Weekly measurement tasks are not supported yet because the day of the week can't be recorded. Keep it pending and ask the clinician."],
-  [/ambiguous/, "A field is ambiguous. Correct it before verifying."],
-  [/clinician-labeled|attributed to the clinician/, "Only text labeled as the Doctor can support a verified instruction."],
-  [/quote does not match|different transcript revision|unknown segment/, "The selected text no longer matches the transcript. Select it again."],
+const EXPLAIN: [RegExp, MessageKey][] = [
+  [/individually attested/, "receipt.explain.attested"],
+  [/missing critical field/, "receipt.explain.msMissing"],
+  [/weekly measurement/, "receipt.explain.msWeekly"],
+  [/ambiguous/, "receipt.explain.ambiguous"],
+  [/clinician-labeled|attributed to the clinician/, "receipt.explain.doctorOnly"],
+  [/quote does not match|different transcript revision|unknown segment/, "receipt.explain.staleText"],
 ];
 
-export const explainMeasurement = (msg: string) =>
-  EXPLAIN.find(([re]) => re.test(msg))?.[1] ?? "This measurement task can't be confirmed yet. Check each field.";
+export const explainMeasurement = (msg: string, tr: TFunction = createT("en-IN")) =>
+  tr(EXPLAIN.find(([re]) => re.test(msg))?.[1] ?? "receipt.explain.msFallback");
 
-export function measurementBlockers(t: TranscriptRevision, p: MeasurementProposal, v: Verification | null): string[] {
+export function measurementBlockers(t: TranscriptRevision, p: MeasurementProposal, v: Verification | null, tr: TFunction = createT("en-IN")): string[] {
   const out: string[] = [];
   for (const k of MS_FIELDS)
-    if (p[k].status === "present" && !p[k].evidence) out.push(`${MS_LABELS[k]}: select the words in the transcript that say this.`);
-  if (p.frequency.value === "weekly") out.push(explainMeasurement(WEEKLY_PENDING));
+    if (p[k].status === "present" && !p[k].evidence) out.push(tr("receipt.block.selectWords", { field: msLabel(k, tr) }));
+  if (p.frequency.value === "weekly") out.push(explainMeasurement(WEEKLY_PENDING, tr));
   const rec = candidateRecord(t, p, 1, v);
-  if (rec.attribution !== "doctor")
-    out.push("Label the paragraphs you selected as Doctor in the transcript. Only the clinician's instructions can be confirmed.");
+  if (rec.attribution !== "doctor") out.push(tr("receipt.block.doctorConfirm"));
   if (out.length || !v) return out;
   const r = CandidateRecord.safeParse(rec);
-  if (!r.success) return [explainMeasurement(r.error.issues[0]?.message ?? "")];
+  if (!r.success) return [explainMeasurement(r.error.issues[0]?.message ?? "", tr)];
   const review = ConsultationReview.safeParse({ consultationId: t.consultationId, profileId: t.profileId, transcript: t, candidates: [rec] });
-  if (!review.success) return [explainMeasurement(review.error.issues[0]?.message ?? "")];
+  if (!review.success) return [explainMeasurement(review.error.issues[0]?.message ?? "", tr)];
   return [];
 }
