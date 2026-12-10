@@ -1,42 +1,42 @@
-import { BookOpenCheck, Cpu, CodeXml, HardDrive, Languages, Mic, ShieldCheck, Sparkles, Wallet } from "lucide-react";
+import { Bell, BookOpenCheck, CodeXml, HardDrive, Languages, Mic, ShieldCheck, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/shell/AppShell";
 
 export const metadata: Metadata = { title: "About · Sva" };
 
 const BUILT = [
-  { icon: Mic, title: "Real voice, not a mock", text: "Consultations are recorded with consent and transcribed by Whisper. Ayu answers out loud." },
+  { icon: Mic, title: "Consent first", text: "Nothing is recorded until everyone present has agreed." },
   { icon: BookOpenCheck, title: "Nothing is trusted blindly", text: "Every instruction stays a proposal, tied to the exact words said, until you check it against the prescription." },
-  { icon: HardDrive, title: "Your records stay with you", text: "Care plans live in this browser. There is no account and no server database." },
+  { icon: HardDrive, title: "Your records stay on this device", text: "Care plans and records are kept in this browser." },
   { icon: Languages, title: "Made for India", text: "English, Malayalam and Hindi, with Ayu's Malayalam and Hindi phrases checked by a fluent speaker." },
 ];
 
 const LIMITS = [
-  { icon: Wallet, text: "No budget for paid speech or AI APIs, so everything runs on free, open models." },
-  { icon: Cpu, text: "This public demo runs on a free shared CPU. Transcription can take up to a minute; a local install is faster." },
-  { icon: ShieldCheck, text: "It is a prototype with fictional data. It is not a medical device and must not be used for real care decisions." },
+  { icon: ShieldCheck, text: "Records are fictional. Use only made-up information for now." },
+  { icon: ShieldCheck, text: "Sva is not a medical device and has not been clinically validated. Do not use it for real care decisions." },
+  { icon: Mic, text: "Speech recognition makes mistakes. Check every transcript and every instruction against the prescription." },
+  { icon: Bell, text: "Reminders work only while the app is open in your browser. Reminders for a closed app come with the Android app." },
 ];
 
 const NEXT = [
-  "Better recognition for Indian languages and code-mixed speech",
-  "Reminders that work when the app is closed",
-  "Sharing a care plan with family, with proper accounts and encryption",
-  "Testing with real patients and clinicians before any real use",
+  "Hands-free talk with Ayu, and natural voices in Malayalam, Hindi and English",
+  "Inviting a caregiver, with missed-dose and SOS alerts by push and Telegram",
+  "Photographing prescriptions and bills into a document wallet",
+  "A blood donor circle, scam checks and scheme guides",
+  "Medication reminders when the app is closed, from an Android app",
 ];
 
 export default function AboutPage() {
   return (
     <>
-      <PageHeader eyebrow={<p className="eyebrow">About</p>} title="Built by students, honestly" />
+      <PageHeader eyebrow={<p className="eyebrow">About</p>} title="About Sva" />
       <section className="welcome glass-strong about-hero">
         <p className="welcome-lead about-lead">
-          We are a small team of college students. Sva started as our idea for the India Runs on Voice hackathon: people leave a
-          doctor&apos;s visit with spoken instructions they half remember. We wanted a calm place where those words become a plan
-          they can follow, in their own language.
+          Sva turns what a doctor said in a visit into a care plan you can follow, in your own language. It is in early access for
+          invited testers, starting in Kerala, in English, Malayalam and Hindi.
         </p>
         <p className="welcome-lead about-lead">
-          We had limited time, no funding and free hosting. This is what we could build with that, and we want to be upfront about
-          what it is and is not.
+          The lists below say what works today, where it falls short and what comes next.
         </p>
       </section>
 
@@ -69,7 +69,7 @@ export default function AboutPage() {
         </section>
         <section className="card glass" aria-labelledby="next-heading">
           <h2 id="next-heading" className="section-heading">
-            With more time and resources
+            What comes next
           </h2>
           <ul className="icon-list">
             {NEXT.map((text) => (
