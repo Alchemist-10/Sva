@@ -30,6 +30,7 @@ Things the team found out the hard way. Each entry: what happened, what to do in
 - **2026-11-30: npm 10/11 crash (`reading 'edgesOut'`) on vitest 4 optional peers.** `contracts/ts/.npmrc` sets `legacy-peer-deps=true`. Do not remove it without re-testing `npm ci`.
 - **2026-11-30: `@sva/contracts` is a copied `file:` dependency.** After editing `contracts/ts`, rerun `npm install` in `apps/web` so the copy and lockfile refresh.
 - **2026-11-30: Stale async results are the main source of cross-profile bugs.** Every async voice/review path goes through `lib/session/session.ts` (`guard`, `commit`, abort signal). Keep this for every new feature, including server calls.
+- **2026-12-10: `db.execute<T>()` needs a `type`, not an `interface`.** Drizzle constrains `T` to `Record<string, unknown>`; an interface has no index signature and fails typecheck, a type alias passes. Alias raw-SQL columns to camelCase in `RETURNING` because `execute` skips Drizzle's mapping.
 
 ## Hosting
 

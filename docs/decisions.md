@@ -62,3 +62,11 @@ Index of the decisions made when moving from hackathon demo to showcase product.
 - Following the registry, an emergency card or shared summary last written by the erased user is deleted even on someone else's subject; the owner's device republishes it.
 - OTP codes are stored hashed, expire after 10 minutes and allow 3 attempts. Sends are limited to 5 and verifies to 10 per 15 minutes per hashed client IP. Better Auth log messages are dropped (they can include emails); only their level is logged.
 - The OTP email goes out in `en-IN` because the account's language is unknown before sign-in. The Malayalam and Hindi templates in `smtpMailer.ts` need native review.
+
+## 2026-12-10: Notification outbox and worker (M2-06)
+
+- Recipient resolution (push subscription, Telegram chat id) is each channel sender's job. A recipient with no address returns `{ ok: false, retryable: false, reason: "not_linked" }`, so the row goes `dead` at once instead of retrying.
+- A retryable failure puts the row back to `pending` (not `failed`) with `attempts + 1` and `next_attempt_at` 30 s, 1, 2, 4, 8 min (cap 30 min); the 6th failed attempt is `dead`. `last_error` keeps only a short `[a-z0-9_]` code; anything else is stored as `sender_error`.
+- `scheduleEvery` has no table of its own: it takes `pg_try_advisory_xact_lock` per job and records each interval bucket as a `notify.job_run` row in `audit_log`, which is what makes "once per interval across instances" durable. A job that throws leaves its bucket open for the next tick.
+- Locale order is the row's `locale` column, then `user.locale`, then English; `ml-IN` and `ml` both map to the `ml` table. Malayalam and Hindi templates are drafts (`reviewed: false`) and need native review.
+- `startNotifyRuntime` needs three lines in `src/index.ts` (import, start, stop on shutdown), not one.
