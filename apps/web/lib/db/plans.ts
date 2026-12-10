@@ -7,12 +7,13 @@ import { MS_FIELDS, WEEKLY_PENDING } from "@/lib/plan/measurement";
 import { MED_FIELDS } from "@/lib/plan/medication";
 import { occurrenceId, slotsFor, todaysOccurrences } from "@/lib/plan/occurrences";
 import { isActive, Profile } from "./profiles";
-import { request, transact } from "./idb";
+import { getDeviceId, request, StampFields, stamp, transact } from "./idb";
 import { StoredSnooze } from "./snoozes";
 
 const Quantity = z.strictObject({ value: z.number().positive(), unit: z.string().min(1), raw: z.string().min(1) });
 
 export const MedicationPlan = z.strictObject({
+  ...StampFields,
   id: z.string().min(1),
   profileId: z.uuid(),
   candidateId: z.uuid(),
@@ -50,6 +51,7 @@ export type MedicationPlan = z.infer<typeof MedicationPlan>;
 const Quote = z.strictObject({ field: z.string(), quote: z.string(), segmentId: z.uuid(), startChar: z.number(), endChar: z.number() });
 
 export const FollowUp = z.strictObject({
+  ...StampFields,
   id: z.string().min(1),
   profileId: z.uuid(),
   candidateId: z.uuid(),
@@ -76,6 +78,7 @@ export type FollowUp = z.infer<typeof FollowUp>;
 
 // No unit or target: the contract has none and they are never invented.
 export const MeasurementTask = z.strictObject({
+  ...StampFields,
   id: z.string().min(1),
   profileId: z.uuid(),
   candidateId: z.uuid(),
@@ -233,7 +236,7 @@ export class PlanRepository {
     return transact(this.db, [...stores], "readwrite", async (t) => {
       const c = await this.check(t, input, "medication", "medicationPlans");
       if ("existing" in c) return { plan: MedicationPlan.parse(c.existing), created: false };
-      const plan = this.medicationPlan(c, ts);
+      const plan = MedicationPlan.parse({ ...this.medicationPlan(c, ts), ...stamp(null, { now: new Date(ts), deviceId: await getDeviceId(t) }) });
       await request(t.objectStore("candidates").put({ ...c.r, state: "applied" }));
       await request(t.objectStore("medicationPlans").add(plan));
       return { plan, created: true };
@@ -261,8 +264,9 @@ export class PlanRepository {
       // The attestation must be new: one made before the old plan was applied belongs to the old values.
       if (!(Date.parse(r.verification!.verifiedAt) > Date.parse(old.data.createdAt)))
         throw new ApplyRejected("every critical field must be individually attested again for the correction");
-      const plan = this.medicationPlan(c, ts);
-      const replaced = MedicationPlan.parse({ ...old.data, status: "superseded", supersededAt: ts, supersededBy: id });
+      const deviceId = await getDeviceId(t);
+      const plan = MedicationPlan.parse({ ...this.medicationPlan(c, ts), ...stamp(null, { now: new Date(ts), deviceId }) });
+      const replaced = MedicationPlan.parse({ ...old.data, status: "superseded", supersededAt: ts, supersededBy: id, ...stamp(old.data, { now: new Date(ts), deviceId }) });
       await request(t.objectStore("medicationPlans").put(replaced));
       await request(t.objectStore("candidates").put({ ...r, state: "applied" }));
       await request(t.objectStore("medicationPlans").add(plan));
@@ -318,6 +322,7 @@ export class PlanRepository {
         if (resolveRelative(rel.consultationDate, rel) !== p.date.value) throw new ApplyRejected("relative date does not match");
       }
       const followUp = FollowUp.parse({
+        ...stamp(null, { now: new Date(ts), deviceId: await getDeviceId(t) }),
         id,
         profileId: r.profileId,
         candidateId: p.id,
@@ -351,6 +356,7 @@ export class PlanRepository {
       const p = r.proposal;
       if (p.frequency.value === "weekly") throw new ApplyRejected(WEEKLY_PENDING);
       const task = MeasurementTask.parse({
+        ...stamp(null, { now: new Date(ts), deviceId: await getDeviceId(t) }),
         id,
         profileId: r.profileId,
         candidateId: p.id,

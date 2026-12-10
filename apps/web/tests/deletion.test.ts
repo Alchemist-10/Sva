@@ -7,7 +7,8 @@ import { ConsultationRepository } from "../lib/db/consultations";
 import { confirmDeletion, DELETION_STORES, DeletionRejected, DeletionRepository, type DeletionScope } from "../lib/db/deletion";
 import { DoseRepository } from "../lib/db/doses";
 import { EXPORT_STORES } from "../lib/db/export";
-import { openDb } from "../lib/db/idb";
+import { DEVICE_ID_KEY, openDb } from "../lib/db/idb";
+import { WIPE_STORES } from "../lib/db/deletion";
 import { NoteRepository } from "../lib/db/notes";
 import { ObservationRepository } from "../lib/db/observations";
 import { type MedicationPlan, PlanRepository } from "../lib/db/plans";
@@ -38,6 +39,12 @@ const put = (db: IDBDatabase, store: string, row: unknown) =>
     t.oncomplete = () => resolve();
     t.onerror = () => reject(t.error);
   });
+
+function withoutDevice(d: Record<string, unknown[]>): string {
+  const id = (d.meta.find((m) => (m as { key: string }).key === DEVICE_ID_KEY) as { value: string } | undefined)?.value;
+  const s = JSON.stringify(d);
+  return id ? s.split(id).join("DEVICE") : s;
+}
 
 async function dump(db: IDBDatabase) {
   const out: Record<string, unknown[]> = {};
@@ -133,7 +140,7 @@ describe("deletion scope (#28)", () => {
   it("covers every profile-scoped store in idb.ts", async () => {
     const db = await openDb(new IDBFactory());
     const all = Array.from(db.objectStoreNames).sort();
-    expect([...DELETION_STORES].sort()).toEqual(all);
+    expect([...WIPE_STORES].sort()).toEqual(all);
     for (const { store, via } of EXPORT_STORES) {
       const idx = Array.from(db.transaction(store, "readonly").objectStore(store).indexNames);
       expect(idx, store).toContain(via === "profileId" ? "profileId" : "consultationId");
@@ -213,8 +220,11 @@ describe("delete a profile", () => {
     const after = await dump(db);
     const text = JSON.stringify(after);
     for (const id of [A, ids[A].consultation, ids[A].other]) expect(text).not.toContain(id);
-    expect(after).toEqual({ ...owned(before, B, [ids[B].consultation, ids[B].other]), meta: [] });
-    expect(JSON.stringify(after)).toBe(JSON.stringify({ ...owned(before, B, [ids[B].consultation, ids[B].other]), meta: [] }));
+    // The device id is not profile data and stays for the next profile on this device.
+    const meta = before.meta.filter((m) => (m as { key: string }).key === DEVICE_ID_KEY);
+    expect(meta).toHaveLength(1);
+    expect(after).toEqual({ ...owned(before, B, [ids[B].consultation, ids[B].other]), meta });
+    expect(JSON.stringify(after)).toBe(JSON.stringify({ ...owned(before, B, [ids[B].consultation, ids[B].other]), meta }));
     // No active profile afterwards: the next one is chosen explicitly.
     expect(await profiles.getActive()).toBeNull();
     expect((await profiles.list()).map((p) => p.id)).toEqual([B]);
@@ -254,7 +264,8 @@ describe("reset demo", () => {
     const fp = new ProfileRepository(fresh, CLOCK);
     await fp.seedDemo();
     await fp.setActive(DEMO_PROFILES[0].id);
-    expect(JSON.stringify(await dump(db))).toBe(JSON.stringify(await dump(fresh)));
+    // Each database mints its own random device id; everything else is identical.
+    expect(withoutDevice(await dump(db))).toBe(withoutDevice(await dump(fresh)));
   });
 
   it("works from an empty database with no active profile", async () => {

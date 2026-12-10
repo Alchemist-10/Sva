@@ -2,7 +2,7 @@ import { Locale } from "@sva/contracts";
 import { z } from "zod";
 import { PreparedQuestion, PreparedQuestions, type PreparedQuestionChange } from "../consultation/questions";
 import { EmergencyCardDetails, EmergencyCardRecord, VisitTasks, type VisitTaskChange } from "../plan/visitPreparation";
-import { request, transact } from "./idb";
+import { getDeviceId, request, StampFields, stamp, transact } from "./idb";
 
 export const PROFILE_SCHEMA_VERSION = 1;
 export const DEFAULT_TIMEZONE = "Asia/Kolkata";
@@ -18,6 +18,7 @@ const isTimezone = (tz: string): boolean => {
 };
 
 export const Profile = z.strictObject({
+  ...StampFields,
   id: z.string().uuid(),
   displayName: z.string().trim().min(1).max(60),
   relation: z.string().trim().min(1).max(40),
@@ -65,8 +66,8 @@ export async function addDemoProfiles(t: IDBTransaction, base: number): Promise<
   const store = t.objectStore("profiles");
   for (const [i, d] of DEMO_PROFILES.entries()) {
     if (await request(store.get(d.id))) continue;
-    const ts = new Date(base + i).toISOString();
-    await request(store.add(Profile.parse({ ...d, synthetic: true, createdAt: ts, updatedAt: ts, schemaVersion: PROFILE_SCHEMA_VERSION })));
+    const s = stamp(null, { now: new Date(base + i), deviceId: await getDeviceId(t) });
+    await request(store.add(Profile.parse({ ...d, synthetic: true, ...s, schemaVersion: PROFILE_SCHEMA_VERSION })));
   }
 }
 
@@ -95,24 +96,27 @@ export class ProfileRepository {
   }
 
   async create(input: NewProfile, id: string = crypto.randomUUID()): Promise<Profile> {
-    const ts = this.now().toISOString();
-    const p = Profile.parse({ ...NewProfile.parse(input), id, synthetic: true, createdAt: ts, updatedAt: ts, schemaVersion: PROFILE_SCHEMA_VERSION });
-    await transact(this.db, ["profiles"], "readwrite", (t) => request(t.objectStore("profiles").add(p)));
-    return p;
+    const now = this.now();
+    const base = NewProfile.parse(input);
+    return transact(this.db, ["profiles", "meta"], "readwrite", async (t) => {
+      const p = Profile.parse({ ...base, id, synthetic: true, ...stamp(null, { now, deviceId: await getDeviceId(t) }), schemaVersion: PROFILE_SCHEMA_VERSION });
+      await request(t.objectStore("profiles").add(p));
+      return p;
+    });
   }
 
   async seedDemo(): Promise<Profile[]> {
     const base = this.now().getTime();
-    await transact(this.db, ["profiles"], "readwrite", (t) => addDemoProfiles(t, base));
+    await transact(this.db, ["profiles", "meta"], "readwrite", (t) => addDemoProfiles(t, base));
     return this.list();
   }
 
   private async patch(id: string, change: Partial<Pick<Profile, "locale" | "timezone">>): Promise<Profile> {
-    return transact(this.db, ["profiles"], "readwrite", async (t) => {
+    return transact(this.db, ["profiles", "meta"], "readwrite", async (t) => {
       const store = t.objectStore("profiles");
       const cur = Profile.safeParse(await request(store.get(id)));
       if (!cur.success) throw new ProfileNotFound();
-      const next = Profile.parse({ ...cur.data, ...change, updatedAt: this.now().toISOString() });
+      const next = Profile.parse({ ...cur.data, ...change, ...stamp(cur.data, { now: this.now(), deviceId: await getDeviceId(t) }) });
       await request(store.put(next));
       return next;
     });
@@ -141,7 +145,7 @@ export class ProfileRepository {
       } else {
         preparedQuestions = previous.filter((entry) => entry.id !== change.id);
       }
-      const next = Profile.parse({ ...current.data, preparedQuestions, updatedAt: this.now().toISOString() });
+      const next = Profile.parse({ ...current.data, preparedQuestions, ...stamp(current.data, { now: this.now(), deviceId: await getDeviceId(t) }) });
       await request(store.put(next));
       return next;
     });
@@ -174,7 +178,7 @@ export class ProfileRepository {
       if (!(await isActive(t, id))) throw new ProfileNotFound();
       const store = t.objectStore("profiles");
       const profile = Profile.parse(await request(store.get(id)));
-      const next = Profile.parse({ ...profile, ...change(profile), updatedAt: this.now().toISOString() });
+      const next = Profile.parse({ ...profile, ...change(profile), ...stamp(profile, { now: this.now(), deviceId: await getDeviceId(t) }) });
       await request(store.put(next));
       return next;
     });

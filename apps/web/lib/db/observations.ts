@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isLocalDate } from "@/lib/plan/dates";
 import { CONTEXT_MAX, draftIssues, METRIC_MAX, type ObservationDraft, UNIT_MAX } from "@/lib/plan/observation";
-import { request, transact } from "./idb";
+import { getDeviceId, newId, request, StampFields, stamp, transact } from "./idb";
 import { MeasurementTask } from "./plans";
 import { Profile } from "./profiles";
 
@@ -13,6 +13,7 @@ const finite = z.number().refine(Number.isFinite);
 // the one the user chose or typed, never converted or inferred.
 export const Observation = z
   .strictObject({
+    ...StampFields,
     id: z.uuid(),
     profileId: z.uuid(),
     metric: z.string().min(1).max(METRIC_MAX),
@@ -37,7 +38,7 @@ export class ObservationRejected extends Error {
   }
 }
 
-export type RecordInput = { activeProfileId: string; draft: ObservationDraft; id: string; now: Date };
+export type RecordInput = { activeProfileId: string; draft: ObservationDraft; id?: string; now: Date };
 
 export class ObservationRepository {
   constructor(private readonly db: IDBDatabase) {}
@@ -58,7 +59,7 @@ export class ObservationRepository {
   // The only writer of observations. One transaction re-checks the active
   // profile, the task (same profile, active), the draft and that the time is
   // not in the future. A repeated id writes nothing and returns the stored row.
-  async record({ activeProfileId, draft, id, now }: RecordInput): Promise<{ observation: Observation; created: boolean }> {
+  async record({ activeProfileId, draft, id = newId(), now }: RecordInput): Promise<{ observation: Observation; created: boolean }> {
     return transact(this.db, ["profiles", "meta", "measurementTasks", "observations"], "readwrite", async (t) => {
       const meta = (await request(t.objectStore("meta").get(ACTIVE_KEY))) as { value?: string | null } | undefined;
       if (meta?.value !== activeProfileId) throw new ObservationRejected("profile is not the active profile");
@@ -83,6 +84,7 @@ export class ObservationRepository {
       if (issues.length) throw new ObservationRejected(issues[0]);
 
       const row = Observation.parse({
+        ...stamp(null, { now, deviceId: await getDeviceId(t) }),
         id,
         profileId: activeProfileId,
         metric: draft.metric,

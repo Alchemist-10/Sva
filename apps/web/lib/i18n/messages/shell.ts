@@ -1,0 +1,62 @@
+import type { FeatureCatalog } from "../types";
+
+const en = {
+  "shell.nav.today": "Today",
+  "shell.nav.medicines": "Medicines",
+  "shell.nav.visits": "Visits",
+  "shell.nav.history": "History",
+  "shell.nav.about": "About Sva",
+  "shell.nav.record": "Record consultation",
+  "shell.nav.ariaMain": "Main",
+  "shell.wordmark.aria": "Sva, Today",
+  "shell.skipLink": "Skip to main content",
+  "shell.profile.loading": "Loading",
+  "shell.profile.default": "Profiles",
+  "shell.profile.aria": "Profile and settings, {name}",
+  "shell.ayu.talk": "Talk to Ayu",
+  "shell.ayu.sheetAria": "Talk to Ayu",
+  "shell.badge.earlyAccessFull": "Early access · sample data",
+  "shell.badge.earlyAccessShort": "Early access",
+} as const;
+
+type K = keyof typeof en;
+
+export const shell: FeatureCatalog<K> = {
+  en,
+  ml: {
+    "shell.nav.today": { text: "ഇന്ന്", reviewed: false },
+    "shell.nav.medicines": { text: "മരുന്നുകൾ", reviewed: false },
+    "shell.nav.visits": { text: "സന്ദർശനങ്ങൾ", reviewed: false },
+    "shell.nav.history": { text: "ചരിത്രം", reviewed: false },
+    "shell.nav.about": { text: "Sva-യെ കുറിച്ച്", reviewed: false },
+    "shell.nav.record": { text: "കൺസൾട്ടേഷൻ റെക്കോർഡ് ചെയ്യുക", reviewed: false },
+    "shell.nav.ariaMain": { text: "പ്രധാനം", reviewed: false },
+    "shell.wordmark.aria": { text: "Sva, ഇന്ന്", reviewed: false },
+    "shell.skipLink": { text: "പ്രധാന ഉള്ളടക്കത്തിലേക്ക് പോകുക", reviewed: false },
+    "shell.profile.loading": { text: "ലോഡ് ചെയ്യുന്നു", reviewed: false },
+    "shell.profile.default": { text: "പ്രൊഫൈലുകൾ", reviewed: false },
+    "shell.profile.aria": { text: "പ്രൊഫൈലും ക്രമീകരണങ്ങളും, {name}", reviewed: false },
+    "shell.ayu.talk": { text: "Ayu-വിനോട് സംസാരിക്കുക", reviewed: false },
+    "shell.ayu.sheetAria": { text: "Ayu-വിനോട് സംസാരിക്കുക", reviewed: false },
+    "shell.badge.earlyAccessFull": { text: "ആദ്യകാല ആക്സസ് · സാമ്പിൾ ഡാറ്റ", reviewed: false },
+    "shell.badge.earlyAccessShort": { text: "ആദ്യകാല ആക്സസ്", reviewed: false },
+  },
+  hi: {
+    "shell.nav.today": { text: "आज", reviewed: false },
+    "shell.nav.medicines": { text: "दवाइयाँ", reviewed: false },
+    "shell.nav.visits": { text: "मुलाक़ातें", reviewed: false },
+    "shell.nav.history": { text: "इतिहास", reviewed: false },
+    "shell.nav.about": { text: "Sva के बारे में", reviewed: false },
+    "shell.nav.record": { text: "परामर्श रिकॉर्ड करें", reviewed: false },
+    "shell.nav.ariaMain": { text: "मुख्य", reviewed: false },
+    "shell.wordmark.aria": { text: "Sva, आज", reviewed: false },
+    "shell.skipLink": { text: "मुख्य सामग्री पर जाएँ", reviewed: false },
+    "shell.profile.loading": { text: "लोड हो रहा है", reviewed: false },
+    "shell.profile.default": { text: "प्रोफ़ाइल", reviewed: false },
+    "shell.profile.aria": { text: "प्रोफ़ाइल और सेटिंग्स, {name}", reviewed: false },
+    "shell.ayu.talk": { text: "Ayu से बात करें", reviewed: false },
+    "shell.ayu.sheetAria": { text: "Ayu से बात करें", reviewed: false },
+    "shell.badge.earlyAccessFull": { text: "शुरुआती पहुँच · नमूना डेटा", reviewed: false },
+    "shell.badge.earlyAccessShort": { text: "शुरुआती पहुँच", reviewed: false },
+  },
+};

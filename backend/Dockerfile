@@ -26,6 +26,22 @@ RUN python -c 'from huggingface_hub import snapshot_download; snapshot_download(
     && echo 'dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88  /models/visit-answers/onnx/model_qint8_avx512_vnni.onnx' | sha256sum -c - \
     && echo '0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39  /models/visit-answers/tokenizer.json' | sha256sum -c - \
     && rm -rf /models/visit-answers/.cache
+# Piper voices (licences in docs/voice-licences.md), flattened to /models/piper/<voice>.onnx[.json].
+RUN python -c 'from huggingface_hub import snapshot_download; snapshot_download("rhasspy/piper-voices", revision="3aa81dc90fa03bbac332095ba85e1f705d495d13", local_dir="/tmp/piper", allow_patterns=["en/en_GB/alba/medium/en_GB-alba-medium.onnx", "en/en_GB/alba/medium/en_GB-alba-medium.onnx.json"])' \
+    && mkdir -p /models/piper && mv /tmp/piper/en/en_GB/alba/medium/en_GB-alba-medium.onnx /tmp/piper/en/en_GB/alba/medium/en_GB-alba-medium.onnx.json /models/piper/ \
+    && echo '1f9da809b6da1ef4190bb5dd6cce4f4af803274539e9cf9e0693085150bac3d7  /models/piper/en_GB-alba-medium.onnx' | sha256sum -c - \
+    && echo 'ed4b1f015a8aae5eb26d4bdeed7b712c660f5698a0dd954aa6df9c8be60b900b  /models/piper/en_GB-alba-medium.onnx.json' | sha256sum -c - \
+    && rm -rf /tmp/piper
+RUN python -c 'from huggingface_hub import snapshot_download; snapshot_download("rhasspy/piper-voices", revision="3aa81dc90fa03bbac332095ba85e1f705d495d13", local_dir="/tmp/piper", allow_patterns=["ml/ml_IN/meera/medium/ml_IN-meera-medium.onnx", "ml/ml_IN/meera/medium/ml_IN-meera-medium.onnx.json"])' \
+    && mkdir -p /models/piper && mv /tmp/piper/ml/ml_IN/meera/medium/ml_IN-meera-medium.onnx /tmp/piper/ml/ml_IN/meera/medium/ml_IN-meera-medium.onnx.json /models/piper/ \
+    && echo '2e2687c43d0259d6586787c60707de4fd2e4bacb0006c6e1cc0eca35b69a7e9f  /models/piper/ml_IN-meera-medium.onnx' | sha256sum -c - \
+    && echo '8afdf194bf8867fe0e83801663611df083404abfbbc0fceffce2b6abb305603d  /models/piper/ml_IN-meera-medium.onnx.json' | sha256sum -c - \
+    && rm -rf /tmp/piper
+RUN python -c 'from huggingface_hub import snapshot_download; snapshot_download("rhasspy/piper-voices", revision="3aa81dc90fa03bbac332095ba85e1f705d495d13", local_dir="/tmp/piper", allow_patterns=["hi/hi_IN/priyamvada/medium/hi_IN-priyamvada-medium.onnx", "hi/hi_IN/priyamvada/medium/hi_IN-priyamvada-medium.onnx.json"])' \
+    && mkdir -p /models/piper && mv /tmp/piper/hi/hi_IN/priyamvada/medium/hi_IN-priyamvada-medium.onnx /tmp/piper/hi/hi_IN/priyamvada/medium/hi_IN-priyamvada-medium.onnx.json /models/piper/ \
+    && echo 'aa63bcf2cd493b55a450f280e23cf77f03afc9af7015e6e5acd43b652f166c88  /models/piper/hi_IN-priyamvada-medium.onnx' | sha256sum -c - \
+    && echo '5efc0ccf7529f3528996d46e0fac1f969f681d44a8e55bfa6236ff8841b5d52d  /models/piper/hi_IN-priyamvada-medium.onnx.json' | sha256sum -c - \
+    && rm -rf /tmp/piper
 ENV HF_HUB_OFFLINE=1 ORT_DISABLE_TELEMETRY=1
 
 COPY backend/app ./app

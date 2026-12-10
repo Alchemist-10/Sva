@@ -2,11 +2,12 @@ import { z } from "zod";
 import { isLocalDate, localDateIn } from "@/lib/plan/dates";
 import { MAX_SYMPTOM_CHARS, type SymptomDraft } from "@/lib/plan/symptom";
 import { isUrgent } from "@/lib/plan/urgent";
-import { request, transact } from "./idb";
+import { getDeviceId, newId, request, StampFields, stamp, transact } from "./idb";
 import { Profile } from "./profiles";
 
 // A self-reported symptom (#25, SPEC SymptomNote): the user's exact words and their stated onset. Never interpreted.
 export const StoredSymptom = z.strictObject({
+  ...StampFields,
   id: z.uuid(),
   profileId: z.uuid(),
   description: z.string().trim().min(1).max(MAX_SYMPTOM_CHARS),
@@ -23,7 +24,7 @@ export class SymptomRejected extends Error {
   }
 }
 
-export type RecordInput = { activeProfileId: string; draft: SymptomDraft; id: string; now: Date };
+export type RecordInput = { activeProfileId: string; draft: SymptomDraft; id?: string; now: Date };
 
 export class SymptomRepository {
   constructor(private readonly db: IDBDatabase) {}
@@ -44,7 +45,7 @@ export class SymptomRepository {
   // bypassed, so it can never be stored. One transaction re-checks that the profile is
   // still the active one and that the onset is not after today in its time zone. A
   // repeated id writes nothing and returns the stored record unchanged.
-  async record({ activeProfileId, draft, id, now }: RecordInput): Promise<{ symptom: StoredSymptom; created: boolean }> {
+  async record({ activeProfileId, draft, id = newId(), now }: RecordInput): Promise<{ symptom: StoredSymptom; created: boolean }> {
     if (isUrgent(draft.description)) throw new SymptomRejected("urgent");
     return transact(this.db, ["profiles", "meta", "symptoms"], "readwrite", async (t) => {
       const profile = Profile.safeParse(await request(t.objectStore("profiles").get(activeProfileId)));
@@ -58,6 +59,7 @@ export class SymptomRepository {
         return { symptom: prev.data, created: false };
       }
       const row = StoredSymptom.safeParse({
+        ...stamp(null, { now, deviceId: await getDeviceId(t) }),
         id,
         profileId: activeProfileId,
         description: draft.description,

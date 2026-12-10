@@ -12,7 +12,7 @@ import {
   StoredRevision,
 } from "@/lib/consultation/model";
 import { clearQuestionAnswers, type QuestionAnswer, updateQuestionAnswer } from "@/lib/consultation/questions";
-import { request, transact } from "./idb";
+import { getDeviceId, newId, request, stamp, transact } from "./idb";
 import { isActive } from "./profiles";
 
 const STORES = ["consultations", "transcriptRevisions", "consents"] as const;
@@ -29,24 +29,28 @@ export class ConsultationRepository implements DraftStore {
   ) {}
 
   async create(input: NewDraft) {
-    const ts = this.now().toISOString();
-    const consentId = crypto.randomUUID();
-    const draft = buildDraft(input, true, consentId, ts);
-    const consent = RetentionConsent.parse({
+    const now = this.now();
+    const ts = now.toISOString();
+    const consentId = newId(now.getTime());
+    const built = buildDraft(input, true, consentId, ts);
+    const consentBase = {
       id: consentId,
       profileId: input.profileId,
-      consultationId: draft.id,
-      scope: "retain",
+      consultationId: built.id,
+      scope: "retain" as const,
       grantedAt: ts,
       revokedAt: null,
       policyVersion: RETENTION_POLICY_VERSION,
-    });
-    const revision = buildRevision(draft, 1, input.segments, ts);
-    await transact(this.db, [...STORES, "meta"], "readwrite", async (t) => {
+    };
+    const revision = buildRevision(built, 1, input.segments, ts);
+    const draft = await transact(this.db, [...STORES, "meta"], "readwrite", async (t) => {
       if (!(await isActive(t, input.profileId))) throw new Error(NOT_ACTIVE);
-      await request(t.objectStore("consents").add(consent));
-      await request(t.objectStore("consultations").add(draft));
+      const s = stamp(null, { now, deviceId: await getDeviceId(t) });
+      const d = ConsultationDraft.parse({ ...built, ...s });
+      await request(t.objectStore("consents").add(RetentionConsent.parse({ ...s, ...consentBase })));
+      await request(t.objectStore("consultations").add(d));
       await request(t.objectStore("transcriptRevisions").add(revision));
+      return d;
     });
     return { draft, revision };
   }
@@ -85,7 +89,8 @@ export class ConsultationRepository implements DraftStore {
   }
 
   async addRevision(profileId: string, id: string, expected: number, segments: TranscriptSegment[]) {
-    const ts = this.now().toISOString();
+    const now = this.now();
+    const ts = now.toISOString();
     return transact(this.db, ["consultations", "transcriptRevisions", "meta"], "readwrite", async (t) => {
       const d = await this.owned(t, profileId, id);
       if (!(await isActive(t, profileId))) throw new Error(NOT_ACTIVE);
@@ -93,7 +98,7 @@ export class ConsultationRepository implements DraftStore {
       const rev = buildRevision(d, expected + 1, segments, ts);
       await request(t.objectStore("transcriptRevisions").add(rev));
       const questions = clearQuestionAnswers(d.questions);
-      await request(t.objectStore("consultations").put(ConsultationDraft.parse({ ...d, questions, latestRevision: rev.revision, updatedAt: ts })));
+      await request(t.objectStore("consultations").put(ConsultationDraft.parse({ ...d, questions, latestRevision: rev.revision, ...stamp(d, { now, deviceId: await getDeviceId(t) }) })));
       return rev;
     });
   }
@@ -106,7 +111,7 @@ export class ConsultationRepository implements DraftStore {
       const revision = StoredRevision.parse(await request(t.objectStore("transcriptRevisions").get([id, expected])));
       if (revision.profileId !== profileId) throw new DraftNotFound();
       const questions = updateQuestionAnswer(draft.questions ?? [], revision.segments, questionId, answer);
-      const updated = ConsultationDraft.parse({ ...draft, questions, updatedAt: this.now().toISOString() });
+      const updated = ConsultationDraft.parse({ ...draft, questions, ...stamp(draft, { now: this.now(), deviceId: await getDeviceId(t) }) });
       await request(t.objectStore("consultations").put(updated));
       return updated;
     });

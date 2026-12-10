@@ -1,6 +1,14 @@
+import type { Ref } from "react";
 import s from "./AyuAvatar.module.css";
+import type { AyuState } from "./AyuState";
 
-export type AyuState = "idle" | "listening" | "thinking" | "speaking" | "happy" | "sleeping" | "error";
+export type { AyuState } from "./AyuState";
+
+declare module "react" {
+  interface CSSProperties {
+    "--level"?: number;
+  }
+}
 
 const INK = "#172B40";
 const GILL = "#E88AA3";
@@ -41,10 +49,20 @@ function Eye({ cx }: { cx: number }) {
   );
 }
 
-export function AyuAvatar({ state = "idle", size = 96, label }: { state?: AyuState; size?: number; label?: string }) {
+type Props = {
+  state?: AyuState;
+  size?: number;
+  label?: string;
+  avatarRef?: Ref<SVGSVGElement>;
+  level?: number;
+  liveLevel?: boolean;
+};
+
+export function AyuAvatar({ state = "idle", size = 96, label, avatarRef, level, liveLevel }: Props) {
   const a11y = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };
+  const style = typeof level === "number" && Number.isFinite(level) ? { "--level": Math.min(1, Math.max(0, level)) } : undefined;
   return (
-    <svg className={s.root} data-state={state} width={size} height={size} viewBox="0 0 120 120" focusable="false" {...a11y}>
+    <svg ref={avatarRef} className={s.root} data-state={state} data-live-level={liveLevel ? "true" : undefined} style={style} width={size} height={size} viewBox="0 0 120 120" focusable="false" {...a11y}>
       <ellipse className={s.shadow} cx={60} cy={111} rx={26} ry={3.6} fill="#172B40" opacity={0.12} />
       <g className={s.float}>
         <g className={s.character}>

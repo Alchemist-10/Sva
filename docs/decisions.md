@@ -90,3 +90,32 @@ Index of the decisions made when moving from hackathon demo to showcase product.
 - **`sosActive`** is shown only to readers with `receive_sos` (pending, or sent within 1 h).
 - **RLS:** the migration creates `sva_app` as `NOLOGIN`; giving it a password and pointing `DATABASE_URL` at it is a deploy step for the deploy owner. Until then the server still connects as the owner role, so RLS is defined and tested but not yet enforcing in production. Services in this ticket set `app.user_id`; the care circle services and `can()` do not yet, so switching roles first needs them to.
 - `packages/db/tests/schema.test.ts` counted applied migrations as a literal `1`; it now compares against the journal length so new migrations do not break it (same idempotency check).
+
+## i18n catalogs (#116)
+
+- **Provider mount:** `AppShell` needs `t` for its own markup and must keep its skip link in its own return (a11y gate), so it calls `useLocaleState()` and mounts `<LocaleProvider value={...}>` around its markup instead of a separate wrapper component.
+- **Catalog shape:** keys carry the feature prefix inside each catalog (`shell.nav.today`) so `messages/index.ts` merges catalogs by spread without nesting.
+- **check-i18n prose rule:** a literal fails when it holds any word of two or more letters other than the brand names `sva`, `Sva`, `Ayu`.
+
+## 2026-12-10: SOS and emergency card endpoints (M2-14)
+
+- **Contract mapping:** the issue assumed names; the frozen contracts win. `SosRequest` has `locale` and no `accuracyM`; `SosResponse` is `{ sosId, status: pending|sent|cancelled, sendAfter, recipientCount }` (zero recipients is `pending` with `recipientCount: 0`, not `no_recipients`); `SosCancelResponse` is `{ sosId, status, cancelled }`, so `too_late` is `status: "sent", cancelled: false` and `already_cancelled` is `status: "cancelled", cancelled: true`.
+- **Templates:** the outbox uses the existing `sos_alert` id (not `sos.alert`). No cancelled template exists and `src/notify/**` is not this ticket's file, so the follow-up is enqueued as `generic_update` with params `{ sosId, subjectId, kind: "sos_cancelled" }` and key `soscancel:<sosId>:<recipient>:<channel>`. Swap to a dedicated `sos_cancelled` template when #155 adds it. `sos_alert` still has no vars loader (name, time), so the worker cannot render it until #155 registers one.
+- **Location** is rounded to 2 decimals (about 1.1 km), because `sos_events.approx_lat/lng` is `numeric(5,2)`; the asked 3 decimals cannot be stored. `accuracyM` is not in the contract.
+- **Cancel outcome is decided by row status, not the clock:** pending and failed rows are cancelled under a status guard; any `sending` or `sent` row makes it `too_late` and gets a follow-up. A cancel after the window but before the worker ran still sends nothing.
+- **Errors:** SOS bodies and stale or future `triggeredAt` (over 20 min old, over 2 min ahead) are 422 `INVALID_INPUT` as the issue asks; card bodies are 400 like other routes, and over 4 KB is 413. Caregivers in the circle without the permission get 403; strangers and admins get 404. Rate limits (5 per subject per hour, 20 per account per day) count only authorized, non-replayed triggers so strangers cannot use up the owner's budget.
+- **Channels:** a recipient gets a push row if they have an unrevoked push subscription and a Telegram row if their Telegram link is not unlinked; neither means no row.
+
+## 2026-12-10: Sync-ready IndexedDB records (M0-14)
+
+- **Pre-created stores:** `inbox`, `documents`, `documentBlobs` (keyed by the document's `id`), `bills`, `refills`, `civicCards` use keyPath `id`; `sharing` and `emergencyCard` use keyPath `profileId`. All have a `profileId` index. Later tickets replace the stub schemas in `lib/db/stubs.ts` and never bump `DB_VERSION`.
+- **Ids:** `newId()` (UUIDv7) only for local ids the contracts do not validate (retention consent ids, default observation and symptom ids). `profiles.id`, `consultations.id`, transcript segment and proposal ids stay UUIDv4 because the contracts `Uuid` is v4-only. `deviceId` is a v4 from `crypto.randomUUID()`.
+- **Not stamped:** `candidates` rows (including notes) are the contract `CandidateRecord`, a strict object we may not extend, so `applyMedication`, corrections and `NoteRepository.keep` store them unstamped. `transcriptRevisions` are add-only and keep `savedAt`; the schema accepts stamp fields but nothing writes them. Copies made by `carrySameSlot` keep the source row's stamp.
+- **Deletion:** `DELETION_STORES` (and the deletion preview the UI labels) stays the 14 v7 stores, because the delete screen in `components/` keys labels by it and is outside this ticket. `WIPE_STORES` adds the pre-created stores; a profile delete removes their rows of that profile and a reset clears them. A feature that fills one of them adds it to `EXPORT_STORES` (and a label) instead.
+- **Sync modes:** `meta`, `snoozes` and `documentBlobs` are `local_only`; `sharing` is `server_mirrored`; everything else is `sync_eligible`. A profile delete keeps `meta.deviceId`; a reset clears it and the next write mints a new one.
+## 2026-12-10: Blood component compatibility table (#173)
+
+- **Choice:** compatibility data is used for donor notification matching only; Sva does not display it as advice. Blood banks cross-match and the blood centre decides.
+- **Sources:** NSBC 2022 clause 8.12 and Australian Red Cross Lifeblood "Component compatibility" (the UK Transfusion Handbook could not be read). Where they differ, the narrower donor set is encoded: platelets exact ABO and RhD only, whole blood same ABO, no low-titre plasma exceptions.
+- **Correction:** the ticket's plasma example was reversed; the sources say an O patient accepts any ABO plasma and an AB patient only AB plasma, which is what is encoded and tested.
+- **2026-12-10, Ayu levels (#128):** without a live level, `speaking` holds `scaleY(0.6)` and `listening` holds raised gills; the old fixed talk, gill pulse and frond flutter loops were removed so no motion is invented. `phase: "paused"` maps to `idle` (or `sleeping` when offline). Meters on one `HTMLAudioElement` share its source node and the last to stop closes the `AudioContext`. `apps/web/AGENTS.md` still says the avatar is never a level meter; that line needs updating by its owner.

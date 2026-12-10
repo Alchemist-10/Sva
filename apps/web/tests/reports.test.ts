@@ -109,8 +109,8 @@ describe("DoseRepository.report", () => {
     const { f, db, doses } = await setup([twice]);
     const r = await doses.report({ activeProfileId: MEERA, occurrenceId: id, status: "taken", now: NOON });
     expect(r).toEqual({ report: { id, profileId: MEERA, status: "taken" }, created: true });
-    expect(await rawReports(db)).toEqual([
-      { id, profileId: MEERA, planId: twice.id, date: "2026-11-30", slot: "08:00", status: "taken", loggedAt: NOON.toISOString(), selfReported: true, source: "manual" },
+    expect(await rawReports(db)).toMatchObject([
+      { createdAt: NOON.toISOString(), updatedAt: NOON.toISOString(), rev: 1, id, profileId: MEERA, planId: twice.id, date: "2026-11-30", slot: "08:00", status: "taken", loggedAt: NOON.toISOString(), selfReported: true, source: "manual" },
     ]);
     db.close();
     const db2 = await openDb(f);

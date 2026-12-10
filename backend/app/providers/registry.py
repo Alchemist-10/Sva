@@ -2,8 +2,8 @@
 
 Each capability (stt, tts, extraction) maps a configured name to a factory.
 A provider reports its own state; nothing here claims readiness on its
-behalf. Local speech uses Whisper for transcription and eSpeak NG for
-synthesis. Rules extraction (`providers/rules.py`) is deterministic and local. Cloud adapters are
+behalf. Local speech uses Whisper for transcription and Piper, falling back to
+eSpeak NG, for synthesis. Rules extraction (`providers/rules.py`) is deterministic and local. Cloud adapters are
 `disabled` unless ALLOW_EXTERNAL_PROVIDERS=true, and are never a silent
 fallback for a local provider.
 """
@@ -18,11 +18,12 @@ from sva_contracts import ProviderStatus
 
 from ..config import Settings
 from .espeak import LocalEspeak
+from .piper import LocalPiper, LocalSpeech
 from .rules import RulesExtractor
 from .whisper import LocalWhisper
 
 Capability = Literal["stt", "tts", "extraction"]
-ProviderName = Literal["faster-whisper", "espeak-ng", "rules", "sarvam", "llm", "none"]
+ProviderName = Literal["faster-whisper", "piper", "espeak-ng", "rules", "sarvam", "llm", "none"]
 State = Literal["ready", "starting", "unavailable", "disabled"]
 
 
@@ -64,7 +65,7 @@ REGISTRY: dict[Capability, dict[str, Factory]] = {
         "sarvam": lambda s: Placeholder("sarvam", "cloud") if s.allow_external else Disabled("sarvam", "cloud"),
     },
     "tts": {
-        "local": lambda s: LocalEspeak(),
+        "local": lambda s: LocalSpeech(LocalPiper(s.piper_model_dir), LocalEspeak()),
         "sarvam": lambda s: Placeholder("sarvam", "cloud") if s.allow_external else Disabled("sarvam", "cloud"),
     },
     "extraction": {

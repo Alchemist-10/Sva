@@ -9,6 +9,16 @@
 - Float `tessdata_best` aborts in tesseract.js-core 7.0.0; `best_int` CER 0.177, key recall 0.831, median 0.92 s.
 - Azure Document Intelligence: not run (no credentials). Real handwriting, real phone photos and Android WebView speed: not measured. Details: [ocr-bakeoff.md](research/ocr-bakeoff.md).
 
+## Piper local voices (#123, 2026-12-10)
+
+Local numbers on a developer laptop, not the Azure VM: Linux x86_64, Intel Core i7-1355U, 16 GB RAM, Docker, image `docker build -f backend/Dockerfile` with piper-tts 1.9.0 and the three voices pinned in the Dockerfile.
+
+- Image: voices add 63.6 + 63.3 + 63.3 MB in three layers; the `piper_tts` package adds 49 MB to site-packages. Image 2.25 GB total.
+- RAM (`docker stats --no-stream`, same image, all providers ready): 648 MiB with `PIPER_MODEL_DIR=/nonexistent` (eSpeak only) vs 930 MiB with the three Piper voices loaded (+282 MiB idle); after one synthesis per locale 1.197 GiB vs 649 MiB (+576 MiB). Below the 700 MB limit, so voices stay eagerly loaded.
+- `POST /v1/speak`, a reply of about 20 words per locale, time to first byte (the whole WAV is returned at once): en-IN 9.86 s on the first request after start (ONNX warm-up), then 1.50 s; ml-IN 1.23 s, then 0.86 s; hi-IN 1.41 s, then 0.74 s. eSpeak on the same text: 0.03 to 0.05 s.
+- Every Piper reply had `X-Sva-Voice: piper`, RIFF WAVE 16 bit mono 22050 Hz, 7.7 to 10.3 s of audio. With the model directory missing every reply had `X-Sva-Voice: espeak` and `/health` reported TTS `espeak-ng` `ready`. A second request during synthesis got 429 `BUSY`; the first still returned 200. Container logs held none of the request text.
+- Not checked: nobody has listened to the clips yet, so this entry makes no claim that they sound like speech in the right language, or about quality.
+
 ## Current local Malayalam and Hindi (2026-11-30)
 
 - Malayalam and Hindi local transcripts use AI4Bharat IndicConformer ONNX int8 through `onnx-asr`. English and auto-detect stay on faster-whisper `base`. Both models are revision and SHA-256 pinned at Docker build.
@@ -91,3 +101,5 @@ Observed on 30 Nov 2026. Working target `bf700065aee34a0007c694d24d9685c01a9981d
 | T14 Privacy | Automated privacy tests passed apart from the skipped post-build client audit. The hosted Today resource sample used only the Space origin. Full candidate storage, network and server log review remains pending. |
 
 The README startup was reproduced in Linux CI. The walkthrough was exercised on the retired public demo at revision `c2806747530745eabc2c468b10291da90979ef66`. Its bridge and the tested FastAPI entry point, extraction and intent sources match `bf70006`. This browser run used Gradio’s static build and does not verify the Compose browser runtime. The 19.0 s synthetic English consultation returned in 1.98 s and the 1.95 s schedule clip in 1.32 s. Both were single hosted samples. The consent, speech and intent API checks used only committed fictional data, and the isolated browser was closed after reset. The repository has no project license file. The README records all rights reserved pending the lead’s decision and credits the dependencies. [Fixture licenses](../fixtures/audio/LICENSES.md) and [Ayu audio credits](../apps/web/public/audio/ayu/LICENSES.md) record the bundled assets separately.
+
+| Ayu animation (#128): states with `prefers-reduced-motion` on and off, 60 fps at 4x CPU throttle | |

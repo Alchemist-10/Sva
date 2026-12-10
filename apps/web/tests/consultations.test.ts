@@ -228,7 +228,7 @@ describe("retention scope", () => {
     db1.close();
     const db2 = await openDb(f);
     expect((await new ProfileRepository(db2).list()).length).toBe(2);
-    expect([...db2.objectStoreNames].sort()).toEqual(["candidates", "consents", "consultations", "doseReports", "followUps", "measurementTasks", "medicationPlans", "meta", "observations", "profiles", "reminderPrefs", "snoozes", "symptoms", "transcriptRevisions"]);
+    expect([...db2.objectStoreNames].sort()).toEqual(["candidates", "consents", "consultations", "doseReports", "followUps", "measurementTasks", "medicationPlans", "meta", "observations", "profiles", "reminderPrefs", "snoozes", "symptoms", "transcriptRevisions", "inbox", "sharing", "documents", "documentBlobs", "bills", "refills", "civicCards", "emergencyCard"].sort());
   });
 });
 
