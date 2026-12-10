@@ -7,6 +7,7 @@ import type { z } from "zod";
 import { localDateIn } from "@/lib/plan/dates";
 import { emptyFuForm, type FollowUpProposal, type FuField, type FuForm } from "@/lib/plan/followup";
 import { EMPTY_FORM, type MedField, type MedForm, type MedicationProposal } from "@/lib/plan/medication";
+import { apiUrl } from "@/lib/platform/api";
 
 export type Suggestion = {
   id: string;
@@ -121,7 +122,7 @@ export async function suggestMedications(t: TranscriptRevision, opts: ExtractOpt
   });
   if (!query.success) return checked;
   try {
-    const response = await fetch("/api/question-matches", {
+    const response = await fetch(apiUrl("/api/question-matches"), {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(query.data),
@@ -148,7 +149,7 @@ export async function suggestFollowUps(t: TranscriptRevision, opts: ExtractOptio
 export async function requestExtract(t: TranscriptRevision, opts: ExtractOptions): Promise<unknown> {
   let res: Response;
   try {
-    res = await fetch("/api/extract", {
+    res = await fetch(apiUrl("/api/extract"), {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(extractRequest(t, opts.sessionId, opts.consultationAt, opts.timezone)),

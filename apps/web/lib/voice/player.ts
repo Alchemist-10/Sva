@@ -5,6 +5,10 @@
 // audio that is already playing, so a profile switch silences it even if the
 // owning component has not cleaned up yet (#26).
 import { ErrorEnvelope } from "@sva/contracts";
+import { apiUrl } from "@/lib/platform/api";
+
+// Refuses oversized audio before it is buffered into a Blob.
+const MAX_SPEECH_BYTES = 8 * 1024 * 1024;
 
 export type PlayerState = "idle" | "loading" | "playing" | "blocked" | "error";
 export type Voice = "prerendered" | "espeak" | "sarvam" | "device";
@@ -154,15 +158,18 @@ export class SpeechPlayer {
 
   private async fetchSpeech(text: string, locale: string, signal: AbortSignal, headers: Record<string, string>): Promise<{ blob: Blob; voice: Voice } | { error: string }> {
     try {
-      const r = await this.d.fetch("/api/speak", {
+      const r = await this.d.fetch(apiUrl("/api/speak"), {
         method: "POST",
         headers: { "content-type": "application/json", ...headers },
         body: JSON.stringify({ text, locale }),
         signal,
       });
-      if (r.ok && (r.headers.get("content-type") ?? "").split(";")[0] === "audio/wav") {
+      if (r.ok && (r.headers.get("content-type") ?? "").startsWith("audio/wav")) {
+        if (Number(r.headers.get("content-length") ?? "0") > MAX_SPEECH_BYTES) return { error: FAILED };
+        const blob = await r.blob();
+        if (blob.size > MAX_SPEECH_BYTES) return { error: FAILED };
         const voice: Voice = r.headers.get("x-sva-voice") === "sarvam" ? "sarvam" : "espeak";
-        return { blob: await r.blob(), voice };
+        return { blob, voice };
       }
       const env = ErrorEnvelope.safeParse(await r.json().catch(() => null));
       return { error: env.success ? env.data.error.message : FAILED };

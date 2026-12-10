@@ -8,6 +8,7 @@ import {
   answerParagraphs, matchingAnswers, MAX_QUESTION_CHARS, MAX_VISIT_QUESTIONS, type PreparedQuestion, type PreparedQuestionChange,
   semanticQuestionBatch, type AnswerPassage, type QuestionAnswer, type SemanticQuestionBatch, type VisitQuestion,
 } from "@/lib/consultation/questions";
+import { apiUrl } from "@/lib/platform/api";
 import type { Session } from "@/lib/session/session";
 import { useCapability } from "@/lib/status/useCapability";
 import { SpeechPlayer, VOICE_LABEL, type Voice } from "@/lib/voice/player";
@@ -171,7 +172,7 @@ export function ReviewQuestions({ draft, revision, store, onSaved }: ReviewProps
       const matches = new Map<string, AnswerPassage>();
       let unavailable = false;
       try {
-        const response = await fetch("/api/question-matches", {
+        const response = await fetch(apiUrl("/api/question-matches"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(queued.request),
