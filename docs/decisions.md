@@ -80,3 +80,13 @@ Index of the decisions made when moving from hackathon demo to showcase product.
 - `scheduleEvery` has no table of its own: it takes `pg_try_advisory_xact_lock` per job and records each interval bucket as a `notify.job_run` row in `audit_log`, which is what makes "once per interval across instances" durable. A job that throws leaves its bucket open for the next tick.
 - Locale order is the row's `locale` column, then `user.locale`, then English; `ml-IN` and `ml` both map to the `ml` table. Malayalam and Hindi templates are drafts (`reviewed: false`) and need native review.
 - `startNotifyRuntime` needs three lines in `src/index.ts` (import, start, stop on shutdown), not one.
+
+## 2026-12-10: Shared summaries and circle overview (M2-04)
+
+- **Scope filtering:** `view_summary` sees follow-up, readings and the emergency card; `view_adherence` sees doses. A stripped field is `null`, and stripped `doses` is `[]` because the contract requires an array. Owner and claimed patient see everything.
+- **Responses:** `PUT /subjects/:id/summary` returns 204 (no response contract); `GET` returns a `CirclePerson`. Invalid bodies are 400 `INVALID_INPUT` (the existing server convention), not 422. Publishing is owner only (`summary.publish` in `OWNER_ACTIONS`), so caregivers, strangers and admins get 403.
+- **Read refusals** (stranger, admin, revoked or scope-less link, unknown id) are `NOT_FOUND`, audited as `summary.view_denied` in their own transaction. `GET /circle` lists only active links with a read scope; owners' own subjects and admins get `[]`. Every circle read writes `circle.view` with a count.
+- **Consent:** each publish reuses the owner's latest `share_summary` consent for that subject if it is `granted`, else appends a new one (notice `share_summary.v1`). Summaries expire 7 days after publish; expired or revoked rows are not served. `stale` is publish time older than 24 h.
+- **`sosActive`** is shown only to readers with `receive_sos` (pending, or sent within 1 h).
+- **RLS:** the migration creates `sva_app` as `NOLOGIN`; giving it a password and pointing `DATABASE_URL` at it is a deploy step for the deploy owner. Until then the server still connects as the owner role, so RLS is defined and tested but not yet enforcing in production. Services in this ticket set `app.user_id`; the care circle services and `can()` do not yet, so switching roles first needs them to.
+- `packages/db/tests/schema.test.ts` counted applied migrations as a literal `1`; it now compares against the journal length so new migrations do not break it (same idempotency check).
