@@ -6,7 +6,7 @@ import type { DbTx } from "../dbtx";
 import { AppError } from "../errors";
 
 // Actions only the subject's owner may take, on top of every care scope.
-export const OWNER_ACTIONS = ["manage_circle", "subject.update", "subject.erase", "sos.trigger", "sos.cancel"] as const;
+export const OWNER_ACTIONS = ["manage_circle", "subject.update", "subject.erase", "sos.trigger", "sos.cancel", "summary.publish"] as const;
 export type OwnerAction = (typeof OWNER_ACTIONS)[number];
 export type AuthAction = CareScope | OwnerAction | "admin.manage";
 

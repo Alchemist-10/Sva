@@ -32,6 +32,8 @@ Things the team found out the hard way. Each entry: what happened, what to do in
 - **2026-11-30: `@sva/contracts` is a copied `file:` dependency.** After editing `contracts/ts`, rerun `npm install` in `apps/web` so the copy and lockfile refresh.
 - **2026-11-30: Stale async results are the main source of cross-profile bugs.** Every async voice/review path goes through `lib/session/session.ts` (`guard`, `commit`, abort signal). Keep this for every new feature, including server calls.
 - **2026-12-10: `db.execute<T>()` needs a `type`, not an `interface`.** Drizzle constrains `T` to `Record<string, unknown>`; an interface has no index signature and fails typecheck, a type alias passes. Alias raw-SQL columns to camelCase in `RETURNING` because `execute` skips Drizzle's mapping.
+- **2026-12-10: RLS tests must drop superuser.** The test connection `sva` is a superuser and bypasses RLS even with `FORCE`. Use `SET LOCAL ROLE sva_app` inside a transaction (and roll it back), and set `app.user_id` with `set_config(..., true)`. Roles are cluster-wide, so the role-creating migration must tolerate a concurrent create from another test database.
+- **2026-12-10: Better Auth lowercases emails.** Test sign-in helpers that look up the captured OTP by a mixed-case email find nothing; use lowercase test emails.
 
 ## Hosting
 

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, ERASURE_SUBJECT_TABLES, ERASURE_USER_TABLES, migrate, newId, seedFeatureFlags } from "../src/index";
 import { BASE_URL, createTempDb, type TempDb } from "./helpers/db";
@@ -158,7 +159,9 @@ describe.skipIf(!BASE_URL)("server schema", () => {
   it("migrates idempotently and seeds flags idempotently", async () => {
     await migrate(t.url);
     const n = await q<{ n: string }>(`SELECT count(*)::text AS n FROM drizzle.__drizzle_migrations`);
-    expect(n.rows[0]?.n).toBe("1");
+    // A second run applies nothing new: one row per journal entry.
+    const journal = JSON.parse(readFileSync(new URL("../migrations/meta/_journal.json", import.meta.url), "utf8")) as { entries: unknown[] };
+    expect(n.rows[0]?.n).toBe(String(journal.entries.length));
     const { db, close } = createDb(t.url, { max: 2 });
     try {
       await seedFeatureFlags(db);
